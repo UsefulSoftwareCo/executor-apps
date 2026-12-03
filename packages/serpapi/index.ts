@@ -12,9 +12,8 @@ import {
   secrets,
   string,
 } from "apps";
+import { base, client } from "./client.ts";
 import { icons } from "./icon.js";
-
-const base = "https://serpapi.com";
 
 const serpapi = defineProvider({
   name: "SerpApi",
@@ -30,23 +29,6 @@ const serpapi = defineProvider({
     await decodeJson(response, object({}));
   },
 });
-
-type Fetch = typeof fetch;
-type Params = Record<string, unknown>;
-
-// SerpApi authenticates with an api_key query parameter. Every call here is a read.
-function client(token: string, fetcher: Fetch, signal: AbortSignal | undefined) {
-  return async (path: string, params: Params = {}) => {
-    const url = new URL(`${base}${path}`);
-    for (const [key, value] of Object.entries(params)) {
-      if (value === undefined || value === null) continue;
-      url.searchParams.set(key, typeof value === "object" ? JSON.stringify(value) : String(value));
-    }
-    url.searchParams.set("api_key", token);
-    const response = await fetcher(url.toString(), { signal });
-    return decodeJson(response, json());
-  };
-}
 
 // engine id, tool name, the engine's main query parameter (null when it has none), description
 const engines: readonly [string, string, string | null, string][] = [
@@ -113,7 +95,7 @@ function build(call: ReturnType<typeof client>) {
     search: query(
       {
         description:
-          "Run any SerpApi engine. Set engine (google, bing, youtube, amazon, ...) and that engine's parameters in params (q, location, hl, gl, num, start, device, ...). Prefer an engine-specific tool when one exists. Each non-cached search consumes one credit.",
+          "Run any SerpApi engine. Set engine (google, bing, youtube, amazon, ...) and that engine's parameters in params (q, location, hl, gl, num, start, device, ...). Prefer an engine-specific tool when one exists. Returns JSON; set output to \"md\" in params for Markdown text instead. Each non-cached search consumes one credit.",
         input: object({ engine: string({ minLength: 1 }), params: record(json()).optional() }),
       },
       async (_ctx, { engine, params }) => call("/search.json", { ...(params ?? {}), engine }),
