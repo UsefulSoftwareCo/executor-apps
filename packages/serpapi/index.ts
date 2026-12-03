@@ -12,6 +12,7 @@ import {
   secrets,
   string,
 } from "apps";
+import { archiveQuery, ranges } from "./archive.ts";
 import { base, client } from "./client.ts";
 import { icons } from "./icon.js";
 import { locationsQuery } from "./locations.ts";
@@ -121,17 +122,31 @@ function build(call: ReturnType<typeof client>) {
       {
         get: query(
           {
-            description: "Retrieve a previously run search by its search_id from the archive. Free.",
-            input: object({ searchId: string({ minLength: 1 }) }),
+            description:
+              "Fetch a search this account ran before, by its ID (search_metadata.id in any result). Also collects a search submitted with async: true once it has finished. SerpApi keeps searches for up to 31 days. Free.",
+            input: object({
+              searchId: string({ minLength: 1, description: "The search's ID, from search_metadata.id." }),
+              output: string({ description: "json (the default), or md for Markdown text." }).optional(),
+            }),
           },
-          async (_ctx, { searchId }) => call(`/searches/${encodeURIComponent(searchId)}.json`),
+          async (_ctx, { searchId, output }) => call(`/searches/${encodeURIComponent(searchId)}.json`, { output }),
         ),
         list: query(
           {
-            description: "List archived searches. Filter by q, engine, status, date range (start_date, end_date) and paginate with limit and offset. Free.",
-            input: object({ params: record(json()).optional() }),
+            description:
+              "List the IDs of searches run by this account and its team, newest first, 100 per page. Covers the last 7 days unless range, or start and end, say otherwise. Returns IDs only; fetch a search with searchArchive.get. Filters are inputs of their own; it takes no params. Free.",
+            input: object({
+              engine: string({ minLength: 1, description: "Only searches on this engine, such as google." }).optional(),
+              range: string({ description: `A named span, in UTC: ${ranges.join(", ")}. Defaults to last_7_days.` }).optional(),
+              start: string({ description: "First day to include, as YYYY-MM-DD in UTC. Give end too." }).optional(),
+              end: string({ description: "Last day to include, as YYYY-MM-DD in UTC. Give start too." }).optional(),
+              teamMember: string({ minLength: 1, description: "Only searches by the team member with this email address." }).optional(),
+              page: number({ description: "Which page of 100 IDs, starting at 0." }).optional(),
+              // The old input. An undeclared input is dropped without an error, so it is declared, and archiveQuery refuses it.
+              params: json().optional(),
+            }),
           },
-          async (_ctx, { params }) => call("/searches.json", params ?? {}),
+          async (_ctx, filters) => call("/searches.json", archiveQuery(filters)),
         ),
       },
       { title: "Search archive", description: "Past searches stored by SerpApi." },
