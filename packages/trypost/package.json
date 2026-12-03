@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/trypost",
+  "description": "Schedule and publish social media posts on 13 networks with TryPost: posts, channels, queues, media, ideas, labels, analytics and webhooks.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "TryPost"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.140",
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}
