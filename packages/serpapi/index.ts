@@ -12,6 +12,7 @@ import {
   secrets,
   string,
 } from "apps";
+import { withoutKey } from "./account.ts";
 import { archiveQuery, ranges } from "./archive.ts";
 import { CatalogUnavailable, describeEngine, engineId, listEngines, readEngine } from "./catalog.ts";
 import { base, client, type Fetch } from "./client.ts";
@@ -164,8 +165,11 @@ function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSig
     ),
     ...engineTools,
     account: query(
-      { description: "Plan, searches used this month, searches left, rate limit and API key status.", input: object({}) },
-      async () => call("/account.json"),
+      {
+        description: "Plan, searches used this month, searches left, hourly rate limit and account status. The API key itself is left out. Free.",
+        input: object({}),
+      },
+      async () => withoutKey(await call("/account.json")),
     ),
     locations: query(
       {

@@ -14,7 +14,7 @@ export class CatalogUnavailable extends Error {
   }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 // SerpApi reads engine ids in lower case.
 export const engineId = (text: string) => text.trim().toLowerCase();
