@@ -33,7 +33,7 @@ const trypost = defineProvider({
     apiKey: secrets({
       label: "API key",
       guide:
-        "In TryPost, open **Settings > Workspace > API keys** (https://app.trypost.it/settings/workspace/api-keys) and create a key. Only workspace admins can create and use API keys. Each key belongs to one workspace.",
+        "In TryPost, open **Settings > Integrations > API** (https://app.trypost.it/settings/workspace/api-keys) and create a key. Only workspace admins can create and use API keys. Each key belongs to one workspace.",
       fields: object({ token: string({ minLength: 1 }) }),
     }),
   },

@@ -7,7 +7,7 @@ Schedule and publish social media posts on X, LinkedIn, Instagram, Facebook, Thr
 ## Auth
 
 - **OAuth** (`oauth`, first): TryPost's authorization server (`https://app.trypost.it`), discovered from the MCP server's protected-resource metadata. It supports dynamic client registration, S256 PKCE and the token endpoint auth method `none`, so no OAuth app has to be created. Scope: `mcp:use`, from the server's metadata. On the consent screen the user picks the workspace the connection acts on. These tokens only work on the MCP server, so OAuth accounts get the `mcp` tools only. Health check: `mcpHealth`.
-- **API key** (`apiKey`): create one in TryPost under Settings > Workspace > API keys (https://app.trypost.it/settings/workspace/api-keys). Only workspace admins can create and use keys, and each key belongs to one workspace. Sent as `Authorization: Bearer`. The MCP server refuses API keys, so API-key accounts get the `api` tools only. Health check: `GET /api/workspace`.
+- **API key** (`apiKey`): create one in TryPost under Settings > Integrations > API (https://app.trypost.it/settings/workspace/api-keys). Only workspace admins can create and use keys, and each key belongs to one workspace. Sent as `Authorization: Bearer`. The MCP server refuses API keys, so API-key accounts get the `api` tools only. Health check: `GET /api/workspace`.
 
 Each account acts on one workspace; connect one account per workspace.
 
