@@ -1,0 +1,162 @@
+// SerpApi's engine catalog, read from its MCP server. The server needs no credentials, so no API
+// key is sent here and its host is not among the provider's `hosts`.
+import type { Fetch } from "./client.ts";
+
+const endpoint = "https://mcp.serpapi.com/mcp";
+const timeoutMs = 10_000;
+
+export const maxListedOptions = 20;
+
+export class CatalogUnavailable extends Error {
+  constructor(what: string) {
+    super(`SerpApi's engine catalog could not be read (${what}).`);
+    this.name = "CatalogUnavailable";
+  }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+// SerpApi reads engine ids in lower case.
+export const engineId = (text: string) => text.trim().toLowerCase();
+
+const withTimeout = (signal: AbortSignal | undefined, ms: number) => {
+  if (typeof AbortSignal.timeout !== "function") return signal;
+  const timeout = AbortSignal.timeout(ms);
+  if (signal === undefined) return timeout;
+  return typeof AbortSignal.any === "function" ? AbortSignal.any([signal, timeout]) : signal;
+};
+
+// The server may send its JSON-RPC reply plainly or as an event stream.
+const reply = (body: string, streamed: boolean): Record<string, unknown> | undefined => {
+  const candidates = streamed
+    ? body.split(/\r?\n\r?\n/).map((event) =>
+        event
+          .split(/\r?\n/)
+          .filter((line) => line.startsWith("data:"))
+          .map((line) => line.slice("data:".length).replace(/^ /, ""))
+          .join("\n"),
+      )
+    : [body];
+  for (const candidate of candidates) {
+    try {
+      const parsed: unknown = JSON.parse(candidate);
+      if (isRecord(parsed) && ("result" in parsed || "error" in parsed)) return parsed;
+    } catch {
+      // Not the reply; an event stream may carry other events.
+    }
+  }
+  return undefined;
+};
+
+export const readResource = async (fetcher: Fetch, signal: AbortSignal | undefined, uri: string, timeout = timeoutMs): Promise<Record<string, unknown> | undefined> => {
+  let status: number;
+  let streamed: boolean;
+  let body: string;
+  try {
+    // The server is stateless: one request, no handshake.
+    const response = await fetcher(endpoint, {
+      method: "POST",
+      signal: withTimeout(signal, timeout),
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "resources/read", params: { uri } }),
+    });
+    status = response.status;
+    streamed = (response.headers.get("content-type") ?? "").toLowerCase().includes("text/event-stream");
+    body = await response.text();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new CatalogUnavailable("its server did not answer");
+  }
+  if (status < 200 || status > 299) throw new CatalogUnavailable(`its server answered HTTP ${status}`);
+  const message = reply(body, streamed);
+  if (message === undefined) throw new CatalogUnavailable("its server sent a reply this app cannot read");
+  if (isRecord(message.error)) {
+    // "Invalid params" and "resource not found" both mean there is no such resource.
+    if (message.error.code === -32602 || message.error.code === -32002) return undefined;
+    throw new CatalogUnavailable("its server reported an error");
+  }
+  const contents = isRecord(message.result) ? message.result.contents : undefined;
+  const first: unknown = Array.isArray(contents) ? contents[0] : undefined;
+  try {
+    const document: unknown = isRecord(first) && typeof first.text === "string" ? JSON.parse(first.text) : undefined;
+    if (isRecord(document)) return document;
+  } catch {
+    // Reported below.
+  }
+  throw new CatalogUnavailable("its server sent a document this app cannot read");
+};
+
+export const listEngines = async (fetcher: Fetch, signal: AbortSignal | undefined, contains?: string) => {
+  const index = await readResource(fetcher, signal, "serpapi://engines");
+  if (index === undefined || !Array.isArray(index.engines)) throw new CatalogUnavailable("its server sent an engine list this app cannot read");
+  const all = index.engines.filter((name): name is string => typeof name === "string");
+  const needle = contains?.trim().toLowerCase() ?? "";
+  const engines = needle === "" ? all : all.filter((name) => name.includes(needle));
+  return { count: engines.length, engines };
+};
+
+export type EngineDocument = { params: Record<string, unknown>; commonParams: Record<string, unknown> };
+
+export const readEngine = async (fetcher: Fetch, signal: AbortSignal | undefined, engine: string): Promise<EngineDocument | undefined> => {
+  // Anything else cannot be an engine id, and must not be spliced into a resource URI.
+  if (!/^[a-z0-9_]+$/.test(engine)) return undefined;
+  const document = await readResource(fetcher, signal, `serpapi://engines/${engine}`);
+  if (document === undefined) return undefined;
+  if (!isRecord(document.params)) throw new CatalogUnavailable("its server sent an engine description this app cannot read");
+  return { params: document.params, commonParams: isRecord(document.common_params) ? document.common_params : {} };
+};
+
+// The first parameter of the engine's search_query group. An engine has none when that group
+// requires more than one parameter, as a route needs both of its ends, or is missing.
+export const mainParameter = (params: Record<string, unknown>): { name: string } | { name: undefined; required: string[] } => {
+  const all = Object.entries(params).map(([name, spec]) => ({ name, spec: isRecord(spec) ? spec : {} }));
+  const group = all.filter(({ spec }) => spec.group === "search_query");
+  if (group.length > 0 && group.filter(({ spec }) => spec.required === true).length <= 1) return { name: group[0].name };
+  return { name: undefined, required: all.filter(({ spec }) => spec.required === true).map(({ name }) => name) };
+};
+
+type Scalar = string | number | boolean;
+const isScalar = (value: unknown): value is Scalar => typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+
+const parameter = (name: string, spec: unknown, everyOption: boolean) => {
+  const fields = isRecord(spec) ? spec : {};
+  const listed = Array.isArray(fields.options) ? fields.options : [];
+  const options: Scalar[] = [];
+  const optionLabels: Record<string, string> = {};
+  for (const option of everyOption ? listed : listed.slice(0, maxListedOptions)) {
+    // An option is a value, or [value, label] when the value needs explaining.
+    const [value, label]: unknown[] = Array.isArray(option) ? option : [option];
+    if (!isScalar(value)) continue;
+    options.push(value);
+    if (typeof label === "string" && label !== String(value)) optionLabels[String(value)] = label;
+  }
+  return {
+    name,
+    required: fields.required === true,
+    ...(typeof fields.group === "string" ? { group: fields.group } : {}),
+    ...(typeof fields.type === "string" ? { type: fields.type } : {}),
+    ...(typeof fields.description === "string" && fields.description !== "" ? { description: fields.description } : {}),
+    ...(options.length === 0 ? {} : { options }),
+    ...(listed.length > options.length ? { optionCount: listed.length } : {}),
+    ...(Object.keys(optionLabels).length === 0 ? {} : { optionLabels }),
+  };
+};
+
+const parameters = (group: Record<string, unknown>, only: string | undefined) =>
+  Object.entries(group)
+    .filter(([name]) => only === undefined || name === only)
+    .map(([name, spec]) => parameter(name, spec, only !== undefined));
+
+export const describeEngine = (engine: string, document: EngineDocument, only?: string) => {
+  const description = {
+    engine,
+    listed: true,
+    queryParameter: mainParameter(document.params).name ?? null,
+    parameters: parameters(document.params, only),
+    commonParameters: parameters(document.commonParams, only),
+  };
+  if (only !== undefined && description.parameters.length + description.commonParameters.length === 0) {
+    throw new Error(`The ${engine} engine has no parameter "${only}". Call engines.describe without parameter to list them.`);
+  }
+  return description;
+};

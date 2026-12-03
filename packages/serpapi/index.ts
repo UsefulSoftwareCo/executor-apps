@@ -13,7 +13,8 @@ import {
   string,
 } from "apps";
 import { archiveQuery, ranges } from "./archive.ts";
-import { base, client } from "./client.ts";
+import { CatalogUnavailable, describeEngine, engineId, listEngines, readEngine } from "./catalog.ts";
+import { base, client, type Fetch } from "./client.ts";
 import { icons } from "./icon.js";
 import { locationsQuery } from "./locations.ts";
 
@@ -77,7 +78,17 @@ const engines: readonly [string, string, string | null, string][] = [
 
 const given = (values: Record<string, unknown>) => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
 
-function build(call: ReturnType<typeof client>) {
+const orAdvise = async <T>(read: Promise<T>, advice: string): Promise<T> => {
+  try {
+    return await read;
+  } catch (error) {
+    if (error instanceof CatalogUnavailable) throw new Error(`${error.message} ${advice}`);
+    throw error;
+  }
+};
+const searchStillWorks = "Searches do not need the catalog: run any engine through search, with its own parameters in params.";
+
+function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSignal | undefined) {
   const engineTools = Object.fromEntries(
     engines.map(([engine, name, key, description]) => [
       name,
@@ -116,6 +127,40 @@ function build(call: ReturnType<typeof client>) {
         }),
       },
       async (_ctx, { url, mode, output, params }) => call("/search.json", { ...(params ?? {}), ...given({ url, mode, output }), engine: "extract" }),
+    ),
+    engines: router(
+      {
+        list: query(
+          {
+            description:
+              "List the ids of SerpApi's engines, optionally only those containing some text such as maps or amazon. Read from SerpApi's engine catalog, which is rebuilt weekly, so an engine released in the last week can be missing. Free: no search is run.",
+            input: object({ contains: string({ description: "Only ids containing this text, such as maps." }).optional() }),
+          },
+          async (_ctx, { contains }) => orAdvise(listEngines(fetcher, signal, contains), searchStillWorks),
+        ),
+        describe: query(
+          {
+            description:
+              "One engine's parameters: their names, which are required, what each means and the values it accepts. Use it to fill in params for search or for an engine's own tool. Long lists of values are cut to 20; name one parameter to get all of its values. Free: no search is run.",
+            input: object({
+              engine: string({ minLength: 1, description: "An engine id, such as google_maps." }),
+              parameter: string({ minLength: 1, description: "Only this parameter, with every value it accepts." }).optional(),
+            }),
+          },
+          async (_ctx, input) => {
+            const { parameter } = input;
+            const engine = engineId(input.engine);
+            const document = await orAdvise(readEngine(fetcher, signal, engine), searchStillWorks);
+            if (document !== undefined) return describeEngine(engine, document, parameter);
+            return {
+              engine,
+              listed: false,
+              note: `"${engine}" is not in SerpApi's engine catalog. The catalog is rebuilt weekly, so an engine released in the last week is not listed yet; engines.list shows the ids it has. An engine that is not listed can still be run through search, with its own parameters in params.`,
+            };
+          },
+        ),
+      },
+      { title: "Engines", description: "SerpApi's engine catalog: which engines exist and the parameters each one takes." },
     ),
     ...engineTools,
     account: query(
@@ -173,7 +218,7 @@ export default defineApp(
   { user: { accounts: { serpapi: serpapi.many() } }, icons },
   async ({ user, fetch, signal }) => ({
     tools: router(
-      await accountRouter(user?.accounts.serpapi ?? [], (account) => build(client(account.fields.token, fetch, signal)), { signal }),
+      await accountRouter(user?.accounts.serpapi ?? [], (account) => build(client(account.fields.token, fetch, signal), fetch, signal), { signal }),
       {
         title: "SerpApi",
         description:
