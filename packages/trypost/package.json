@@ -1,6 +1,6 @@
 {
   "name": "@executor.sh/trypost",
-  "description": "Schedule and publish social media posts on 13 networks with TryPost: posts, channels, queues, media, ideas, labels, analytics and webhooks.",
+  "description": "TryPost is an agentic social media scheduler for planning, writing, and publishing on autopilot with your favorite AI agents.",
   "private": true,
   "type": "module",
   "executor": {
