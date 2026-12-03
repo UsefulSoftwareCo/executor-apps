@@ -115,6 +115,30 @@ export const mainParameter = (params: Record<string, unknown>): { name: string }
   return { name: undefined, required: all.filter(({ spec }) => spec.required === true).map(({ name }) => name) };
 };
 
+// For an engine the engine table does not list. Throws rather than guess a name or drop the query.
+export const queryParameter = async (fetcher: Fetch, signal: AbortSignal | undefined, engine: string): Promise<string> => {
+  const instead = "leave query out and pass the engine's own query parameter in params.";
+  let document: EngineDocument | undefined;
+  try {
+    document = await readEngine(fetcher, signal, engine);
+  } catch (error) {
+    if (!(error instanceof CatalogUnavailable)) throw error;
+    throw new Error(`${error.message} Without it, query cannot be matched to a parameter of ${engine}: ${instead}`);
+  }
+  if (document === undefined) {
+    throw new Error(
+      `SerpApi's engine catalog does not list "${engine}", so query cannot be matched to one of its parameters. If the id is right, the engine is newer than the catalog, which is rebuilt weekly: ${instead}`,
+    );
+  }
+  const main = mainParameter(document.params);
+  if (main.name !== undefined) return main.name;
+  throw new Error(
+    main.required.length === 0
+      ? `The ${engine} engine takes no query. Leave query out and pass its parameters in params.`
+      : `The ${engine} engine has no single query parameter. Leave query out and pass ${main.required.join(", ")} in params.`,
+  );
+};
+
 type Scalar = string | number | boolean;
 const isScalar = (value: unknown): value is Scalar => typeof value === "string" || typeof value === "number" || typeof value === "boolean";
 
@@ -147,11 +171,13 @@ const parameters = (group: Record<string, unknown>, only: string | undefined) =>
     .filter(([name]) => only === undefined || name === only)
     .map(([name, spec]) => parameter(name, spec, only !== undefined));
 
-export const describeEngine = (engine: string, document: EngineDocument, only?: string) => {
+// `queryKey` is the parameter search sends a query as, or null for none: the engine table's
+// answer for an engine it lists, and otherwise what the catalog's rule picks.
+export const describeEngine = (engine: string, document: EngineDocument, only?: string, queryKey: string | null = mainParameter(document.params).name ?? null) => {
   const description = {
     engine,
     listed: true,
-    queryParameter: mainParameter(document.params).name ?? null,
+    queryParameter: queryKey,
     parameters: parameters(document.params, only),
     commonParameters: parameters(document.commonParams, only),
   };

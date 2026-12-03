@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CatalogUnavailable, describeEngine, engineId, listEngines, mainParameter, maxListedOptions, readEngine, readResource } from "./catalog.ts";
+import { CatalogUnavailable, describeEngine, engineId, listEngines, mainParameter, maxListedOptions, queryParameter, readEngine, readResource } from "./catalog.ts";
 
 type Call = { url: string; init: RequestInit };
 
@@ -159,6 +159,13 @@ test("describes an engine, cutting long lists of accepted values", () => {
   assert.equal(describeEngine("google_flights_calendar", { params: flightsCalendar.params, commonParams: {} }).queryParameter, null);
 });
 
+test("describes an engine with the query parameter it is given, in place of the catalog's rule", () => {
+  const document = { params: google.params, commonParams: google.common_params };
+  assert.equal(describeEngine("google", document, undefined, null).queryParameter, null);
+  assert.equal(describeEngine("google", document, "gl", "text").queryParameter, "text");
+  assert.equal(describeEngine("google", document, undefined, undefined).queryParameter, "q");
+});
+
 test("naming one parameter returns all of its accepted values", () => {
   const document = { params: google.params, commonParams: google.common_params };
   const description = describeEngine("google", document, "gl");
@@ -168,4 +175,34 @@ test("naming one parameter returns all of its accepted values", () => {
   assert.deepEqual(description.commonParameters, []);
   assert.deepEqual(describeEngine("google", document, "no_cache").commonParameters.map(({ name }) => name), ["no_cache"]);
   assert.throws(() => describeEngine("google", document, "nope"), /google engine has no parameter "nope"/);
+});
+
+test("a query goes under the engine's main parameter", async () => {
+  const { fetcher } = server((uri) => resource(uri, uri.endsWith("/google") ? google : { engine: "amazon", params: { k: { group: "search_query", required: true } }, common_params: {} }));
+  assert.equal(await queryParameter(fetcher, undefined, "google"), "q");
+  assert.equal(await queryParameter(fetcher, undefined, "amazon"), "k");
+});
+
+test("a query for an engine the catalog does not list fails, asking for the engine's own parameter", async () => {
+  const { fetcher } = server(unknownEngine);
+  await assert.rejects(queryParameter(fetcher, undefined, "brand_new_engine"), {
+    name: "Error",
+    message:
+      'SerpApi\'s engine catalog does not list "brand_new_engine", so query cannot be matched to one of its parameters. If the id is right, the engine is newer than the catalog, which is rebuilt weekly: leave query out and pass the engine\'s own query parameter in params.',
+  });
+});
+
+test("a query fails the same way when the catalog cannot be read", async () => {
+  const { fetcher } = server(() => new Response("down", { status: 502 }));
+  await assert.rejects(queryParameter(fetcher, undefined, "google"), {
+    name: "Error",
+    message:
+      "SerpApi's engine catalog could not be read (its server answered HTTP 502). Without it, query cannot be matched to a parameter of google: leave query out and pass the engine's own query parameter in params.",
+  });
+});
+
+test("a query for an engine with no single query parameter fails, naming what the engine needs", async () => {
+  const { fetcher } = server((uri) => resource(uri, uri.endsWith("/google_flights_calendar") ? flightsCalendar : { engine: "x", params: { hl: { group: "localization" } }, common_params: {} }));
+  await assert.rejects(queryParameter(fetcher, undefined, "google_flights_calendar"), /has no single query parameter\. Leave query out and pass departure_id, arrival_id in params\./);
+  await assert.rejects(queryParameter(fetcher, undefined, "x"), /The x engine takes no query\. Leave query out and pass its parameters in params\./);
 });

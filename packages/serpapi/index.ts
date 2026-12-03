@@ -1,5 +1,6 @@
 import {
   accountRouter,
+  boolean,
   decodeJson,
   defineApp,
   defineProvider,
@@ -14,9 +15,9 @@ import {
 } from "apps";
 import { withoutKey } from "./account.ts";
 import { archiveQuery, ranges } from "./archive.ts";
-import { CatalogUnavailable, describeEngine, engineId, listEngines, readEngine } from "./catalog.ts";
+import { CatalogUnavailable, describeEngine, engineId, listEngines, queryParameter, readEngine } from "./catalog.ts";
 import { base, client, type Fetch } from "./client.ts";
-import { engines } from "./engines.ts";
+import { engines, isQuery, queryKey, searchParameters, tableEntry, withoutMetadata } from "./engines.ts";
 import { icons } from "./icon.js";
 import { locationsQuery } from "./locations.ts";
 
@@ -59,7 +60,7 @@ function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSig
         name,
         query(
           { description: about, input: object({ query: string({ description: `Sent to the engine as ${key}. Wins over ${key} in params.` }).optional(), params }) },
-          async (_ctx, input) => call("/search.json", { ...(input.params ?? {}), engine, ...(input.query !== undefined ? { [key]: input.query } : {}) }),
+          async (_ctx, input) => call("/search.json", { ...(input.params ?? {}), engine, ...(isQuery(input.query) ? { [key]: input.query } : {}) }),
         ),
       ];
     }),
@@ -69,10 +70,22 @@ function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSig
     search: query(
       {
         description:
-          "Run any SerpApi engine. Set engine (google, bing, youtube, amazon, ...) and that engine's parameters in params (q, location, hl, gl, num, start, device, ...). Prefer an engine-specific tool when one exists. Returns JSON; set output to \"md\" in params for Markdown text instead. Each non-cached search consumes one credit.",
-        input: object({ engine: string({ minLength: 1 }), params: record(json()).optional() }),
+          "Run any SerpApi engine by its id, including engines newer than this app's own tools. engine defaults to google_light, fast Google web results. query is the search text, sent under the engine's own query parameter; everything else goes in params (location, hl, gl, num, start, device, ...), and engines.describe lists what an engine takes. Returns JSON; set output to \"md\" in params for Markdown. To get less back, set compact, or name the fields to keep in json_restrictor in params, such as organic_results[0:5].{title,link,snippet},error. Prefer an engine's own tool when there is one. A search not served from cache costs one credit; the extract engine's crawl mode costs one per page.",
+        input: object({
+          engine: string({ minLength: 1, description: "An engine id, such as google, bing or youtube. Defaults to google_light." }).optional(),
+          query: string({
+            description: "What to search for. Sent under the engine's main query parameter (q for many engines), which engines.describe names. Wins over that parameter in params.",
+          }).optional(),
+          params: record(json()).optional(),
+          compact: boolean({
+            description: "Leave search_metadata, search_parameters, search_information, pagination and serpapi_pagination out of a JSON result.",
+          }).optional(),
+        }),
       },
-      async (_ctx, { engine, params }) => call("/search.json", { ...(params ?? {}), engine }),
+      async (_ctx, { compact, ...input }) => {
+        const result = await call("/search.json", await searchParameters(input, (engine) => queryParameter(fetcher, signal, engine)));
+        return compact === true ? withoutMetadata(result) : result;
+      },
     ),
     extract: query(
       {
@@ -110,10 +123,11 @@ function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSig
             const { parameter } = input;
             const engine = engineId(input.engine);
             const document = await orAdvise(readEngine(fetcher, signal, engine), searchStillWorks);
-            if (document !== undefined) return describeEngine(engine, document, parameter);
+            if (document !== undefined) return describeEngine(engine, document, parameter, queryKey(engine));
             return {
               engine,
               listed: false,
+              ...tableEntry(engine),
               note: `"${engine}" is not in SerpApi's engine catalog. The catalog is rebuilt weekly, so an engine released in the last week is not listed yet; engines.list shows the ids it has. An engine that is not listed can still be run through search, with its own parameters in params.`,
             };
           },

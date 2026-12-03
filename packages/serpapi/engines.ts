@@ -1,3 +1,5 @@
+import { engineId, isRecord } from "./catalog.ts";
+
 // One row per engine: id, tool name (the id in camelCase), main query parameter, description.
 // A tool's `query` is sent under the main query parameter: the first parameter of the engine's
 // search_query group in SerpApi's Playground. It is null, and the tool takes `params` only, when
@@ -200,3 +202,46 @@ export const engines: readonly [string, string, string | null, string][] = [
   ["upwork_freelancer", "upworkFreelancer", "freelancer_id", "One Upwork freelancer's profile. freelancer_id comes from upwork_talent results. Returns title, hourly rate, Job Success Score, skills and work history with client feedback."],
   ["crunchbase_profile", "crunchbaseProfile", "profile_id", "A Crunchbase organization profile. profile_id is the case-sensitive name in a crunchbase.com/organization/<name> URL, such as openai. Returns description, industries, funding, key people and technology."],
 ];
+
+const row = (engine: string) => engines.find(([id]) => id === engine);
+
+// null: the engine takes no single query. undefined: the table has no row for it.
+export const queryKey = (engine: string) => row(engine)?.[2];
+
+// What the table says of an engine. engines.describe gives it for one the catalog does not list.
+export const tableEntry = (engine: string) => {
+  const listed = row(engine);
+  if (listed === undefined) return undefined;
+  const [, tool, queryParameter, description] = listed;
+  return { tool, queryParameter, description };
+};
+
+// An empty or blank query counts as none, so it does not replace a value in params.
+export const isQuery = (query: string | undefined): query is string => query !== undefined && query.trim() !== "";
+
+// What the search tool sends. `unlisted` is asked for the query parameter of an engine without a row.
+export const searchParameters = async (
+  input: { engine?: string; query?: string; params?: Record<string, unknown> },
+  unlisted: (engine: string) => Promise<string>,
+): Promise<Record<string, unknown>> => {
+  const { query, params = {} } = input;
+  const named = [input.engine, params.engine].find((id): id is string => typeof id === "string" && id.trim() !== "");
+  const engine = named === undefined ? "google_light" : engineId(named);
+  if (!isQuery(query)) return { ...params, engine };
+  const listed = row(engine);
+  if (listed === undefined) return { ...params, engine, [await unlisted(engine)]: query };
+  const [, , key, description] = listed;
+  if (key === null) {
+    throw new Error(`The ${engine} engine takes no single query. Leave query out and pass its parameters in params. Its description: "${description}"`);
+  }
+  return { ...params, engine, [key]: query };
+};
+
+// A search that is still running keeps its metadata: its ID is all it has. So does one whose
+// status a json_restrictor left out, which cannot be told from it.
+const metadata = ["search_metadata", "search_parameters", "search_information", "pagination", "serpapi_pagination"];
+export const withoutMetadata = (result: unknown) => {
+  if (!isRecord(result)) return result;
+  if (isRecord(result.search_metadata) && result.search_metadata.status !== "Success") return result;
+  return Object.fromEntries(Object.entries(result).filter(([key]) => !metadata.includes(key)));
+};
