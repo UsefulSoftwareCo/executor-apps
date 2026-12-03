@@ -27,7 +27,12 @@ const serpapi = defineProvider({
   auth: {
     apiKey: secrets({
       label: "API key",
-      fields: object({ token: string({ minLength: 1 }) }),
+      guide: `
+        Copy your private API key from [serpapi.com/manage-api-key](https://serpapi.com/manage-api-key).
+
+        Searches made with this key use the account's plan credits. Until a new account has confirmed its email address and phone number, SerpApi answers searches with an error that says which step is missing.
+      `,
+      fields: object({ token: string({ minLength: 1, title: "API key", description: "Your private API key." }) }),
     }),
   },
   // The Account API is free and answers for any key that works, whatever the plan has left.
