@@ -13,7 +13,7 @@ import {
   secrets,
   string,
 } from "apps";
-import { withoutKey } from "./account.ts";
+import { shown, withoutKey } from "./account.ts";
 import { archiveQuery, ranges } from "./archive.ts";
 import { CatalogUnavailable, describeEngine, engineId, listEngines, queryParameter, readEngine } from "./catalog.ts";
 import { base, client, type Fetch } from "./client.ts";
@@ -30,9 +30,13 @@ const serpapi = defineProvider({
       fields: object({ token: string({ minLength: 1 }) }),
     }),
   },
+  // The Account API is free and answers for any key that works, whatever the plan has left.
   async health({ account, fetch, signal }) {
     const response = await fetch(`${base}/account.json?api_key=${encodeURIComponent(account.fields.token)}`, { signal });
-    await decodeJson(response, object({}));
+    const { account_id, account_email } = await decodeJson(response, object({ account_id: json().optional(), account_email: json().optional() }));
+    const externalId = shown(account_id);
+    const email = shown(account_email);
+    return { accountInfo: { ...(externalId === undefined ? {} : { externalId }), ...(email === undefined ? {} : { email }) } };
   },
 });
 
