@@ -14,6 +14,7 @@ import {
 } from "apps";
 import { base, client } from "./client.ts";
 import { icons } from "./icon.js";
+import { locationsQuery } from "./locations.ts";
 
 const serpapi = defineProvider({
   name: "SerpApi",
@@ -107,10 +108,14 @@ function build(call: ReturnType<typeof client>) {
     ),
     locations: query(
       {
-        description: "Look up supported location names for the location parameter. Free; no key needed but sent anyway.",
-        input: object({ q: string().optional(), limit: number().optional() }),
+        description:
+          "Look up the places SerpApi accepts in the location parameter of Google and other engines. Returns up to 10 places whose name has every word of q; pass a result's canonical_name as location. Free.",
+        input: object({
+          q: string({ minLength: 1, description: "Whole words of a place name, such as Austin or Austin Texas." }),
+          limit: number({ description: "How many places to return, from 1 to 10. Defaults to 10." }).optional(),
+        }),
       },
-      async (_ctx, { q, limit }) => call("/locations.json", { q, limit }),
+      async (_ctx, input) => call("/locations.json", locationsQuery(input)),
     ),
     searchArchive: router(
       {
