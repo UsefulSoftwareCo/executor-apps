@@ -49,20 +49,20 @@ const searchStillWorks = "Searches do not need the catalog: run any engine throu
 
 function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSignal | undefined) {
   const engineTools = Object.fromEntries(
-    engines.map(([engine, name, key, description]) => [
-      name,
-      query(
-        {
-          description: `${description} Engine: ${engine}. Billed as one search; cached results are free.`,
-          input: object({
-            query: string().optional(),
-            params: record(json()).optional(),
-          }),
-        },
-        async (_ctx, { query: text, params }) =>
-          call("/search.json", { ...(params ?? {}), engine, ...(key !== null && text !== undefined ? { [key]: text } : {}) }),
-      ),
-    ]),
+    engines.map(([engine, name, key, description]) => {
+      const about = `${description} Engine: ${engine}. Billed as one search; cached results are free.`;
+      const params = record(json()).optional();
+      if (key === null) {
+        return [name, query({ description: about, input: object({ params }) }, async (_ctx, input) => call("/search.json", { ...(input.params ?? {}), engine }))];
+      }
+      return [
+        name,
+        query(
+          { description: about, input: object({ query: string({ description: `Sent to the engine as ${key}. Wins over ${key} in params.` }).optional(), params }) },
+          async (_ctx, input) => call("/search.json", { ...(input.params ?? {}), engine, ...(input.query !== undefined ? { [key]: input.query } : {}) }),
+        ),
+      ];
+    }),
   );
 
   return router({
