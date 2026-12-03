@@ -207,7 +207,7 @@ export default defineApp(
       {
         title: "SerpApi",
         description:
-          "Real-time structured search results from Google, Bing, DuckDuckGo, YouTube, Amazon, Walmart, eBay and other engines, plus account usage, locations and the search archive.",
+          "Real-time structured search results from Google, Bing, DuckDuckGo, Brave, YouTube, Amazon, Walmart, eBay and SerpApi's other engines, each with a tool of its own, plus web page extraction, the engine catalog, account usage, locations and the search archive.",
         icons,
       },
     ),
