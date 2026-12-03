@@ -75,6 +75,8 @@ const engines: readonly [string, string, string | null, string][] = [
   ["open_table_reviews", "openTableReviews", null, "OpenTable reviews. Needs rid (the restaurant path, such as r/<slug>)."],
 ];
 
+const given = (values: Record<string, unknown>) => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
+
 function build(call: ReturnType<typeof client>) {
   const engineTools = Object.fromEntries(
     engines.map(([engine, name, key, description]) => [
@@ -101,6 +103,19 @@ function build(call: ReturnType<typeof client>) {
         input: object({ engine: string({ minLength: 1 }), params: record(json()).optional() }),
       },
       async (_ctx, { engine, params }) => call("/search.json", { ...(params ?? {}), engine }),
+    ),
+    extract: query(
+      {
+        description:
+          "Read a web page as Markdown, with its title, meta tags, links, images and structured data as JSON. mode map lists a site's URLs instead; mode crawl follows links on the same site and reads each page. Scrape and map cost one credit. A crawl costs one credit per page it reads, up to max_pages (10 unless set, at most 100); search_metadata.credits_consumed shows the cost. Cached results are free. Other options go in params: max_pages, max_depth, include_subdomains, include_sitemap, include_tags, exclude_tags, include_markdown, prefetch_delay, timeout. Engine: extract.",
+        input: object({
+          url: string({ minLength: 1, description: "The page's absolute http or https URL." }),
+          mode: string({ description: "scrape (the default) reads one page, map lists the site's URLs, crawl follows links and reads each page." }).optional(),
+          output: string({ description: "json (the default), or md for the Markdown alone." }).optional(),
+          params: record(json()).optional(),
+        }),
+      },
+      async (_ctx, { url, mode, output, params }) => call("/search.json", { ...(params ?? {}), ...given({ url, mode, output }), engine: "extract" }),
     ),
     ...engineTools,
     account: query(
