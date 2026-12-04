@@ -209,6 +209,8 @@ export default defineApp(
         title: "SerpApi",
         // Tool search counts this text for every tool, so engine names and "search" stay out of it.
         description: "Real-time structured data from SerpApi, one tool per engine.",
+        instructions:
+          "For a web search use search or googleLight; google returns the whole results page, often more than 80,000 characters. To get less from any engine, name the parts you want in json_restrictor in params, such as organic_results[0:5].{title,link,snippet},error, or call the tool from a program and return only what you need. Keep error among those parts: without it, a search that fails or finds nothing comes back empty. Setting output to md in params returns Markdown instead, roughly half the size. Markdown leaves out tokens such as next_page_token, so use JSON when a result feeds another tool.",
         icons,
       },
     ),
