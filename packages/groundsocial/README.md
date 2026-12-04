@@ -10,4 +10,4 @@ The REST API accepts an API key as `Authorization: Bearer <key>` (also as the `x
 
 ## Known gaps
 
-The data is public and logged-out, except the optional LinkedIn account operations, which act on a LinkedIn session the user connects in the Groundsocial dashboard. Some endpoints are marked beta, and a few X endpoints (search, full replies, followers) answer 503 until they are switched on.
+The data is public and logged-out, except the optional LinkedIn account operations, which act on a LinkedIn session the user connects in the Groundsocial dashboard. Some platforms (TikTok, Instagram and others) are marked beta in the vendor's platform list.
