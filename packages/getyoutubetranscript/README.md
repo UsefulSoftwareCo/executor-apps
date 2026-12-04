@@ -7,7 +7,7 @@ posts, banner and in-channel search, playlist videos, related videos and dislike
 batch transcript jobs, and the account's credit balance.
 
 **Interface:** OpenAPI, GetYouTubeTranscript's official 3.0 document at
-https://getyoutubetranscript.com/openapi.json (18 operations). The official remote MCP server
+https://getyoutubetranscript.com/openapi.json. The official remote MCP server
 (https://getyoutubetranscript.com/api/mcp) exposes 13 tools and takes the same API key, so the
 OpenAPI document was preferred for coverage.
 
@@ -20,7 +20,7 @@ one page of search, channel or playlist results), and a batch charges 1 per vide
 transcript; failed requests are not charged and `GET /credits` is free. Batch jobs return a job id
 that you poll with the get-batch tool. Transcripts come from the captions a video already has, so a video with
 captions turned off returns no transcript. The two `/signup` operations (email code sign-up) need
-no key and are mutations, so they require approval.
+no key and create a new account, so they are left out.
 
 **Icon:** GetYouTubeTranscript's app icon (https://getyoutubetranscript.com/images/logo.png),
 resized to 256px; the vendor publishes no SVG mark.
