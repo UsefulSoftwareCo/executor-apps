@@ -8,8 +8,8 @@ import { engineId, isRecord } from "./catalog.ts";
 // Executor's tool search matches descriptions and shows their first 200 characters, so each one
 // starts with what is distinct about the engine and, for an ID, where it comes from.
 export const engines: readonly [string, string, string | null, string][] = [
-  ["google", "google", "q", "Google web search: organic results, answer boxes, knowledge graph, ads, related questions."],
-  ["google_light", "googleLight", "q", "Google Light: the fastest Google web results. Returns organic results, knowledge graph, related questions, related searches and top stories."],
+  ["google", "google", "q", "Google Search, the full results page: organic results, AI Overview, answer boxes, knowledge graph, ads, related questions. Results are large; googleLight is the compact Google search."],
+  ["google_light", "googleLight", "q", "Google Search, light: fast, compact Google web search results. Organic results, knowledge graph, related questions and searches, top stories."],
   ["google_related_questions", "googleRelatedQuestions", "next_page_token", "More Google People Also Ask questions. next_page_token comes from a question in the related_questions block of google results. Returns the questions Google reveals under that one."],
   ["google_about_this_result", "googleAboutThisResult", "q", "Google's About This Result panel for a website: what Google says about the source and the topic. query is the site's URL, such as https://www.starbucks.com/."],
   ["google_ads", "googleAds", "q", "Google Ads: the sponsored results of a Google search page, retrieved at a higher rate than the google engine gets them. Needs location in params."],
@@ -24,7 +24,7 @@ export const engines: readonly [string, string, string | null, string][] = [
   ["google_short_videos", "googleShortVideos", "q", "Google Short Videos tab: short-form videos with titles, links, thumbnails, sources and durations."],
   ["google_news", "googleNews", "q", "Google News results (use topic_token or publication_token to browse topics and publishers)."],
   ["google_news_light", "googleNewsLight", "q", "Google News Light: the fastest Google news results for a query, with title, snippet, source, date and link, plus top stories."],
-  ["google_maps", "googleMaps", "q", "Google Maps place search. Pass ll as @lat,lng,zoomz to anchor the search; use data_id for a place."],
+  ["google_maps", "googleMaps", "q", "Google Maps search: places and businesses on Google Maps. Pass ll as @lat,lng,zoomz to anchor it; use data_id for one place."],
   ["google_maps_autocomplete", "googleMapsAutocomplete", "q", "Google Maps suggestions for a partial query. Place suggestions carry coordinates and an address. Needs ll as @lat,lng,zoomz in params."],
   ["google_maps_reviews", "googleMapsReviews", "data_id", "Reviews of one Google Maps place. data_id comes from google_maps results (or pass place_id in params). Returns reviews with ratings and authors, and review topics; order them with sort_by."],
   ["google_maps_contributor_reviews", "googleMapsContributorReviews", "contributor_id", "Every review by one Google Maps contributor. contributor_id is the number in a google.com/maps/contrib/<id> URL, also given in google_maps_reviews results."],

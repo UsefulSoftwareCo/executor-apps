@@ -60,7 +60,7 @@ const searchStillWorks = "Searches do not need the catalog: run any engine throu
 function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSignal | undefined) {
   const engineTools = Object.fromEntries(
     engines.map(([engine, name, key, description]) => {
-      const about = `${description} Engine: ${engine}. Billed as one search; cached results are free.`;
+      const about = `${description} Engine: ${engine}. One credit, free when cached.`;
       const params = record(json()).optional();
       if (key === null) {
         return [name, query({ description: about, input: object({ params }) }, async (_ctx, input) => call("/search.json", { ...(input.params ?? {}), engine }))];
@@ -79,15 +79,16 @@ function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSig
     search: query(
       {
         description:
-          "Run any SerpApi engine by its id, including engines newer than this app's own tools. engine defaults to google_light, fast Google web results. query is the search text, sent under the engine's own query parameter; everything else goes in params (location, hl, gl, num, start, device, ...), and engines.describe lists what an engine takes. Returns JSON; set output to \"md\" in params for Markdown. To get less back, set compact, or name the fields to keep in json_restrictor in params, such as organic_results[0:5].{title,link,snippet},error. Prefer an engine's own tool when there is one. A search not served from cache costs one credit; the extract engine's crawl mode costs one per page.",
+          "Web search: search Google or any other SerpApi engine by its id. engine defaults to google_light, a fast Google web search. Other parameters go in params; engines.describe lists them. One credit, free when cached; the extract engine's crawl mode costs one per page.",
         input: object({
-          engine: string({ minLength: 1, description: "An engine id, such as google, bing or youtube. Defaults to google_light." }).optional(),
+          engine: string({ minLength: 1, description: "An engine id, such as google, bing or youtube. Engines newer than this app's own tools work too. Defaults to google_light." }).optional(),
           query: string({
             description: "What to search for. Sent under the engine's main query parameter (q for many engines), which engines.describe names. Wins over that parameter in params.",
           }).optional(),
           params: record(json()).optional(),
           compact: boolean({
-            description: "Leave search_metadata, search_parameters, search_information, pagination and serpapi_pagination out of a JSON result.",
+            description:
+              'Leave search_metadata, search_parameters, search_information, pagination and serpapi_pagination out of a JSON result. To keep only some parts, name them in json_restrictor in params, such as organic_results[0:5].{title,link,snippet},error; output "md" in params returns Markdown instead.',
           }).optional(),
         }),
       },
@@ -206,8 +207,8 @@ export default defineApp(
       await accountRouter(user?.accounts.serpapi ?? [], (account) => build(client(account.fields.token, fetch, signal), fetch, signal), { signal }),
       {
         title: "SerpApi",
-        description:
-          "Real-time structured search results from Google, Bing, DuckDuckGo, Brave, YouTube, Amazon, Walmart, eBay and SerpApi's other engines, each with a tool of its own, plus web page extraction, the engine catalog, account usage, locations and the search archive.",
+        // Tool search counts this text for every tool, so engine names and "search" stay out of it.
+        description: "Real-time structured data from SerpApi, one tool per engine.",
         icons,
       },
     ),
