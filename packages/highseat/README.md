@@ -15,7 +15,7 @@ Health check: `mcpHealth` (initialize and list tools with the account's credenti
 
 ## Known gaps
 
-- Tested end to end through Executor's generic MCP import (`apps.importCustom`) on a self-hosted Executor: automatic OAuth setup, dynamic registration with an https callback, sign-in, a live listing of 24 tools, live read calls and a token refresh after the one-hour expiry. This package itself was checked with `scripts/check.sh` but not deployed.
+- Tested end to end through Executor's generic MCP import (`apps.importCustom`) on a self-hosted Executor: automatic OAuth setup, dynamic registration with an https callback, sign-in, a live listing of 24 tools, live read calls and a token refresh after the one-hour expiry.
 - Events cannot be sent: tracking goes through Highseat's script and server SDK, not the MCP server.
 
 ## Icon

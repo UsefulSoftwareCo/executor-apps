@@ -29,11 +29,10 @@ const highseat = defineProvider({
   name: "Highseat",
   hosts: ["mcp.highseat.com", "app.highseat.com"],
   auth: {
-    // The server advertises dynamic client registration, Client ID Metadata Documents, S256 PKCE
-    // and the token endpoint auth method none, so Executor's client is a public PKCE client.
-    // The resource advertises `read`; the authorization server adds `offline_access`, which
-    // Highseat needs before it issues a refresh token.
-    oauth: oauth2({ discover: url, scopes: ["read", "offline_access"], tokenEndpointAuthMethod: "none" }),
+    // The server advertises dynamic client registration, Client ID Metadata Documents and S256
+    // PKCE. Discovery requests the challenge's `read` plus `offline_access`, which the
+    // authorization server lists and Highseat needs before it issues a refresh token.
+    oauth: oauth2({ discover: url }),
     apiKey: secrets({
       label: "API key",
       guide: `
