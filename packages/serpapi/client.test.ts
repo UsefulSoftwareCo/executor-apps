@@ -153,3 +153,27 @@ test("an error never carries the request URL or the key", async () => {
   assert.ok(failure instanceof Error);
   assert.doesNotMatch(`${failure.message} ${failure.stack ?? ""}`, /account-key|api_key|search\.json/);
 });
+
+test("sends a list as its values with commas between them, and JSON only for objects", async () => {
+  const { urls, fetcher } = recorder(() => json(200, { ok: true }));
+  await client("account-key", fetcher, undefined)("/search.json", {
+    include_tags: ["article", "main"],
+    map_bounds: [30.1, -97.9, 30.5, -97.5],
+    flags: [true, null, "x"],
+    nothing: [],
+    multi_city_json: [{ departure_id: "CDG", arrival_id: "NRT" }],
+  });
+  assert.deepEqual([...urls[0].searchParams.entries()], [
+    ["include_tags", "article,main"],
+    ["map_bounds", "30.1,-97.9,30.5,-97.5"],
+    ["flags", "true,x"],
+    ["multi_city_json", '[{"departure_id":"CDG","arrival_id":"NRT"}]'],
+    ["api_key", "account-key"],
+  ]);
+});
+
+test("an output given as a list is sent as the text it was checked as", async () => {
+  const { urls, fetcher } = recorder(() => text(200, "# Coffee", "text/markdown"));
+  assert.equal(await client("account-key", fetcher, undefined)("/search.json", { engine: "google", output: ["md"] }), "# Coffee");
+  assert.equal(urls[0].searchParams.get("output"), "md");
+});

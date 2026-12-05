@@ -49,14 +49,27 @@ export const readResponse = async (response: Response, markdown: boolean): Promi
   throw new Error(message === undefined ? `SerpApi request failed with HTTP ${response.status}.` : `SerpApi: ${message} (HTTP ${response.status})`);
 };
 
+// SerpApi reads most list parameters as values with commas between them, and JSON only where a
+// parameter holds objects, as multi_city_json does. Those it splits on | instead, such as
+// Google's lr, are passed as text.
+const written = (value: unknown): string | undefined => {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "object") return String(value);
+  if (Array.isArray(value) && value.every((item) => typeof item !== "object" || item === null)) {
+    const items = value.filter((item) => item !== undefined && item !== null);
+    return items.length === 0 ? undefined : items.map(String).join(",");
+  }
+  return JSON.stringify(value);
+};
+
 // SerpApi authenticates with an api_key query parameter. Every call here is a read.
 export function client(token: string, fetcher: Fetch, signal: AbortSignal | undefined) {
   return async (path: string, params: Params = {}): Promise<unknown> => {
     const markdown = wantsMarkdown(params.output);
     const url = new URL(`${base}${path}`);
     for (const [key, value] of Object.entries(params)) {
-      if (value === undefined || value === null) continue;
-      url.searchParams.set(key, typeof value === "object" ? JSON.stringify(value) : String(value));
+      const text = written(value);
+      if (text !== undefined) url.searchParams.set(key, text);
     }
     // Set last, so nothing in params can replace the account's key.
     url.searchParams.set("api_key", token);
