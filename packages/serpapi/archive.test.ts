@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { archiveQuery, ranges } from "./archive.ts";
+import { archivePath, archiveQuery, ranges } from "./archive.ts";
 
 test("with no filters, sends none and leaves the defaults to SerpApi", () => {
   assert.deepEqual(archiveQuery({}), { engine: undefined, range: undefined, start: undefined, end: undefined, team_member: undefined, page: undefined });
@@ -78,4 +78,14 @@ test("refuses the old params input, whose filters would never be sent", () => {
 test("sends an engine id and a team member's address in lower case", () => {
   assert.equal(archiveQuery({ engine: " Google_Maps " }).engine, "google_maps");
   assert.equal(archiveQuery({ teamMember: " Ada@Example.com " }).team_member, "ada@example.com");
+});
+
+test("builds the path of a search from its ID", () => {
+  assert.equal(archivePath("6564f0e6fdbbf0d6ec5c2b3c"), "/searches/6564f0e6fdbbf0d6ec5c2b3c.json");
+  assert.equal(archivePath(" 6564F0E6FDBBF0D6EC5C2B3C\n"), "/searches/6564F0E6FDBBF0D6EC5C2B3C.json");
+});
+
+test("refuses text that is not a search ID, so no other path under /searches/ is asked for", () => {
+  const others = ["latest", "not-an-id", "6564f0e6fdbbf0d6ec5c2b3c/extra", "../account", "6564f0e6fdbbf0d6ec5c2b3", "6564f0e6fdbbf0d6ec5c2b3cc", "6564f0e6fdbbf0d6ec5c2b3g", ""];
+  for (const id of others) assert.throws(() => archivePath(id), /is not a search ID\. Pass search_metadata\.id from a result/, id);
 });

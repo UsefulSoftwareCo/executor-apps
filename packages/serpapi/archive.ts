@@ -36,3 +36,13 @@ export const archiveQuery = ({ engine, range, start, end, teamMember, page, para
   if (teamMember?.trim() === "") throw new Error("teamMember must not be blank. Leave it out to list every team member's searches.");
   return { engine: engine?.trim().toLowerCase(), range, start, end, team_member: teamMember?.trim().toLowerCase(), page };
 };
+
+// A search ID is 24 hexadecimal characters. Any other text would ask SerpApi for some other path
+// under /searches/, so it never goes into the URL.
+export const archivePath = (searchId: string) => {
+  const id = searchId.trim();
+  if (!/^[0-9a-f]{24}$/i.test(id)) {
+    throw new Error(`"${searchId}" is not a search ID. Pass search_metadata.id from a result: 24 letters and digits, such as 6564f0e6fdbbf0d6ec5c2b3c.`);
+  }
+  return `/searches/${id}.json`;
+};

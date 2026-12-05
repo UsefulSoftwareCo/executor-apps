@@ -14,7 +14,7 @@ import {
   string,
 } from "apps";
 import { shown, withoutKey } from "./account.ts";
-import { archiveQuery, ranges } from "./archive.ts";
+import { archivePath, archiveQuery, ranges } from "./archive.ts";
 import { CatalogUnavailable, describeEngine, engineId, listEngines, queryParameter, readEngine } from "./catalog.ts";
 import { base, client, type Fetch } from "./client.ts";
 import { engines, isQuery, queryKey, searchParameters, tableEntry, withoutMetadata } from "./engines.ts";
@@ -175,7 +175,7 @@ function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSig
               output: string({ description: "json (the default), or md for Markdown text." }).optional(),
             }),
           },
-          async (_ctx, { searchId, output }) => call(`/searches/${encodeURIComponent(searchId)}.json`, { output }),
+          async (_ctx, { searchId, output }) => call(archivePath(searchId), { output }),
         ),
         list: query(
           {
