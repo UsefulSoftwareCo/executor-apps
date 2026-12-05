@@ -86,7 +86,7 @@ test("search refuses a query for an engine the table gives no parameter, without
   await assert.rejects(searchParameters({ engine: "google_flights", query: "Paris to Austin" }, unlisted), {
     name: "Error",
     message:
-      'The google_flights engine takes no single query. Leave query out and pass its parameters in params. Its description: "Google Flights. Needs departure_id, arrival_id, outbound_date; round trips also return_date."',
+      'The google_flights engine takes no single query. Leave query out and pass its parameters in params. Its description: "Google Flights. Needs departure_id, arrival_id and outbound_date, and either return_date for a round trip or type 2 for one way."',
   });
   assert.equal(count.requests, 0);
   assert.deepEqual(await searchParameters({ engine: "google_flights", params: { departure_id: "CDG", arrival_id: "AUS", outbound_date: "2027-01-15" } }, unlisted), {
