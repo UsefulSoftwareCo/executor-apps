@@ -177,3 +177,22 @@ test("an output given as a list is sent as the text it was checked as", async ()
   assert.equal(await client("account-key", fetcher, undefined)("/search.json", { engine: "google", output: ["md"] }), "# Coffee");
   assert.equal(urls[0].searchParams.get("output"), "md");
 });
+
+test("refuses a whole number too large to arrive exactly, before any request is made", async () => {
+  const { urls, fetcher } = recorder(() => json(200, { ok: true }));
+  const call = client("account-key", fetcher, undefined);
+  // As the call's JSON was read: the last digits are already gone.
+  const rounded = JSON.parse("14414772292044717666") as number;
+  assert.notEqual(String(rounded), "14414772292044717666");
+  for (const params of [{ data_cid: rounded }, { data_cid: [rounded] }, { data_cid: { id: rounded } }]) {
+    await assert.rejects(call("/search.json", params), /^Error: data_cid is too large a number to send exactly\. Pass it as a string\.$/);
+  }
+  assert.equal(urls.length, 0);
+  await call("/search.json", { data_cid: "14414772292044717666", num: Number.MAX_SAFE_INTEGER, lat: 30.5 });
+  assert.deepEqual([...urls[0].searchParams.entries()], [
+    ["data_cid", "14414772292044717666"],
+    ["num", "9007199254740991"],
+    ["lat", "30.5"],
+    ["api_key", "account-key"],
+  ]);
+});
