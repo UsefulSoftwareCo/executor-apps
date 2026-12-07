@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { queryParameter } from "./catalog.ts";
+import { queryParameter, readResource } from "./catalog.ts";
 import { engines, isQuery, queryKey, searchParameters, tableEntry, withoutMetadata } from "./engines.ts";
 
 // The tools index.ts writes out by hand, next to the one it makes for each row of the table.
@@ -53,7 +53,7 @@ const catalog = () => {
     const document = { engine: "brand_new", params: { term: { group: "search_query", required: true } }, common_params: {} };
     return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: { contents: [{ text: JSON.stringify(document) }] } }), { headers: { "content-type": "application/json" } });
   }) as typeof fetch;
-  return { count, unlisted: (engine: string) => queryParameter(fetcher, undefined, engine) };
+  return { count, unlisted: (engine: string) => queryParameter((uri) => readResource(fetcher, undefined, uri), engine) };
 };
 
 test("the table names the query parameter of the engines it lists", () => {

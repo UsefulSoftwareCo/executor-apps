@@ -12,10 +12,11 @@ import {
   router,
   secrets,
   string,
+  type AppCache,
 } from "apps";
 import { shown, withoutKey } from "./account.ts";
 import { archivePath, archiveQuery, ranges } from "./archive.ts";
-import { CatalogUnavailable, describeEngine, engineId, listEngines, queryParameter, readEngine } from "./catalog.ts";
+import { cached, CatalogUnavailable, describeEngine, engineId, listEngines, queryParameter, readEngine, readResource, type Read } from "./catalog.ts";
 import { base, client, type Fetch } from "./client.ts";
 import { engines, isQuery, queryKey, searchParameters, tableEntry, withoutMetadata } from "./engines.ts";
 import { icons } from "./icon.js";
@@ -57,7 +58,19 @@ const orAdvise = async <T>(read: Promise<T>, advice: string): Promise<T> => {
 };
 const searchStillWorks = "Searches do not need the catalog: run any engine through search, with its own parameters in params.";
 
-function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSignal | undefined) {
+const kept = object({ at: number(), document: record(json()) });
+
+// The catalog is public and the same for every account, so it is kept in the cache all accounts share.
+const catalog = (cache: AppCache, fetcher: Fetch, signal: AbortSignal | undefined) =>
+  cached(
+    {
+      get: (uri) => cache.read(["catalog", uri], kept),
+      set: async (uri, value) => cache.write([{ key: ["catalog", uri], value: kept.parse(value) }], "1 day"),
+    },
+    (uri) => readResource(fetcher, signal, uri),
+  );
+
+function build(call: ReturnType<typeof client>, read: Read) {
   const engineTools = Object.fromEntries(
     engines.map(([engine, name, key, description]) => {
       const about = `${description} Engine: ${engine}. One credit, free when cached.`;
@@ -93,7 +106,7 @@ function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSig
         }),
       },
       async (_ctx, { compact, ...input }) => {
-        const result = await call("/search.json", await searchParameters(input, (engine) => queryParameter(fetcher, signal, engine)));
+        const result = await call("/search.json", await searchParameters(input, (engine) => queryParameter(read, engine)));
         return compact === true ? withoutMetadata(result) : result;
       },
     ),
@@ -118,7 +131,7 @@ function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSig
               "List the ids of SerpApi's engines, optionally only those containing some text such as maps or amazon. Read from SerpApi's engine catalog, which is rebuilt weekly, so an engine released in the last week can be missing. Free: no search is run.",
             input: object({ contains: string({ description: "Only ids containing this text, such as maps." }).optional() }),
           },
-          async (_ctx, { contains }) => orAdvise(listEngines(fetcher, signal, contains), searchStillWorks),
+          async (_ctx, { contains }) => orAdvise(listEngines(read, contains), searchStillWorks),
         ),
         describe: query(
           {
@@ -132,7 +145,7 @@ function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSig
           async (_ctx, input) => {
             const { parameter } = input;
             const engine = engineId(input.engine);
-            const document = await orAdvise(readEngine(fetcher, signal, engine), searchStillWorks);
+            const document = await orAdvise(readEngine(read, engine), searchStillWorks);
             if (document !== undefined) return describeEngine(engine, document, parameter, queryKey(engine));
             return {
               engine,
@@ -202,9 +215,9 @@ function build(call: ReturnType<typeof client>, fetcher: Fetch, signal: AbortSig
 
 export default defineApp(
   { user: { accounts: { serpapi: serpapi.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, fetch, signal, cache }) => ({
     tools: router(
-      await accountRouter(user?.accounts.serpapi ?? [], (account) => build(client(account.fields.token, fetch, signal), fetch, signal), { signal }),
+      await accountRouter(user?.accounts.serpapi ?? [], (account) => build(client(account.fields.token, fetch, signal), catalog(cache, fetch, signal)), { signal }),
       {
         title: "SerpApi",
         // Tool search counts this text for every tool, so engine names and "search" stay out of it.

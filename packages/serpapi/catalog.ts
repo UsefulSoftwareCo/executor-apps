@@ -4,6 +4,7 @@ import type { Fetch } from "./client.ts";
 
 const endpoint = "https://mcp.serpapi.com/mcp";
 const timeoutMs = 10_000;
+const freshMs = 60 * 60 * 1000;
 
 export const maxListedOptions = 20;
 
@@ -86,10 +87,43 @@ export const readResource = async (fetcher: Fetch, signal: AbortSignal | undefin
   throw new CatalogUnavailable("its server sent a document this app cannot read");
 };
 
-export const listEngines = async (fetcher: Fetch, signal: AbortSignal | undefined, contains?: string) => {
-  const index = await readResource(fetcher, signal, "serpapi://engines");
-  if (index === undefined || !Array.isArray(index.engines)) throw new CatalogUnavailable("its server sent an engine list this app cannot read");
-  const all = index.engines.filter((name): name is string => typeof name === "string");
+// A document of the catalog by its URI, or undefined when the catalog has none there.
+export type Read = (uri: string) => Promise<Record<string, unknown> | undefined>;
+
+const indexUri = "serpapi://engines";
+
+const engineIds = (index: Record<string, unknown>) => (Array.isArray(index.engines) ? index.engines.filter((id): id is string => typeof id === "string") : []);
+
+// What listEngines and readEngine need of a document: the index its engine ids, an engine its params.
+const usable = (uri: string, document: Record<string, unknown>) => (uri === indexUri ? engineIds(document).length > 0 : isRecord(document.params));
+
+export type Kept = { at: number; document: Record<string, unknown> };
+export type Store = { get: (uri: string) => Promise<Kept | undefined>; set: (uri: string, kept: Kept) => Promise<void> };
+
+// Serves a kept document for an hour, and past that while the server cannot be read. "Not listed"
+// is never kept: the catalog can gain the engine at any time. Nor is a document the app cannot
+// use: kept, it would be served for an hour in place of a good one. The store only saves requests,
+// so its own failures are not reported.
+export const cached = (store: Store, read: Read, now: () => number = Date.now): Read => async (uri) => {
+  const kept = await store.get(uri).catch(() => undefined);
+  if (kept !== undefined && now() - kept.at < freshMs) return kept.document;
+  let document: Record<string, unknown> | undefined;
+  try {
+    document = await read(uri);
+  } catch (error) {
+    if (kept !== undefined && error instanceof CatalogUnavailable) return kept.document;
+    throw error;
+  }
+  if (document === undefined) return undefined;
+  if (!usable(uri, document)) return kept?.document ?? document;
+  await store.set(uri, { at: now(), document }).catch(() => undefined);
+  return document;
+};
+
+export const listEngines = async (read: Read, contains?: string) => {
+  const index = await read(indexUri);
+  const all = index === undefined ? [] : engineIds(index);
+  if (all.length === 0) throw new CatalogUnavailable("its server sent no engine ids");
   const needle = contains?.trim().toLowerCase() ?? "";
   const engines = needle === "" ? all : all.filter((name) => name.includes(needle));
   return { count: engines.length, engines };
@@ -97,10 +131,10 @@ export const listEngines = async (fetcher: Fetch, signal: AbortSignal | undefine
 
 export type EngineDocument = { params: Record<string, unknown>; commonParams: Record<string, unknown> };
 
-export const readEngine = async (fetcher: Fetch, signal: AbortSignal | undefined, engine: string): Promise<EngineDocument | undefined> => {
+export const readEngine = async (read: Read, engine: string): Promise<EngineDocument | undefined> => {
   // Anything else cannot be an engine id, and must not be spliced into a resource URI.
   if (!/^[a-z0-9_]+$/.test(engine)) return undefined;
-  const document = await readResource(fetcher, signal, `serpapi://engines/${engine}`);
+  const document = await read(`serpapi://engines/${engine}`);
   if (document === undefined) return undefined;
   if (!isRecord(document.params)) throw new CatalogUnavailable("its server sent an engine description this app cannot read");
   return { params: document.params, commonParams: isRecord(document.common_params) ? document.common_params : {} };
@@ -116,11 +150,11 @@ export const mainParameter = (params: Record<string, unknown>): { name: string }
 };
 
 // For an engine the engine table does not list. Throws rather than guess a name or drop the query.
-export const queryParameter = async (fetcher: Fetch, signal: AbortSignal | undefined, engine: string): Promise<string> => {
+export const queryParameter = async (read: Read, engine: string): Promise<string> => {
   const instead = "leave query out and pass the engine's own query parameter in params.";
   let document: EngineDocument | undefined;
   try {
-    document = await readEngine(fetcher, signal, engine);
+    document = await readEngine(read, engine);
   } catch (error) {
     if (!(error instanceof CatalogUnavailable)) throw error;
     throw new Error(`${error.message} Without it, query cannot be matched to a parameter of ${engine}: ${instead}`);

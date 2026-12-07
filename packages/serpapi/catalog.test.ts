@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CatalogUnavailable, describeEngine, engineId, listEngines, mainParameter, maxListedOptions, queryParameter, readEngine, readResource } from "./catalog.ts";
+import { cached, CatalogUnavailable, describeEngine, engineId, listEngines, mainParameter, maxListedOptions, queryParameter, readEngine, readResource, type Kept } from "./catalog.ts";
 
 type Call = { url: string; init: RequestInit };
 
@@ -11,7 +11,7 @@ const server = (respond: (uri: string) => Response | Promise<Response>) => {
     const { params } = JSON.parse(String(init.body)) as { params: { uri: string } };
     return respond(params.uri);
   }) as typeof fetch;
-  return { calls, fetcher };
+  return { calls, fetcher, read: (uri: string) => readResource(fetcher, undefined, uri) };
 };
 
 const rpc = (payload: unknown, type = "application/json") => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, ...(payload as object) }), { headers: { "content-type": type } });
@@ -41,16 +41,16 @@ const flightsCalendar = {
 };
 
 test("lists engine ids, and filters them by text", async () => {
-  const { calls, fetcher } = server((uri) => resource(uri, index));
-  assert.deepEqual(await listEngines(fetcher, undefined), { count: 4, engines: index.engines });
-  assert.deepEqual(await listEngines(fetcher, undefined, " MAPS "), { count: 2, engines: ["google_maps", "google_maps_reviews"] });
-  assert.deepEqual(await listEngines(fetcher, undefined, "bing"), { count: 0, engines: [] });
+  const { calls, read } = server((uri) => resource(uri, index));
+  assert.deepEqual(await listEngines(read), { count: 4, engines: index.engines });
+  assert.deepEqual(await listEngines(read, " MAPS "), { count: 2, engines: ["google_maps", "google_maps_reviews"] });
+  assert.deepEqual(await listEngines(read, "bing"), { count: 0, engines: [] });
   assert.equal(JSON.parse(String(calls[0].init.body)).params.uri, "serpapi://engines");
 });
 
 test("asks the MCP server without any credentials", async () => {
-  const { calls, fetcher } = server((uri) => resource(uri, google));
-  await readEngine(fetcher, undefined, "google");
+  const { calls, read } = server((uri) => resource(uri, google));
+  await readEngine(read, "google");
   const [{ url, init }] = calls;
   assert.equal(url, "https://mcp.serpapi.com/mcp");
   assert.equal(init.method, "POST");
@@ -59,14 +59,14 @@ test("asks the MCP server without any credentials", async () => {
 });
 
 test("an engine the catalog does not list reads as undefined", async () => {
-  const { calls, fetcher } = server(unknownEngine);
-  assert.equal(await readEngine(fetcher, undefined, "nope"), undefined);
+  const { calls, read } = server(unknownEngine);
+  assert.equal(await readEngine(read, "nope"), undefined);
   assert.equal(calls.length, 1);
 });
 
 test("text that cannot be an engine id is never sent to the server", async () => {
-  const { calls, fetcher } = server(unknownEngine);
-  for (const engine of ["Google", "google maps", "../engines", "google/x", "", "google?x=1"]) assert.equal(await readEngine(fetcher, undefined, engine), undefined, engine);
+  const { calls, read } = server(unknownEngine);
+  for (const engine of ["Google", "google maps", "../engines", "google/x", "", "google?x=1"]) assert.equal(await readEngine(read, engine), undefined, engine);
   assert.equal(calls.length, 0);
 });
 
@@ -81,16 +81,18 @@ test("a server that is down, slow or confused is CatalogUnavailable, never 'not 
     ["engine description this app cannot read", () => resource("serpapi://engines/google", { engine: "google" })],
   ];
   for (const [expected, respond] of failures) {
-    const { fetcher } = server(respond);
-    await assert.rejects(readEngine(fetcher, undefined, "google"), (error: unknown) => {
+    const { read } = server(respond);
+    await assert.rejects(readEngine(read, "google"), (error: unknown) => {
       assert.ok(error instanceof CatalogUnavailable, expected);
       assert.match(error.message, /^SerpApi's engine catalog could not be read \(/);
       assert.ok(error.message.includes(expected), `${error.message} should mention: ${expected}`);
       return true;
     });
   }
-  const { fetcher } = server(() => resource("serpapi://engines", { count: 0 }));
-  await assert.rejects(listEngines(fetcher, undefined), CatalogUnavailable);
+  for (const document of [{ count: 0 }, { count: 0, engines: [] }]) {
+    const { read } = server(() => resource("serpapi://engines", document));
+    await assert.rejects(listEngines(read), (error: unknown) => error instanceof CatalogUnavailable && error.message.includes("sent no engine ids"));
+  }
 });
 
 test("a cancelled call stays cancelled instead of reading as an outage", async () => {
@@ -100,7 +102,7 @@ test("a cancelled call stays cancelled instead of reading as an outage", async (
     controller.abort(cancelled);
     return Promise.reject(cancelled);
   });
-  await assert.rejects(readEngine(fetcher, controller.signal, "google"), (error: unknown) => error === cancelled);
+  await assert.rejects(readEngine((uri) => readResource(fetcher, controller.signal, uri), "google"), (error: unknown) => error === cancelled);
 });
 
 test("a server that never answers is cut off, and reads as an outage", async () => {
@@ -119,10 +121,96 @@ test("a server that never answers is cut off, and reads as an outage", async () 
   }
 });
 
+// A store as the app gives one, holding what was kept by URI.
+const memory = () => {
+  const kept = new Map<string, Kept>();
+  return { kept, store: { get: async (uri: string) => kept.get(uri), set: async (uri: string, value: Kept) => void kept.set(uri, value) } };
+};
+const minute = 60 * 1000;
+
+test("a document is kept and served for an hour without asking the server again", async () => {
+  const { calls, read } = server((uri) => resource(uri, google));
+  let time = Date.parse("2026-12-06T12:00:00Z");
+  const kept = cached(memory().store, read, () => time);
+  await readEngine(kept, "google");
+  time += 59 * minute;
+  assert.deepEqual(Object.keys((await readEngine(kept, "google"))?.params ?? {}), ["q", "location", "gl", "tbm"]);
+  assert.equal(calls.length, 1);
+  time += minute;
+  await readEngine(kept, "google");
+  assert.equal(calls.length, 2);
+});
+
+test("an engine the catalog does not list is not kept, so it is found once the catalog has it", async () => {
+  let listed = false;
+  const { calls, read } = server((uri) => (listed ? resource(uri, google) : unknownEngine()));
+  const { kept, store } = memory();
+  assert.equal(await readEngine(cached(store, read), "brand_new"), undefined);
+  assert.equal(kept.size, 0);
+  listed = true;
+  assert.notEqual(await readEngine(cached(store, read), "brand_new"), undefined);
+  assert.equal(calls.length, 2);
+  assert.deepEqual([...kept.keys()], ["serpapi://engines/brand_new"]);
+});
+
+test("while the server cannot be read, a kept document is served past its hour", async () => {
+  let down = false;
+  const { read } = server((uri) => (down ? new Response("down", { status: 503 }) : resource(uri, index)));
+  let time = Date.parse("2026-12-06T12:00:00Z");
+  const kept = cached(memory().store, read, () => time);
+  await listEngines(kept);
+  down = true;
+  time += 120 * minute;
+  assert.equal((await listEngines(kept)).count, 4);
+  // Nothing was kept for this one, so the outage is reported.
+  await assert.rejects(readEngine(kept, "google"), CatalogUnavailable);
+});
+
+test("a document the app cannot use is not kept, and a kept one is served in its place", async () => {
+  let sent: unknown = index;
+  const { read } = server((uri) => resource(uri, sent));
+  let time = Date.parse("2026-12-06T12:00:00Z");
+  const { kept, store } = memory();
+  const reader = cached(store, read, () => time);
+  await listEngines(reader);
+  for (const unusable of [{ detail: "The catalog is being rebuilt." }, { count: 0, engines: [] }]) {
+    sent = unusable;
+    time += 61 * minute;
+    assert.equal((await listEngines(reader)).count, 4);
+    assert.deepEqual(kept.get("serpapi://engines")?.document, index);
+  }
+  // Nothing was kept for this one, so the failure is reported, and it is still not kept.
+  await assert.rejects(readEngine(reader, "google"), CatalogUnavailable);
+  assert.deepEqual([...kept.keys()], ["serpapi://engines"]);
+});
+
+test("a cancelled call stays cancelled even when a document was kept", async () => {
+  const controller = new AbortController();
+  const cancelled = new DOMException("The operation was aborted.", "AbortError");
+  const { fetcher } = server((uri) => {
+    if (!controller.signal.aborted) return resource(uri, index);
+    return Promise.reject(cancelled);
+  });
+  let time = Date.parse("2026-12-06T12:00:00Z");
+  const kept = cached(memory().store, (uri) => readResource(fetcher, controller.signal, uri), () => time);
+  await listEngines(kept);
+  time += 120 * minute;
+  controller.abort(cancelled);
+  await assert.rejects(listEngines(kept), (error: unknown) => error === cancelled);
+});
+
+test("a store that fails is treated as empty", async () => {
+  const { calls, read } = server((uri) => resource(uri, index));
+  const broken = { get: () => Promise.reject(new Error("no store")), set: () => Promise.reject(new Error("no room")) };
+  assert.equal((await listEngines(cached(broken, read))).count, 4);
+  assert.equal((await listEngines(cached(broken, read))).count, 4);
+  assert.equal(calls.length, 2);
+});
+
 test("reads a reply sent as an event stream", async () => {
   const body = JSON.stringify({ jsonrpc: "2.0", id: 1, result: { contents: [{ text: JSON.stringify(google) }] } });
-  const { fetcher } = server(() => new Response(`event: message\r\ndata: ${body}\r\n\r\n`, { headers: { "content-type": "text/event-stream" } }));
-  assert.deepEqual(Object.keys((await readEngine(fetcher, undefined, "google"))?.params ?? {}), ["q", "location", "gl", "tbm"]);
+  const { read } = server(() => new Response(`event: message\r\ndata: ${body}\r\n\r\n`, { headers: { "content-type": "text/event-stream" } }));
+  assert.deepEqual(Object.keys((await readEngine(read, "google"))?.params ?? {}), ["q", "location", "gl", "tbm"]);
 });
 
 test("an engine id is read in lower case, without the spaces around it", () => {
@@ -178,14 +266,14 @@ test("naming one parameter returns all of its accepted values", () => {
 });
 
 test("a query goes under the engine's main parameter", async () => {
-  const { fetcher } = server((uri) => resource(uri, uri.endsWith("/google") ? google : { engine: "amazon", params: { k: { group: "search_query", required: true } }, common_params: {} }));
-  assert.equal(await queryParameter(fetcher, undefined, "google"), "q");
-  assert.equal(await queryParameter(fetcher, undefined, "amazon"), "k");
+  const { read } = server((uri) => resource(uri, uri.endsWith("/google") ? google : { engine: "amazon", params: { k: { group: "search_query", required: true } }, common_params: {} }));
+  assert.equal(await queryParameter(read, "google"), "q");
+  assert.equal(await queryParameter(read, "amazon"), "k");
 });
 
 test("a query for an engine the catalog does not list fails, asking for the engine's own parameter", async () => {
-  const { fetcher } = server(unknownEngine);
-  await assert.rejects(queryParameter(fetcher, undefined, "brand_new_engine"), {
+  const { read } = server(unknownEngine);
+  await assert.rejects(queryParameter(read, "brand_new_engine"), {
     name: "Error",
     message:
       'SerpApi\'s engine catalog does not list "brand_new_engine", so query cannot be matched to one of its parameters. If the id is right, the engine is newer than the catalog, which is rebuilt weekly: leave query out and pass the engine\'s own query parameter in params.',
@@ -193,8 +281,8 @@ test("a query for an engine the catalog does not list fails, asking for the engi
 });
 
 test("a query fails the same way when the catalog cannot be read", async () => {
-  const { fetcher } = server(() => new Response("down", { status: 502 }));
-  await assert.rejects(queryParameter(fetcher, undefined, "google"), {
+  const { read } = server(() => new Response("down", { status: 502 }));
+  await assert.rejects(queryParameter(read, "google"), {
     name: "Error",
     message:
       "SerpApi's engine catalog could not be read (its server answered HTTP 502). Without it, query cannot be matched to a parameter of google: leave query out and pass the engine's own query parameter in params.",
@@ -202,7 +290,7 @@ test("a query fails the same way when the catalog cannot be read", async () => {
 });
 
 test("a query for an engine with no single query parameter fails, naming what the engine needs", async () => {
-  const { fetcher } = server((uri) => resource(uri, uri.endsWith("/google_flights_calendar") ? flightsCalendar : { engine: "x", params: { hl: { group: "localization" } }, common_params: {} }));
-  await assert.rejects(queryParameter(fetcher, undefined, "google_flights_calendar"), /has no single query parameter\. Leave query out and pass departure_id, arrival_id in params\./);
-  await assert.rejects(queryParameter(fetcher, undefined, "x"), /The x engine takes no query\. Leave query out and pass its parameters in params\./);
+  const { read } = server((uri) => resource(uri, uri.endsWith("/google_flights_calendar") ? flightsCalendar : { engine: "x", params: { hl: { group: "localization" } }, common_params: {} }));
+  await assert.rejects(queryParameter(read, "google_flights_calendar"), /has no single query parameter\. Leave query out and pass departure_id, arrival_id in params\./);
+  await assert.rejects(queryParameter(read, "x"), /The x engine takes no query\. Leave query out and pass its parameters in params\./);
 });
