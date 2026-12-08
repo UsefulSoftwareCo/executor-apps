@@ -7,6 +7,7 @@ import {
   number,
   object,
   plain,
+  raw,
   router,
   secrets,
   string,
@@ -15,7 +16,9 @@ import {
 import { always } from "apps/operations/approval";
 import { liveOpenapiRouter } from "apps/openapi";
 import { icons } from "./icon.js";
+import { infrastructureRouter } from "./infrastructure.js";
 import { options } from "./openapi.js";
+import { ociRequest } from "./signing.js";
 
 type Fetch = typeof fetch;
 type ClientFields = { domain: string; clientId: string; clientSecret: string };
@@ -125,35 +128,129 @@ const oracleCloudIdentity = defineProvider({
   },
 });
 
+// OCI's own APIs (compute, networking, block storage, IAM compartments) take requests signed with a user's API
+// key, not identity-domain tokens, so they get their own provider and account slot.
+//
+// What the app can read: the private key is raw() because the app signs with it, so it can never be a handle.
+// The tenancy and user OCIDs are plain() because they appear in signed request URLs (the tenancy is the default
+// compartmentId, the user's OCID is the health check's path), and the signature covers the URL as sent. The
+// fingerprint only travels inside the Authorization header's keyId, so it stays a handle that Executor fills in
+// on requests to Oracle's hosts. A host pattern covers one level of subdomain, so each commercial region's
+// iaas.<region>.oraclecloud.com and identity.<region>.oci.oraclecloud.com are listed beside *.oraclecloud.com.
+const regions = [
+  "af-casablanca-1", "af-johannesburg-1", "ap-batam-1", "ap-chuncheon-1", "ap-delhi-1", "ap-hyderabad-1",
+  "ap-kulai-2", "ap-melbourne-1", "ap-mumbai-1", "ap-osaka-1", "ap-seoul-1", "ap-singapore-1", "ap-singapore-2",
+  "ap-sydney-1", "ap-tokyo-1", "ca-montreal-1", "ca-toronto-1", "eu-amsterdam-1", "eu-frankfurt-1", "eu-madrid-1",
+  "eu-madrid-3", "eu-marseille-1", "eu-milan-1", "eu-paris-1", "eu-stockholm-1", "eu-turin-1", "eu-zurich-1",
+  "il-jerusalem-1", "me-abudhabi-1", "me-dubai-1", "me-jeddah-1", "me-riyadh-1", "mx-monterrey-1", "mx-queretaro-1",
+  "sa-bogota-1", "sa-santiago-1", "sa-saopaulo-1", "sa-valparaiso-1", "sa-vinhedo-1", "uk-cardiff-1", "uk-london-1",
+  "us-ashburn-1", "us-chicago-1", "us-phoenix-1", "us-saltlake-2", "us-sanjose-1",
+];
+const oracleCloudInfrastructure = defineProvider({
+  name: "Oracle Cloud Infrastructure",
+  hosts: ["*.oraclecloud.com", ...regions.flatMap((r) => [`*.${r}.oraclecloud.com`, `*.${r}.oci.oraclecloud.com`])],
+  auth: {
+    apiKey: secrets({
+      label: "API signing key",
+      guide: `
+        Use an API key of an OCI user whose policies allow the tools you need. In the OCI console, open
+        **Profile > User settings > API keys**, add or pick a key and choose **View configuration file**: it shows
+        every value below except the private key, which is the PEM file you downloaded or generated.
+      `,
+      fields: object({
+        tenancyOcid: plain(string({ title: "Tenancy OCID", description: "Starts with `ocid1.tenancy.oc1..`", minLength: 1 })),
+        userOcid: plain(string({ title: "User OCID", description: "Starts with `ocid1.user.oc1..`", minLength: 1 })),
+        fingerprint: string({ title: "Key fingerprint", description: "Like `12:34:56:...:ef`.", minLength: 1 }),
+        region: plain(string({ title: "Region", description: "Region identifier, such as `eu-frankfurt-1`.", minLength: 1 })),
+        privateKey: raw(
+          string({
+            title: "Private key (PEM)",
+            description:
+              "The unencrypted PEM private key of that API key, from `-----BEGIN PRIVATE KEY-----` to the END line. The app reads it to sign each request.",
+            minLength: 1,
+          }),
+        ),
+      }),
+    }),
+  },
+  async health({ account, fetch, signal }) {
+    // Every user may read their own user record.
+    const { data } = await ociRequest(account.fields, fetch, signal, {
+      service: "identity",
+      method: "GET",
+      path: `/users/${account.fields.userOcid.trim()}`,
+    });
+    const user = data as { id: string; name?: string; email?: string };
+    return {
+      accountInfo: {
+        externalId: user.id,
+        ...(user.name ? { displayName: `${user.name} (${account.fields.region.trim()})` } : {}),
+        ...(user.email ? { email: user.email } : {}),
+      },
+    };
+  },
+});
+
 export default defineApp(
-  { user: { accounts: { oracleCloudIdentity: oracleCloudIdentity.many() } }, icons },
+  {
+    user: {
+      accounts: {
+        oracleCloudIdentity: oracleCloudIdentity.many(),
+        oracleCloudInfrastructure: oracleCloudInfrastructure.many(),
+      },
+    },
+    icons,
+  },
   async ({ user, cache, fetch, signal }) => ({
     tools: router(
-      await accountRouter(
-        user?.accounts.oracleCloudIdentity ?? [],
-        (account) => {
-          const origin = originOf(account.fields.domain);
-          return withApprovals(
-            liveOpenapiRouter({
-              ...options,
-              allowedOrigin: origin,
-              baseUrl: origin,
-              cache,
-              fetch: account.method === "clientCredentials" ? authorizedFetch(origin, account.fields, fetch) : fetch,
-              signal,
-              account,
-            }),
-            (tool) => (tool.kind === "mutation" ? always() : undefined),
-          );
-        },
-        { signal },
-      ),
       {
-        title: "Oracle Cloud Identity",
+        identity: router(
+          await accountRouter(
+            user?.accounts.oracleCloudIdentity ?? [],
+            (account) => {
+              const origin = originOf(account.fields.domain);
+              return withApprovals(
+                liveOpenapiRouter({
+                  ...options,
+                  allowedOrigin: origin,
+                  baseUrl: origin,
+                  cache,
+                  fetch: account.method === "clientCredentials" ? authorizedFetch(origin, account.fields, fetch) : fetch,
+                  signal,
+                  account,
+                }),
+                (tool) => (tool.kind === "mutation" ? always() : undefined),
+              );
+            },
+            { signal },
+          ),
+          {
+            title: "Identity domains",
+            description:
+              "Oracle Cloud Identity (IDCS and OCI IAM identity domains): users, groups, applications, app roles, identity providers, policies, MFA settings, audit events and the rest of the SCIM-based admin API.",
+            instructions:
+              "Search endpoints are POST .../.search (they only read, but as POSTs they ask for approval). What a call may do depends on the app roles granted to the confidential application (or token). List endpoints paginate with startIndex and count.",
+          },
+        ),
+        infrastructure: router(
+          await accountRouter(
+            user?.accounts.oracleCloudInfrastructure ?? [],
+            (account) => infrastructureRouter(account.fields, fetch, signal),
+            { signal },
+          ),
+          {
+            title: "Cloud infrastructure",
+            description:
+              "OCI tenancy resources through the Core Services and IAM APIs, signed with an API key: compartments, compute instances, VNICs and boot volumes.",
+            instructions:
+              "Calls run in the account's region. Resources are addressed by OCID: find a compartment with compartments.list({ name }), then list instances in it. Tag maps (freeformTags, definedTags) replace the whole existing map on update, so get the resource, merge, and send the full map with its etag as ifMatch. Writes ask for approval. Never run instances.action (STOP, RESET, ...) unless the user asked for that action on that instance.",
+          },
+        ),
+      },
+      {
+        title: "Oracle Cloud",
         description:
-          "Oracle Cloud Identity (IDCS and OCI IAM identity domains): users, groups, applications, app roles, identity providers, policies, MFA settings, audit events and the rest of the SCIM-based admin API.",
-        instructions:
-          "Search endpoints are POST .../.search (they only read, but as POSTs they ask for approval). What a call may do depends on the app roles granted to the confidential application (or token). List endpoints paginate with startIndex and count.",
+          "Oracle Cloud identity domains (users, groups, applications, policies) and OCI infrastructure (compartments, compute instances, VNICs, boot volumes).",
         icons,
       },
     ),
