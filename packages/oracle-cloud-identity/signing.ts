@@ -90,6 +90,7 @@ export async function signedHeaders(
   url: string,
   body?: string,
   date: string = new Date().toUTCString(),
+  contentType = "application/json",
 ): Promise<Record<string, string>> {
   const target = new URL(url);
   const headers: Record<string, string> = { "x-date": date, host: target.host };
@@ -97,7 +98,7 @@ export async function signedHeaders(
   const verb = method.toUpperCase();
   if (verb === "POST" || verb === "PUT" || verb === "PATCH") {
     const payload = encoder.encode(body ?? "");
-    headers["content-type"] = "application/json";
+    headers["content-type"] = contentType;
     headers["content-length"] = String(payload.length);
     headers["x-content-sha256"] = base64(await crypto.subtle.digest("SHA-256", payload));
     names.push("content-type", "content-length", "x-content-sha256");
@@ -175,4 +176,25 @@ export async function ociRequest(
     nextPage: response.headers.get("opc-next-page") ?? undefined,
     requestId,
   };
+}
+
+/**
+ * A fetch that signs every request to `origin` with the API key, replacing any Authorization header the caller
+ * set; other requests pass through unsigned. Used for the identity-domain API, which accepts OCI request
+ * signatures as well as OAuth tokens. The body is read as text, which covers the API's JSON and SCIM bodies.
+ */
+export function signingFetch(credentials: OciCredentials, origin: string, fetcher: typeof fetch): typeof fetch {
+  return (async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+    const request = new Request(input, init);
+    if (new URL(request.url).origin !== origin) return fetcher(request);
+    const method = request.method.toUpperCase();
+    const body = method === "POST" || method === "PUT" || method === "PATCH" ? await request.text() : undefined;
+    const contentType = request.headers.get("content-type") ?? "application/json";
+    const signed = await signedHeaders(credentials, method, request.url, body, undefined, contentType);
+    const { host: _host, "content-length": _length, ...rest } = signed;
+    const headers = new Headers(request.headers);
+    headers.delete("authorization");
+    for (const [name, value] of Object.entries(rest)) headers.set(name, value);
+    return fetcher(request.url, { method, headers, body, signal: request.signal });
+  }) as typeof fetch;
 }

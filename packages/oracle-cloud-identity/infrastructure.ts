@@ -108,6 +108,39 @@ export function infrastructureRouter(credentials: OciCredentials, fetcher: Fetch
           async (_ctx, { compartmentId }) =>
             one({ service: "identity", method: "GET", path: `/compartments/${compartmentId}` }),
         ),
+        create: mutation(
+          {
+            description:
+              "Create a compartment under a parent (default: the tenancy). Names are unique in the tenancy. IAM writes go to the home region; a new compartment can take a minute to be usable.",
+            input: object({
+              parentCompartmentId: string({ description: "Parent compartment OCID. Defaults to the tenancy." }).optional(),
+              name: string({ minLength: 1 }),
+              description: string({ minLength: 1 }),
+              freeformTags,
+              definedTags,
+            }),
+            output: One,
+            approval: always(),
+          },
+          async (_ctx, { parentCompartmentId, ...rest }) =>
+            one({
+              service: "identity",
+              method: "POST",
+              path: "/compartments",
+              body: compact({ compartmentId: parentCompartmentId ?? tenancy, ...rest }),
+            }),
+        ),
+        delete: mutation(
+          {
+            description:
+              "Delete an empty compartment. Deletion runs in the background: the compartment goes to DELETING, then DELETED. It fails while the compartment still holds active resources.",
+            input: object({ compartmentId: id("compartment"), ifMatch }),
+            output: One,
+            approval: always(),
+          },
+          async (_ctx, { compartmentId, ifMatch }) =>
+            one({ service: "identity", method: "DELETE", path: `/compartments/${compartmentId}`, ifMatch }),
+        ),
         update: mutation(
           {
             description:
@@ -127,7 +160,7 @@ export function infrastructureRouter(credentials: OciCredentials, fetcher: Fetch
             one({ service: "identity", method: "PUT", path: `/compartments/${compartmentId}`, body: compact(body), ifMatch }),
         ),
       },
-      { title: "Compartments", description: "IAM compartments." },
+      { title: "Compartments", description: "Create, inspect, update and delete IAM compartments." },
     ),
     instances: router(
       {
@@ -152,6 +185,76 @@ export function infrastructureRouter(credentials: OciCredentials, fetcher: Fetch
             output: One,
           },
           async (_ctx, { instanceId }) => one({ service: "iaas", method: "GET", path: `/instances/${instanceId}` }),
+        ),
+        launch: mutation(
+          {
+            description:
+              "Launch a compute instance from an image (see images.list) into a subnet (see subnets.get). For a flexible shape such as VM.Standard.A1.Flex, set ocpus and memoryInGBs. Returns the instance in PROVISIONING; poll instances.get until RUNNING.",
+            input: object({
+              compartmentId: id("compartment to create the instance in"),
+              availabilityDomain: string({ description: "Availability domain name (see tenancy.availabilityDomains)." }),
+              shape: string({ description: "Shape name, such as VM.Standard.A1.Flex." }),
+              imageId: id("image"),
+              subnetId: id("subnet for the primary VNIC"),
+              displayName: string().optional(),
+              ocpus: number({ description: "OCPUs, for flexible shapes." }).optional(),
+              memoryInGBs: number({ description: "Memory in GB, for flexible shapes." }).optional(),
+              bootVolumeSizeInGBs: number({ description: "Boot volume size in GB, 50 to 32768. Defaults to the image's size." }).optional(),
+              assignPublicIp: boolean({ description: "Give the primary VNIC a public IP. Defaults to the subnet's setting." }).optional(),
+              hostnameLabel: string({ description: "Hostname label of the primary VNIC, in the subnet's DNS." }).optional(),
+              sshAuthorizedKeys: string({ description: "Public SSH keys for the default user, one per line." }).optional(),
+              freeformTags,
+              definedTags,
+            }),
+            output: One,
+            approval: always(),
+          },
+          async (_ctx, input) =>
+            one({
+              service: "iaas",
+              method: "POST",
+              path: "/instances",
+              body: compact({
+                compartmentId: input.compartmentId,
+                availabilityDomain: input.availabilityDomain,
+                shape: input.shape,
+                displayName: input.displayName,
+                shapeConfig:
+                  input.ocpus === undefined && input.memoryInGBs === undefined
+                    ? undefined
+                    : compact({ ocpus: input.ocpus, memoryInGBs: input.memoryInGBs }),
+                sourceDetails: compact({
+                  sourceType: "image",
+                  imageId: input.imageId,
+                  bootVolumeSizeInGBs: input.bootVolumeSizeInGBs,
+                }),
+                createVnicDetails: compact({
+                  subnetId: input.subnetId,
+                  assignPublicIp: input.assignPublicIp,
+                  hostnameLabel: input.hostnameLabel,
+                }),
+                metadata: input.sshAuthorizedKeys ? { ssh_authorized_keys: input.sshAuthorizedKeys } : undefined,
+                freeformTags: input.freeformTags,
+                definedTags: input.definedTags,
+              }),
+            }),
+        ),
+        terminate: mutation(
+          {
+            description:
+              "Terminate an instance. Its boot volume is deleted too unless preserveBootVolume is true. Termination runs in the background: poll instances.get until TERMINATED.",
+            input: object({ instanceId: id("instance"), preserveBootVolume: boolean().optional(), ifMatch }),
+            output: One,
+            approval: always(),
+          },
+          async (_ctx, { instanceId, preserveBootVolume, ifMatch }) =>
+            one({
+              service: "iaas",
+              method: "DELETE",
+              path: `/instances/${instanceId}`,
+              query: { preserveBootVolume: preserveBootVolume ?? false },
+              ifMatch,
+            }),
         ),
         update: mutation(
           {
@@ -178,7 +281,47 @@ export function infrastructureRouter(credentials: OciCredentials, fetcher: Fetch
           },
         ),
       },
-      { title: "Compute instances", description: "List, inspect, rename, tag and power-cycle compute instances." },
+      { title: "Compute instances", description: "List, inspect, launch, rename, tag, power-cycle and terminate compute instances." },
+    ),
+    images: router(
+      {
+        list: query(
+          {
+            description:
+              "List images available in a compartment (platform images are listed from any compartment, such as the tenancy), newest first. Filter by operating system, version and compatible shape.",
+            input: object({
+              compartmentId,
+              operatingSystem: string({ description: "Such as `Oracle Linux` or `Canonical Ubuntu`." }).optional(),
+              operatingSystemVersion: string({ description: "Such as `9` or `24.04`." }).optional(),
+              shape: string({ description: "Only images compatible with this shape, such as VM.Standard.A1.Flex." }).optional(),
+              displayName: string().optional(),
+              ...page,
+            }),
+            output: List,
+          },
+          async (_ctx, input) =>
+            list({
+              service: "iaas",
+              method: "GET",
+              path: "/images",
+              query: { ...inCompartment(input), sortBy: "TIMECREATED", sortOrder: "DESC" },
+            }),
+        ),
+      },
+      { title: "Images", description: "Platform and custom images to launch instances from." },
+    ),
+    subnets: router(
+      {
+        get: query(
+          {
+            description: "Get a subnet, including its DNS label (VNIC hostname labels need one) and whether it allows public IPs.",
+            input: object({ subnetId: id("subnet") }),
+            output: One,
+          },
+          async (_ctx, { subnetId }) => one({ service: "iaas", method: "GET", path: `/subnets/${subnetId}` }),
+        ),
+      },
+      { title: "Subnets", description: "Subnets that instances' VNICs attach to." },
     ),
     vnics: router(
       {

@@ -1,4 +1,5 @@
 import {
+  type AppCache,
   accountRouter,
   decodeJson,
   defineApp,
@@ -18,7 +19,7 @@ import { liveOpenapiRouter } from "apps/openapi";
 import { icons } from "./icon.js";
 import { infrastructureRouter } from "./infrastructure.js";
 import { options } from "./openapi.js";
-import { ociRequest } from "./signing.js";
+import { ociRequest, signingFetch, type OciCredentials } from "./signing.js";
 
 type Fetch = typeof fetch;
 type ClientFields = { domain: string; clientId: string; clientSecret: string };
@@ -148,7 +149,11 @@ const regions = [
 ];
 const oracleCloudInfrastructure = defineProvider({
   name: "Oracle Cloud Infrastructure",
-  hosts: ["*.oraclecloud.com", ...regions.flatMap((r) => [`*.${r}.oraclecloud.com`, `*.${r}.oci.oraclecloud.com`])],
+  hosts: [
+    "*.oraclecloud.com",
+    "*.identity.oraclecloud.com",
+    ...regions.flatMap((r) => [`*.${r}.oraclecloud.com`, `*.${r}.oci.oraclecloud.com`]),
+  ],
   auth: {
     apiKey: secrets({
       label: "API signing key",
@@ -191,6 +196,27 @@ const oracleCloudInfrastructure = defineProvider({
   },
 });
 
+// The tenancy's default identity domain, from the IAM API's domain list, cached per account for a day.
+async function defaultDomainOrigin(fields: OciCredentials, accountCache: AppCache): Promise<string> {
+  return accountCache.get({
+    key: ["default-identity-domain"],
+    schema: string(),
+    freshFor: "1 day",
+    load: async ({ fetch: loaderFetch, signal: loaderSignal }) => {
+      const { data } = await ociRequest(fields, loaderFetch, loaderSignal, {
+        service: "identity",
+        method: "GET",
+        path: "/domains",
+        query: { compartmentId: fields.tenancyOcid.trim(), lifecycleState: "ACTIVE" },
+      });
+      const domains = (data ?? []) as { type?: string; url: string }[];
+      const domain = domains.find((d) => d.type === "DEFAULT") ?? domains[0];
+      if (domain === undefined) throw new Error("The tenancy has no active identity domain this user can see.");
+      return new URL(domain.url).origin;
+    },
+  });
+}
+
 export default defineApp(
   {
     user: {
@@ -206,8 +232,25 @@ export default defineApp(
       {
         identity: router(
           await accountRouter(
-            user?.accounts.oracleCloudIdentity ?? [],
-            (account) => {
+            [...(user?.accounts.oracleCloudIdentity ?? []), ...(user?.accounts.oracleCloudInfrastructure ?? [])],
+            async (account) => {
+              if (account.method === "apiKey") {
+                // The identity-domain API accepts OCI request signatures, so an API key reaches the tenancy's
+                // default identity domain without a confidential application.
+                const origin = await defaultDomainOrigin(account.fields, cache.forAccount(account));
+                return withApprovals(
+                  liveOpenapiRouter({
+                    ...options,
+                    allowedOrigin: origin,
+                    baseUrl: origin,
+                    cache,
+                    fetch: signingFetch(account.fields, origin, fetch),
+                    signal,
+                    account,
+                  }),
+                  (tool) => (tool.kind === "mutation" ? always() : undefined),
+                );
+              }
               const origin = originOf(account.fields.domain);
               return withApprovals(
                 liveOpenapiRouter({
@@ -229,7 +272,7 @@ export default defineApp(
             description:
               "Oracle Cloud Identity (IDCS and OCI IAM identity domains): users, groups, applications, app roles, identity providers, policies, MFA settings, audit events and the rest of the SCIM-based admin API.",
             instructions:
-              "Search endpoints are POST .../.search (they only read, but as POSTs they ask for approval). What a call may do depends on the app roles granted to the confidential application (or token). List endpoints paginate with startIndex and count.",
+              "Search endpoints are POST .../.search (they only read, but as POSTs they ask for approval). What a call may do depends on the app roles granted to the confidential application (or token), or for an OCI API key on its user's roles in the tenancy's default identity domain. List endpoints paginate with startIndex and count. Oracle's document declares the Authorization header as a parameter of every operation: pass any value, such as \"-\"; the app replaces it with the account's credentials. Operations that declare a Content-Type header (creates, updates, searches and most gets by id) need it set to application/scim+json; deletes take none.",
           },
         ),
         infrastructure: router(
