@@ -1,0 +1,12 @@
+{
+  "name": "@executor.sh/internetdata",
+  "description": "Look up an IP address, an AS or a domain with InternetData: location, network, company, VPN, proxy, Tor, hosting, abuse contact, AS details and DNS.",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "apps": "0.0.1-beta.140"
+  },
+  "executor": {
+    "title": "InternetData"
+  }
+}
