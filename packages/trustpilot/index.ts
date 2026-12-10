@@ -35,6 +35,7 @@ const trustpilot = defineProvider({
     // Business endpoints take a business user's OAuth token. The OAuth client ID is the API key and the
     // client secret is the API secret; Trustpilot requires the redirect URI to be https and registered.
     oauth: oauth2({
+      label: "Sign in with Trustpilot",
       authorizationUrl: "https://authenticate.trustpilot.com",
       tokenUrl,
       tokenEndpointAuthMethod: "client_secret_basic",
@@ -42,6 +43,7 @@ const trustpilot = defineProvider({
     }),
     // Client credentials: a token not tied to a user; pass businessUserId to tools that need one.
     machine: oauth2({
+      label: "Client credentials",
       grant: "client_credentials",
       tokenUrl,
       tokenEndpointAuthMethod: "client_secret_basic",

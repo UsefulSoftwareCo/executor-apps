@@ -51,7 +51,13 @@ const oauthMethods = {
   oauthUk1: "uk1.datadoghq.com",
 } as const satisfies Record<string, Site>;
 type OauthMethod = keyof typeof oauthMethods;
-const oauth = (site: Site) => oauth2({ discover: endpoint(site), scopes: ["mcp_all"], tokenEndpointAuthMethod: "none" });
+const oauth = (region: string, site: Site) =>
+  oauth2({
+    label: `OAuth — ${region} (${site})`,
+    discover: endpoint(site),
+    scopes: ["mcp_all"],
+    tokenEndpointAuthMethod: "none",
+  });
 
 type Account =
   | { method: "keys"; fields: { site: string; apiKey: string; appKey: string } }
@@ -87,13 +93,13 @@ const datadog = defineProvider({
         token: string({ minLength: 1 }),
       }),
     }),
-    oauthUs1: oauth("datadoghq.com"),
-    oauthUs3: oauth("us3.datadoghq.com"),
-    oauthUs5: oauth("us5.datadoghq.com"),
-    oauthEu1: oauth("datadoghq.eu"),
-    oauthAp1: oauth("ap1.datadoghq.com"),
-    oauthAp2: oauth("ap2.datadoghq.com"),
-    oauthUk1: oauth("uk1.datadoghq.com"),
+    oauthUs1: oauth("US1", "datadoghq.com"),
+    oauthUs3: oauth("US3", "us3.datadoghq.com"),
+    oauthUs5: oauth("US5", "us5.datadoghq.com"),
+    oauthEu1: oauth("EU1", "datadoghq.eu"),
+    oauthAp1: oauth("AP1", "ap1.datadoghq.com"),
+    oauthAp2: oauth("AP2", "ap2.datadoghq.com"),
+    oauthUk1: oauth("UK1", "uk1.datadoghq.com"),
   },
   health: (check) => mcpHealth(check, { url: url(siteOfAccount(check.account)), headers: headers(check.account) }),
 });

@@ -39,12 +39,14 @@ const freeagent = defineProvider({
     // FreeAgent offers no client registration: the connect page asks for an app's client id and secret
     // from the Developer Dashboard. The token endpoint takes the client credentials as HTTP Basic auth.
     oauth: oauth2({
+      label: "Production (api.freeagent.com)",
       authorizationUrl: "https://api.freeagent.com/v2/approve_app",
       tokenUrl: "https://api.freeagent.com/v2/token_endpoint",
       tokenEndpointAuthMethod: "client_secret_basic",
       scopes: [],
     }),
     sandbox: oauth2({
+      label: "Sandbox (api.sandbox.freeagent.com)",
       authorizationUrl: "https://api.sandbox.freeagent.com/v2/approve_app",
       tokenUrl: "https://api.sandbox.freeagent.com/v2/token_endpoint",
       tokenEndpointAuthMethod: "client_secret_basic",

@@ -35,6 +35,7 @@ const origin = (region: Region) => `https://start.exactonline.${regions[region][
 // Exact does not use OAuth scopes: the app's rights are set in the App Center.
 const signIn = (region: Region) =>
   oauth2({
+    label: regions[region][0],
     authorizationUrl: `${origin(region)}/api/oauth2/auth`,
     tokenUrl: `${origin(region)}/api/oauth2/token`,
     tokenEndpointAuthMethod: "client_secret_post",

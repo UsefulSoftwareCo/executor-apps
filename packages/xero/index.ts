@@ -48,6 +48,7 @@ const xero = defineProvider({
   hosts: ["api.xero.com"],
   auth: {
     oauth: oauth2({
+      label: "Sign in with Xero",
       discover: "https://identity.xero.com",
       scopes: [
         "openid",
@@ -64,6 +65,7 @@ const xero = defineProvider({
     }),
     // Xero custom connection: one organisation, authorised by the client credentials grant.
     machine: oauth2({
+      label: "Custom connection (client credentials)",
       grant: "client_credentials",
       tokenUrl: "https://identity.xero.com/connect/token",
       scopes: accountingScopes,

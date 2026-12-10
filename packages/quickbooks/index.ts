@@ -25,8 +25,9 @@ const hosts = {
 // Intuit's OAuth 2.0 endpoints are the same for production and sandbox apps; the API and userinfo hosts differ.
 // Intuit publishes OIDC discovery documents (developer.api.intuit.com/.well-known/openid_configuration), not
 // RFC 8414 metadata, so the endpoints are declared to match them.
-const signIn = () =>
+const signIn = (label: string) =>
   oauth2({
+    label,
     authorizationUrl: "https://appcenter.intuit.com/connect/oauth2",
     tokenUrl: "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
     tokenEndpointAuthMethod: "client_secret_basic",
@@ -47,7 +48,7 @@ const quickbooks = defineProvider({
     "accounts.platform.intuit.com",
     "sandbox-accounts.platform.intuit.com",
   ],
-  auth: { oauth: signIn(), sandbox: signIn() },
+  auth: { oauth: signIn("OAuth — Production"), sandbox: signIn("OAuth — Sandbox") },
   // The OpenID userinfo endpoint is the only call that needs no company (realm) id.
   async health({ account, fetch, signal }) {
     const response = await fetch(`${hosts[account.method].identity}/v1/openid_connect/userinfo`, {

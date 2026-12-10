@@ -21,6 +21,7 @@ const sellsy = defineProvider({
     // A private or public OAuth client created in Sellsy's developer portal (PKCE is required and handled by Executor).
     // Sellsy fixes the scopes on the client itself, so none are requested here.
     oauth: oauth2({
+      label: "Sign in with Sellsy",
       authorizationUrl: "https://login.sellsy.com/oauth2/authorization",
       tokenUrl: "https://login.sellsy.com/oauth2/access-tokens",
       tokenEndpointAuthMethod: "client_secret_post",
@@ -29,6 +30,7 @@ const sellsy = defineProvider({
     }),
     // A personal OAuth client can use the client credentials grant without a user sign-in.
     machine: oauth2({
+      label: "Client credentials",
       grant: "client_credentials",
       tokenUrl: "https://login.sellsy.com/oauth2/access-tokens",
       tokenEndpointAuthMethod: "client_secret_post",

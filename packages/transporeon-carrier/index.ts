@@ -14,9 +14,9 @@ import { liveOpenapiRouter } from "apps/openapi";
 import { icons } from "./icon.js";
 import { environments, options } from "./openapi.js";
 
-const basicFields = () =>
+const basicFields = (label: string) =>
   secrets({
-    label: "Carrier Interface username and password",
+    label,
     fields: object({ username: string({ minLength: 1 }), password: string({ minLength: 1 }) }),
   });
 
@@ -25,17 +25,19 @@ const transporeon = defineProvider({
   hosts: ["xp.transporeon.com", "api.transporeon.com", "xp.test.transporeon.com", "api.test.transporeon.com"],
   auth: {
     // Production: username (user@companyId) and password issued for the carrier account.
-    basic: basicFields(),
+    basic: basicFields("Production username and password"),
     // Production OAuth 2.0 client credentials: client ID in the form username@companyId plus the password as secret.
     oauth: oauth2({
+      label: "Production (client credentials)",
       grant: "client_credentials",
       tokenUrl: environments.production.tokenUrl,
       scopes: ["carrierintegration"],
       tokenEndpointAuthMethod: "client_secret_basic",
     }),
     // Test environment (sandbox login demo@123 / demo).
-    basicTest: basicFields(),
+    basicTest: basicFields("Test username and password"),
     oauthTest: oauth2({
+      label: "Test (client credentials)",
       grant: "client_credentials",
       tokenUrl: environments.test.tokenUrl,
       scopes: ["carrierintegration"],

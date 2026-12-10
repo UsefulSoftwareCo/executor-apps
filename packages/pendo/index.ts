@@ -18,9 +18,10 @@ const pendo = defineProvider({
   hosts: ["app.pendo.io"],
   auth: {
     // The server publishes OAuth metadata and dynamic client registration.
-    oauth: oauth2({ discover: url }),
+    oauth: oauth2({ label: "Sign in with Pendo", discover: url }),
     // Service account (Settings > Integrations > Service accounts): client credentials, form body, scope read:me.
     serviceAccount: oauth2({
+      label: "Service account (client credentials)",
       grant: "client_credentials",
       tokenUrl: "https://app.pendo.io/oauth/v1/token",
       tokenEndpointAuthMethod: "client_secret_post",
