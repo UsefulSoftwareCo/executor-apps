@@ -4,13 +4,14 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p .",
-    "tools": "node scripts/tools.ts"
+    "tools": "node scripts/tools.ts",
+    "check:labels": "bun scripts/check-auth-labels.ts"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "3.1149.0",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@types/node": "24.10.1",
-    "apps": "0.0.1-beta.151",
+    "apps": "0.0.1-beta.152",
     "graphql": "16.11.0",
     "simple-icons": "16.35.0",
     "typescript": "5.9.3"

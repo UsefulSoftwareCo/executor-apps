@@ -25,6 +25,7 @@ const zoom = defineProvider({
     // authorize URL when scopes is empty. No revocationUrl: Zoom documents revoke as POST ?token=,
     // while the host sends an RFC 7009 form body, which is unverified against Zoom.
     oauth: oauth2({
+      label: "OAuth app (HTTPS redirect)",
       authorizationUrl: "https://zoom.us/oauth/authorize",
       tokenUrl: "https://zoom.us/oauth/token",
       tokenEndpointAuthMethod: "client_secret_basic",
@@ -34,6 +35,7 @@ const zoom = defineProvider({
     // local Executor's http://127.0.0.1:<port>/api/oauth/callback only for a public client; the
     // confidential client above needs an HTTPS redirect URI.
     publicClient: oauth2({
+      label: "Public client (local / PKCE)",
       authorizationUrl: "https://zoom.us/oauth/authorize",
       tokenUrl: "https://zoom.us/oauth/token",
       tokenEndpointAuthMethod: "none",

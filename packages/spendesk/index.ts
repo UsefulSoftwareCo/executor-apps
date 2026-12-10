@@ -36,6 +36,7 @@ const spendesk = defineProvider({
     // Public API credentials (client ID and secret) from Settings > Developers in Spendesk. The token endpoint
     // takes them as HTTP Basic and issues a short-lived bearer token; the credential's own scopes apply.
     credentials: oauth2({
+      label: "Client credentials",
       grant: "client_credentials",
       tokenUrl: "https://public-api.spendesk.com/v1/auth/token",
       tokenEndpointAuthMethod: "client_secret_basic",
@@ -44,6 +45,7 @@ const spendesk = defineProvider({
     }),
     // OAuth app (PKCE authorization code), for partners. Spendesk publishes RFC 8414 metadata.
     oauth: oauth2({
+      label: "Sign in with Spendesk",
       authorizationUrl: "https://public-api.spendesk.com/v1/oauth2/authorize",
       tokenUrl: "https://public-api.spendesk.com/v1/oauth2/token/create",
       tokenEndpointAuthMethod: "client_secret_post",

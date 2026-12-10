@@ -26,9 +26,10 @@ const aweber = defineProvider({
   hosts: ["mcp.aweber.com", "api.aweber.com", "auth.aweber.com"],
   auth: {
     // The MCP server publishes OAuth metadata with dynamic client registration; scopes are its scopes_supported.
-    oauth: oauth2({ discover: mcpUrl }),
+    oauth: oauth2({ label: "MCP server (OAuth)", discover: mcpUrl }),
     // REST API: no client registration; the connect page asks for the client of an app made at labs.aweber.com.
     restOauth: oauth2({
+      label: "REST API (OAuth)",
       authorizationUrl: "https://auth.aweber.com/oauth2/authorize",
       tokenUrl: "https://auth.aweber.com/oauth2/token",
       tokenEndpointAuthMethod: "client_secret_basic",

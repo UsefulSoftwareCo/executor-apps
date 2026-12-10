@@ -74,13 +74,15 @@ say in the README when a detail could not be confirmed there.
   "API key (from tinify.com/dashboard/api)", "API key for one Abstract product (product:
   email-reputation, ...)", or any sentence. Put where to find each value in the method's `guide`
   (Markdown the form shows above the fields), and what goes in each field in that field's `title`
-  and `description`.
-- A label is part of a provider's identity today; the guide and each field's `title` and
-  `description` are not. Changing the label on a published app makes a new provider, which
-  strands the accounts people have already connected: they no longer fit the app and stay linked
-  where nobody can see them. Choose a short label when the app is first written, and do not rename
-  labels on existing apps. `scripts/check.sh` lists the existing packages whose long labels stay
-  as they are.
+  and `description`. When a provider declares more than one `oauth2` method (for example, regional
+  endpoints or production vs sandbox), give each one a distinct `label` (`apps` `0.0.1-beta.152`);
+  `scripts/check-auth-labels.ts` rejects any provider with duplicate rendered labels.
+- A secrets `label` is part of a provider's identity today; an OAuth method's `label`, the guide
+  and each field's `title` and `description` are not. Changing a secrets label on a published app
+  makes a new provider, which strands the accounts people have already connected: they no longer
+  fit the app and stay linked where nobody can see them. Choose a short secrets label when the app
+  is first written, and do not rename secrets labels on existing apps. `scripts/check.sh` lists
+  the existing packages whose long labels stay as they are.
 - Declare `hosts` with every host credentials go to.
 - Give the provider a `health` check on a read-only current-user/account
   endpoint, decoding only fields that are always present (the schema builders
@@ -96,8 +98,9 @@ say in the README when a detail could not be confirmed there.
   `@modelcontextprotocol/sdk` `1.32.1` when used). A package that needs an
   option from a later version pins that version and is listed in
   `scripts/check.sh`: `linkedin` and `linkedinads` pin `0.0.1-beta.142` for
-  `pkce: false`, and `cloudflare` pins `0.0.1-beta.151`, which keeps its
-  large OpenAPI document within the Worker memory limit. The root `apps`
+  `pkce: false`, `cloudflare` pins `0.0.1-beta.151` (which keeps its large
+  OpenAPI document within the Worker memory limit), and multi-OAuth packages
+  pin `0.0.1-beta.152` for `oauth2({ label })`. The root `apps`
   devDependency, which `tsc -p .` checks every package against, is the latest
   version any package pins.
 - `index.ts`: declares the icons beside the accounts,
