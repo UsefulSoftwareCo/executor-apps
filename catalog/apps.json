@@ -1437,6 +1437,7 @@
   {"id": "genderize", "category": "developer tools"},
   {"id": "ip2proxy", "category": "security & identity tools"},
   {"id": "iplocate", "category": "analytics"},
+  {"id": "internetdata", "category": "analytics"},
   {"id": "linguapop", "category": "education"},
   {"id": "livesession", "category": "analytics"},
   {"id": "mermaid-chart", "category": "images & design"},
