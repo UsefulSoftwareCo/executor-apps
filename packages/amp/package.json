@@ -1,0 +1,12 @@
+{
+  "name": "@executor.sh/amp",
+  "description": "Amp coding agent: start threads in orbs, send follow-ups, read threads, schedule recurring threads, and administer workspaces through Amp's External API.",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "apps": "0.0.1-beta.140"
+  },
+  "executor": {
+    "title": "Amp"
+  }
+}
