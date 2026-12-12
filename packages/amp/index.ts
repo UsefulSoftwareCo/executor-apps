@@ -44,21 +44,45 @@ const ThreadRequest = object({
   spaceID: string({ description: "Space (T-...) to create the thread in." }).optional(),
 });
 type ThreadRequest = Infer<typeof ThreadRequest>;
+// A message for a thread that already exists, sent with POST /api/v2/threads/{threadID}/messages.
+const Target = object({
+  threadID: string({ description: "Thread to message, T-...; the token's owner must be able to post to it." }),
+  message: string({ description: "The user message. The agent answers it with the conversation so far.", minLength: 1 }),
+});
+type Target = Infer<typeof Target>;
+// The scheduled_runs.thread column holds JSON of what a run sends: a ThreadRequest, or { target }.
+type Payload = { target: Target } | ThreadRequest;
 const Created = object({ thread: object({ id: string(), url: string() }) });
 
-async function startThread(ctx: Mutation, account: TokenAccount, request: ThreadRequest) {
-  const response = await ctx.fetch(`${API}/threads`, {
+async function post(ctx: Mutation, account: TokenAccount, path: string, body: object, action: string) {
+  const response = await ctx.fetch(`${API}${path}`, {
     method: "POST",
     signal: ctx.signal,
     headers: { ...account.headers(), "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify(request),
+    body: JSON.stringify(body),
   });
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
-    const reason = typeof body?.error === "string" ? body.error : "no reason given";
-    throw new Error(`Amp refused to start the thread (HTTP ${response.status}): ${reason}`);
+    const error = (await response.json().catch(() => null)) as { error?: unknown } | null;
+    const reason = typeof error?.error === "string" ? error.error : "no reason given";
+    throw new Error(`Amp refused to ${action} (HTTP ${response.status}): ${reason}`);
   }
   return (await decodeJson(response, Created)).thread;
+}
+
+// Amp's message ID is an idempotency key, so a run's message for one due time is posted at most once.
+async function messageID(runID: string, at: number) {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${runID}:${at}`)));
+  return `M-${Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, 22)}`;
+}
+
+async function send(ctx: Mutation, account: TokenAccount, row: Row, at: number) {
+  const payload = JSON.parse(row.thread) as Payload;
+  if (!("target" in payload)) return post(ctx, account, "/threads", payload, "start the thread");
+  const { threadID, message } = payload.target;
+  return post(
+    ctx, account, `/threads/${encodeURIComponent(threadID)}/messages`,
+    { message, messageID: await messageID(row.id, at) }, `message thread ${threadID}`,
+  );
 }
 
 // Scheduled runs live in the app's database, keyed by the token account that created them.
@@ -67,7 +91,8 @@ const Run = object({
   cron: string(),
   timeZone: string(),
   enabled: boolean(),
-  thread: ThreadRequest,
+  thread: ThreadRequest.optional(),
+  target: Target.optional(),
   nextRunAt: string().optional(),
   lastFiredAt: string().optional(),
   lastThreadID: string().optional(),
@@ -95,25 +120,28 @@ type Row = {
 const present = (entries: Record<string, string | null>) =>
   Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== null)) as Record<string, string>;
 const iso = (ms: number | null) => (ms === null ? null : new Date(ms).toISOString());
-const toRun = (row: Row) => ({
-  name: row.name,
-  cron: row.cron,
-  timeZone: row.time_zone,
-  enabled: row.enabled === 1,
-  thread: JSON.parse(row.thread) as ThreadRequest,
-  ...present({
-    nextRunAt: row.enabled === 1 ? iso(nextFiring(parseCron(row.cron), row.time_zone, Date.now())) : null,
-    lastFiredAt: iso(row.last_fired_at),
-    lastThreadID: row.last_thread_id,
-    lastThreadURL: row.last_thread_url,
-    lastError: row.last_error,
-  }),
-});
+const toRun = (row: Row) => {
+  const payload = JSON.parse(row.thread) as Payload;
+  return {
+    name: row.name,
+    cron: row.cron,
+    timeZone: row.time_zone,
+    enabled: row.enabled === 1,
+    ...("target" in payload ? { target: payload.target } : { thread: payload }),
+    ...present({
+      nextRunAt: row.enabled === 1 ? iso(nextFiring(parseCron(row.cron), row.time_zone, Date.now())) : null,
+      lastFiredAt: iso(row.last_fired_at),
+      lastThreadID: row.last_thread_id,
+      lastThreadURL: row.last_thread_url,
+      lastError: row.last_error,
+    }),
+  };
+};
 const missing = (name: string) => new Error(`No scheduled run named "${name}".`);
 
 async function fire(ctx: Mutation, account: TokenAccount, row: Row, at: number) {
   try {
-    const thread = await startThread(ctx, account, JSON.parse(row.thread) as ThreadRequest);
+    const thread = await send(ctx, account, row, at);
     ctx.sql.exec(
       "UPDATE scheduled_runs SET last_fired_at = ?, last_thread_id = ?, last_thread_url = ?, last_error = NULL WHERE id = ?",
       at, thread.id, thread.url, row.id,
@@ -133,24 +161,26 @@ const runTools = (account: TokenAccount) =>
     create: mutation(
       {
         description:
-          'Schedule a thread to start on a five-field cron in an IANA time zone, such as cron "0 2 * * MON" with timeZone "Europe/Berlin" for every Monday at 02:00. The thread starts within a minute of its time once you enable the app\'s dispatch schedule. Times missed while paused do not catch up.',
+          'Schedule a thread on a five-field cron in an IANA time zone, such as cron "0 2 * * MON" with timeZone "Europe/Berlin" for every Monday at 02:00. Give `thread` to start a new thread each time, or `target` to send a message to a thread that already exists. It happens within a minute of its time once you enable the app\'s dispatch schedule. Times missed while paused do not catch up.',
         input: object({
           name: Name,
           cron: string({ description: "minute hour day-of-month month day-of-week; names such as MON and JAN work." }),
           timeZone: string({ description: "IANA time zone, such as Europe/Berlin. Defaults to UTC." }).default("UTC"),
-          thread: ThreadRequest,
+          thread: ThreadRequest.optional(),
+          target: Target.optional(),
         }),
         output: Run,
         approval: always(),
       },
-      async (ctx: Mutation, { name, cron, timeZone, thread }) => {
+      async (ctx: Mutation, { name, cron, timeZone, thread, target }) => {
+        if ((thread === undefined) === (target === undefined)) throw new Error("Give exactly one of thread or target.");
         parseCron(cron);
         checkTimeZone(timeZone);
         const now = Date.now();
         const row = ctx.sql
           .exec<Row>(
             "INSERT INTO scheduled_runs (id, owner, name, cron, time_zone, thread, enabled, checked_at, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT (owner, name) DO NOTHING RETURNING *",
-            crypto.randomUUID(), account.id, name, cron, timeZone, JSON.stringify(thread), now, now,
+            crypto.randomUUID(), account.id, name, cron, timeZone, JSON.stringify(target ? { target } : thread), now, now,
           )
           .toArray()[0];
         if (!row) throw new Error(`A scheduled run named "${name}" already exists.`);
@@ -181,7 +211,7 @@ const runTools = (account: TokenAccount) =>
     ),
     runNow: mutation(
       {
-        description: "Start a scheduled run's thread now, without changing its schedule.",
+        description: "Do a scheduled run now, starting its thread or sending its message, without changing its schedule.",
         input: object({ name: Name }),
         output: Fired,
         approval: always(),
