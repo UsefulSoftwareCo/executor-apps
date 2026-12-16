@@ -1,6 +1,6 @@
 {
   "name": "@executor.sh/shopify",
-  "description": "Products, orders, customers, inventory, collections, discounts and the rest of Shopify's Admin GraphQL API.",
+  "description": "Products, orders, customers, inventory, collections, discounts and the rest of Shopify's Admin GraphQL API, plus product search across Shopify stores.",
   "private": true,
   "type": "module",
   "executor": {
