@@ -75,6 +75,42 @@ export const refSafeNames = (document: Mutable): Mutable => {
   return rewrite(document) as Mutable;
 };
 
+/** The statuses UniFi explains in its error body; connector.ts rewrites them into UniFiError. */
+export const declaredErrorStatuses: readonly number[] = [400, 404, 405, 408, 409, 422, 429];
+
+const methods = new Set(["get", "put", "post", "delete", "patch", "head", "options", "trace"]);
+
+/**
+ * The framework shows an error's message only when the operation declares that status with a schema
+ * requiring a `_tag` constant, and it reads only explicit three-digit statuses. Declare one shared
+ * UniFiError response on every operation for each status UniFi explains, replacing what the spec says.
+ */
+export const declareErrors = (document: Mutable): Mutable => {
+  const components = isObject(document.components) ? document.components : (document.components = {});
+  const schemas = isObject(components.schemas) ? components.schemas : (components.schemas = {});
+  const responses = isObject(components.responses) ? components.responses : (components.responses = {});
+  if ("UniFiError" in schemas || "UniFiError" in responses) throw new Error(`${label(document)} already has a UniFiError component`);
+  schemas.UniFiError = {
+    type: "object",
+    description: "UniFi rejected the request.",
+    required: ["_tag", "message"],
+    properties: { _tag: { type: "string", const: "UniFiError" }, message: { type: "string" } },
+  };
+  responses.UniFiError = {
+    description: "UniFi rejected the request.",
+    content: { "application/json": { schema: { $ref: "#/components/schemas/UniFiError" } } },
+  };
+  for (const item of Object.values(isObject(document.paths) ? document.paths : {})) {
+    if (!isObject(item)) continue;
+    for (const [method, operation] of Object.entries(item)) {
+      if (!methods.has(method) || !isObject(operation)) continue;
+      const declared = isObject(operation.responses) ? operation.responses : (operation.responses = {});
+      for (const status of declaredErrorStatuses) declared[String(status)] = { $ref: "#/components/responses/UniFiError" };
+    }
+  }
+  return document;
+};
+
 const label = (document: Mutable) => {
   const info = isObject(document.info) ? document.info : {};
   return `${typeof info.title === "string" ? info.title : "the document"} ${typeof info.version === "string" ? info.version : ""}`.trim();
@@ -95,4 +131,4 @@ const apply = (document: Mutable, { name, pointer, edit }: Correction): Mutable 
 
 /** Returns a corrected copy of `document`; the input is left unchanged. */
 export const correct = (document: object, corrections: readonly Correction[] = []): JsonObject =>
-  corrections.reduce(apply, refSafeNames(structuredClone(document) as Mutable)) as unknown as JsonObject;
+  corrections.reduce(apply, declareErrors(refSafeNames(structuredClone(document) as Mutable))) as unknown as JsonObject;

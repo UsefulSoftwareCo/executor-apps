@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { correct } from "./document.ts";
+import { correct, declaredErrorStatuses, refSafeNames } from "./document.ts";
 import { networkOptions, siteManagerOptions } from "./openapi.ts";
 import innerspace from "./innerspace.json" with { type: "json" };
 import mobility from "./mobility.json" with { type: "json" };
@@ -47,7 +47,7 @@ test("every component name and reference in every corrected spec needs no URI en
 test("renaming keeps every schema: Network's spaced names become PascalCase", () => {
   const before = Object.keys((network as { components: { schemas: object } }).components.schemas);
   const after = Object.keys((corrected.network.components as { schemas: object }).schemas);
-  assert.equal(after.length, before.length);
+  assert.deepEqual(after.filter((name) => name !== "UniFiError").length, before.length);
   assert.ok(before.includes("Create or update firewall zone"));
   assert.ok(after.includes("CreateOrUpdateFirewallZone"));
 });
@@ -58,7 +58,7 @@ test("names that would rename to the same component get a number, and references
     paths: { "/x": { get: { responses: { 200: { content: { "application/json": { schema: { oneOf: [
       { $ref: "#/components/schemas/IP address selector" }, { $ref: "#/components/schemas/Firewall zone" }, { $ref: "#/components/schemas/FirewallZone" } ] } } } } } } } },
   };
-  const result = correct(document) as typeof document & { components: { schemas: Record<string, { title: string }> } };
+  const result = refSafeNames(structuredClone(document) as never) as unknown as typeof document & { components: { schemas: Record<string, { title: string }> } };
   const titles = Object.fromEntries(Object.entries(result.components.schemas).map(([name, schema]) => [name, schema.title]));
   assert.deepEqual(titles, { IPAddressSelector: "a", FirewallZone: "b", IPAddressSelector2: "c", FirewallZone2: "d" });
   const oneOf = result.paths["/x"].get.responses[200].content["application/json"].schema.oneOf.map((s) => s.$ref);
@@ -76,4 +76,21 @@ test("a correction whose target is missing throws, naming itself and the spec", 
 test("correcting leaves the vendored document unchanged", () => {
   assert.ok("Create or update firewall zone" in (network as { components: { schemas: object } }).components.schemas);
   assert.equal(Object.keys(corrected.siteManager.paths as object).some((path) => path.includes("*path")), false);
+});
+
+test("every operation in every spec declares UniFiError for each status UniFi explains", () => {
+  assert.deepEqual(declaredErrorStatuses, [400, 404, 405, 408, 409, 422, 429]);
+  for (const [api, document] of Object.entries(corrected)) {
+    const responses = (document.components as { responses: Record<string, unknown> }).responses;
+    assert.ok(responses.UniFiError, api);
+    let operations = 0;
+    for (const [path, item] of Object.entries(document.paths as Record<string, Record<string, { responses: Record<string, unknown> }>>))
+      for (const [method, operation] of Object.entries(item)) {
+        if (!["get", "put", "post", "delete", "patch"].includes(method)) continue;
+        operations++;
+        for (const status of declaredErrorStatuses)
+          assert.deepEqual(operation.responses[String(status)], { $ref: "#/components/responses/UniFiError" }, `${api} ${method} ${path} ${status}`);
+      }
+    assert.ok(operations > 0, api);
+  }
 });
