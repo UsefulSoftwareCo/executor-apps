@@ -1,6 +1,6 @@
 {
   "name": "@executor.sh/oracle-cloud-identity",
-  "description": "Manage Oracle Cloud Identity (IDCS and OCI IAM identity domains): users, groups, applications, roles, policies, MFA, audit events and more via the SCIM-based REST API.",
+  "description": "Manage Oracle Cloud: identity domains (IDCS and OCI IAM: users, groups, applications, roles, policies, MFA, audit events) via the SCIM REST API, and OCI infrastructure (compartments, compute instances, VNICs, boot volumes) via API-key signed requests.",
   "private": true,
   "type": "module",
   "dependencies": {
