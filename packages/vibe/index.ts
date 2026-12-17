@@ -25,6 +25,7 @@ const vibe = defineProvider({
     // Create the app under My Applications in the Vibe Developer tool, choosing OAuth. Register
     // Executor's redirect URI and copy the client id and secret into the connect page.
     oauth: oauth2({
+      label: "Sign in with Vibe",
       discover: "https://api.vibe.co",
       scopes: [
         "offline_access",
@@ -44,6 +45,7 @@ const vibe = defineProvider({
     }),
     // Server-to-server app (client credentials), created the same way with that grant selected.
     serverToServer: oauth2({
+      label: "Server-to-server (client credentials)",
       grant: "client_credentials",
       tokenUrl: "https://api.vibe.co/oauth2/token",
       tokenEndpointAuthMethod: "client_secret_basic",

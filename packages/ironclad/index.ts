@@ -111,9 +111,9 @@ const ironclad = defineProvider({
       }),
     }),
     // An OAuth client created under Company Settings > API > OAuth Clients, North America environment.
-    oauth: oauth2(oauthEndpoints("ironcladapp.com")),
+    oauth: oauth2({ label: "OAuth — North America (na1)", ...oauthEndpoints("ironcladapp.com") }),
     // The same, for an EU environment (eu1.ironcladapp.com).
-    oauthEu: oauth2(oauthEndpoints("eu1.ironcladapp.com")),
+    oauthEu: oauth2({ label: "OAuth — Europe (eu1)", ...oauthEndpoints("eu1.ironcladapp.com") }),
   },
   async health({ account, fetch, signal }) {
     const [origin, token] =

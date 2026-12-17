@@ -100,6 +100,7 @@ const ramp = defineProvider({
   auth: {
     // A developer app in your own Ramp business with the Client Credentials grant enabled.
     clientCredentials: oauth2({
+      label: "Client credentials",
       grant: "client_credentials",
       tokenUrl: "https://api.ramp.com/developer/v1/token",
       tokenEndpointAuthMethod: "client_secret_basic",
@@ -107,6 +108,7 @@ const ramp = defineProvider({
     }),
     // A developer app that other Ramp businesses authorize with the Authorization Code grant.
     oauth: oauth2({
+      label: "Sign in with Ramp",
       authorizationUrl: "https://app.ramp.com/v1/authorize",
       tokenUrl: "https://api.ramp.com/developer/v1/token",
       tokenEndpointAuthMethod: "client_secret_basic",

@@ -12,6 +12,7 @@ const optum = defineProvider({
   auth: {
     // Client ID and secret of an application on the Optum developer portal, exchanged for a bearer token.
     sandbox: oauth2({
+      label: "Sandbox (client credentials)",
       grant: "client_credentials",
       tokenUrl: `${origins.sandbox}/apip/auth/sntl/v1/token`,
       tokenEndpointAuthMethod: "client_secret_post",
@@ -19,6 +20,7 @@ const optum = defineProvider({
       scopes: [],
     }),
     production: oauth2({
+      label: "Production (client credentials)",
       grant: "client_credentials",
       tokenUrl: `${origins.production}/apip/auth/sntl/v1/token`,
       tokenEndpointAuthMethod: "client_secret_post",

@@ -49,8 +49,21 @@ const regionOfMethod = {
 // parameters in its examples) and never mentions HTTP Basic. We send them form-encoded in the body
 // (client_secret_post).
 // Refresh tokens are returned only for access_type=offline.
+const regionLabels: Record<Region, string> = {
+  us: "US (zoho.com)",
+  eu: "EU (zoho.eu)",
+  in: "India (zoho.in)",
+  au: "Australia (zoho.com.au)",
+  jp: "Japan (zoho.jp)",
+  ca: "Canada (zohocloud.ca)",
+  sa: "Saudi Arabia (zoho.sa)",
+  ae: "UAE (zoho.ae)",
+  cn: "China (zoho.com.cn)",
+};
+
 const oauth = (region: Region) =>
   oauth2({
+    label: regionLabels[region],
     authorizationUrl: `${regions[region].accounts}/oauth/v2/auth`,
     tokenUrl: `${regions[region].accounts}/oauth/v2/token`,
     revocationUrl: `${regions[region].accounts}/oauth/v2/token/revoke`,

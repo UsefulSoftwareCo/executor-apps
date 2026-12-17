@@ -76,16 +76,29 @@ const writeIcon = (icon: Icon): Icon => {
  * so a change in that shape stops the feed instead of listing every app without sign-in.
  */
 const auth = (app: unknown): Entry["auth"] => {
-  type Requirements = Record<string, { provider?: { auth?: Record<string, { _tag?: string; label?: string }> } }>;
+  type Requirements = Record<
+    string,
+    { provider?: { name?: string; auth?: Record<string, { _tag?: string; label?: string }> } }
+  >;
   const accounts = (app as { accounts?: { app?: Requirements; user?: Requirements } }).accounts ?? {};
   const requirements = [...Object.values(accounts.app ?? {}), ...Object.values(accounts.user ?? {})];
   const methods = new Map<string, Entry["auth"][number]>();
-  for (const requirement of requirements)
+  for (const requirement of requirements) {
+    const providerName = requirement.provider?.name ?? "";
+    const labels = new Map<string, string>();
     for (const [method, value] of Object.entries(requirement.provider?.auth ?? {})) {
       if (value._tag !== "secrets" && value._tag !== "oauth2") throw new Error(`unknown auth kind ${value._tag}`);
+      const rendered = value._tag === "oauth2" ? (value.label ?? `Sign in with ${providerName}`) : (value.label ?? "");
+      const key = rendered.trim().toLowerCase();
+      if (key === "") throw new Error(`auth method "${method}" has a blank label`);
+      const prior = labels.get(key);
+      if (prior !== undefined)
+        throw new Error(`auth methods "${prior}" and "${method}" share the sign-in label "${rendered.trim()}"`);
+      labels.set(key, method);
       if (!methods.has(method))
         methods.set(method, { method, kind: value._tag, ...(value.label ? { label: value.label } : {}) });
     }
+  }
   if (requirements.length > 0 && methods.size === 0) throw new Error("declares accounts with no auth methods");
   return [...methods.values()];
 };
