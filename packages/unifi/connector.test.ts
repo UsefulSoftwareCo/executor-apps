@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { uniFiFetch, type Api } from "./connector.ts";
+import { revealRouter, uniFiFetch, type Api } from "./connector.ts";
 import { networkOptions } from "./openapi.ts";
-import { routerTool } from "./testing.ts";
+import { routerTool, tool } from "./testing.ts";
 
 const C = "https://api.ui.com/v1/connector/consoles/ABC%3A1/proxy";
 const site = "/integration/v1/sites/88f7af54-98f8-306a-a1c7-c9349722b1f6";
@@ -120,4 +120,31 @@ test("through the router: a 429 is rate_limited, with the wait time in its upstr
   assert.equal(error._tag, "ProviderError");
   assert.equal(error.reason, "rate_limited");
   assert.match(error.upstream.message, /retry after 6 seconds\.$/);
+});
+
+test("reveal.get takes paths under /v1/ and rejects every dot-segment or backslash spelling before sending", async () => {
+  const { check } = await tool(revealRouter("t"), "get", async () => assert.fail("nothing is sent"));
+  const input = (path: string) => ({ consoleId: "ABC:1", application: "network", path });
+  assert.equal(check(input("/v1/sites/s1/wifi/broadcasts/w1")), "ok");
+  assert.equal(check(input("/v1/sites?limit=1")), "ok");
+  for (const path of ["/v1/../x", "/v1/%2e%2e/x", "/v1/.%2E/x", "/v1/a\\b", "/v1/%5Cx", "/v2/x", "/proxy/network/api/self"])
+    assert.match(check(input(path)), /path/, path);
+  assert.match(check({ ...input("/v1/x"), application: "innerspace" }), /application/);
+});
+
+test("reveal.get returns the passphrase reads hide, and an error carries UniFi's reason", async () => {
+  const seen: string[] = [];
+  const answer = (response: Response) => async (url: string | URL | Request, init?: RequestInit) => {
+    seen.push(`${String(url)} ${new Headers(init?.headers).get("x-api-key")}`);
+    return response;
+  };
+  const wlan = { id: "w1", securityConfiguration: { type: "WPA2_PERSONAL", passphrase: "s3cret-pass" } };
+  const found = await tool(revealRouter("k"), "get", answer(json(wlan)));
+  assert.deepEqual(await found.run({ consoleId: "ABC:1", application: "network", path: "/v1/sites/s1/wifi/broadcasts/w1" }), { value: wlan });
+  assert.deepEqual(seen, [`${C}/network${site.replace("88f7af54-98f8-306a-a1c7-c9349722b1f6", "s1")}/wifi/broadcasts/w1 k`]);
+  const missing = await tool(revealRouter("k"), "get", answer(new Response("Not Found", { status: 404, headers: { "content-type": "text/plain" } })));
+  const { error } = (await missing.run({ consoleId: "ABC:1", application: "protect", path: "/v1/cameras" })) as { error: { _tag: string; reason: string; upstream: { message: string } } };
+  assert.equal(error._tag, "ProviderError");
+  assert.equal(error.reason, "rejected");
+  assert.match(error.upstream.message, /^protect isn't installed or running on this console/);
 });

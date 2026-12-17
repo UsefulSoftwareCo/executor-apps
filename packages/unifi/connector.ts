@@ -1,5 +1,8 @@
 // The fetch every UniFi router calls the API with. It sees each response before the framework
 // reads it, so it can hide credentials in read results and reshape UniFi's error bodies.
+// revealRouter is the one tool that skips the hiding, after an approval.
+import { json, jsonSchema, ProviderError, query, router } from "apps";
+import { always } from "apps/operations/approval";
 import { declaredErrorStatuses } from "./document.ts";
 
 /** The UniFi APIs this app mounts. */
@@ -95,6 +98,57 @@ export const uniFiMessage = async (response: Response, api: Api, now = Date.now(
     return `${api} isn't installed or running on this console (the Cloud Connector answered 404). siteManager.hostsSites.listHosts shows each console's applications under reportedState.controllers.`;
   return `UniFi answered HTTP ${response.status} without a readable error message.`;
 };
+
+/**
+ * reveal.get's path: under the application's /v1/, with no dot segment or backslash in any spelling
+ * that could climb out of /integration to the private API, which returns credentials unhidden.
+ */
+export const revealPathPattern = String.raw`^/v1/(?!.*(?:\.\.|%2[eE]|%5[cC]|\\))[^\s#]*$`;
+
+const failure = (status: number): ProviderError["reason"] =>
+  status === 401 ? "unauthorized" : status === 429 ? "rate_limited" : status === 408 || status >= 500 ? "unavailable" : "rejected";
+
+/** reveal.get: one connector read returned in full, credentials included, after a person approves it. */
+export const revealRouter = (key: string) =>
+  router(
+    {
+      get: query(
+        {
+          description:
+            "Read one Network or Protect path in full, without hiding WiFi passphrases, guest passwords, voucher codes or camera stream URLs. path is the part after /integration, such as /v1/sites/{siteId}/wifi/broadcasts/{id}. Every call asks a person for approval.",
+          // One JSON Schema for the whole input: field-level jsonSchema() helpers render as unknown.
+          input: jsonSchema({
+            type: "object",
+            properties: {
+              consoleId: { type: "string", minLength: 1, description: "The id of a host from siteManager.hostsSites.listHosts." },
+              application: { type: "string", enum: ["network", "protect"] },
+              path: { type: "string", pattern: revealPathPattern, description: "Starts with /v1/; may end in a query string." },
+            },
+            required: ["consoleId", "application", "path"],
+            additionalProperties: false,
+          }),
+          output: json(),
+          approval: always(),
+        },
+        async ({ fetch, signal }, input) => {
+          const { consoleId, application: api, path } = input as { consoleId: string; application: "network" | "protect"; path: string };
+          const response = await fetch(
+            `https://api.ui.com/v1/connector/consoles/${encodeURIComponent(consoleId)}/proxy/${api}/integration${path}`,
+            { signal, headers: { "X-API-Key": key, accept: "application/json" } },
+          );
+          if (!response.ok)
+            throw new ProviderError({
+              reason: failure(response.status),
+              status: response.status,
+              upstream: { code: response.status, message: await uniFiMessage(response, api) },
+            });
+          const text = await response.text();
+          return text.trim() === "" ? null : JSON.parse(text);
+        },
+      ),
+    },
+    { title: "Reveal", description: "One Network or Protect read with credentials shown, after approval." },
+  );
 
 /** Wraps `base` for one API's router, rewriting responses before the framework reads them. */
 export const uniFiFetch =

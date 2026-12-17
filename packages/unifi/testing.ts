@@ -4,10 +4,11 @@ import { liveOpenapiRouter, type OpenapiSourceOptions } from "apps/openapi";
 
 type RouterOptions = Omit<OpenapiSourceOptions, "cache" | "signal" | "account" | "fetch">;
 
+const signal = new AbortController().signal;
+
 /** Resolves one tool of a router built from `options`, calling `fetch` for the upstream. */
-export const routerTool = async (options: RouterOptions, name: string, fetch: typeof globalThis.fetch) => {
+export const routerTool = (options: RouterOptions, name: string, fetch: typeof globalThis.fetch) => {
   const store = new Map<string, unknown>();
-  const signal = new AbortController().signal;
   const key = (value: unknown) => JSON.stringify(value);
   const cache: any = {
     get: async (o: any) => {
@@ -22,14 +23,19 @@ export const routerTool = async (options: RouterOptions, name: string, fetch: ty
     forAccount: () => cache,
   };
   const account = { id: "acc_test", method: "apiKey", fields: { token: "t" } } as never;
-  const router: any = liveOpenapiRouter({ ...options, cache, signal, account, fetch });
-  const declaration = router[Object.getOwnPropertySymbols(router)[0]!];
-  const tool: any = await Effect.runPromise(declaration.resolve(name));
+  return tool(liveOpenapiRouter({ ...options, cache, signal, account, fetch }), name, fetch);
+};
+
+/** Resolves one tool of `router`; its handler's context gets `fetch`. */
+export const tool = async (router: object, name: string, fetch: typeof globalThis.fetch) => {
+  const declaration = (router as any)[Object.getOwnPropertySymbols(router)[0]!];
+  // A generated router resolves its tools; a hand-written one lists them.
+  const tool: any = declaration.resolve ? await Effect.runPromise(declaration.resolve(name)) : declaration.children[name];
   if (tool === undefined) throw new Error(`No tool ${name}`);
   return {
     /** Runs the tool; the result is its value or its error as JSON. */
     run: (input: object) =>
-      Effect.runPromise(tool.run({ signal }, input)).then(
+      Effect.runPromise(tool.run({ signal, fetch }, input)).then(
         (value) => ({ value }),
         (error) => ({ error: JSON.parse(JSON.stringify(error)) }),
       ),
