@@ -1,0 +1,12 @@
+{
+  "name": "@executor.sh/uniqlo",
+  "description": "Prices and online stock for UNIQLO products in its UK and EU web shops: every colour and size, base and promo prices, and stock status.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "UNIQLO"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.140"
+  }
+}

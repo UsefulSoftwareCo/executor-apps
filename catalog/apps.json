@@ -1423,6 +1423,7 @@
   {"id": "scorecard", "category": "model context protocol"},
   {"id": "slidesgpt", "category": "ai content generation"},
   {"id": "storerocket", "category": "ecommerce"},
+  {"id": "uniqlo", "category": "ecommerce"},
   {"id": "userlist", "category": "marketing automation"},
   {"id": "viator", "category": "scheduling & booking"},
   {"id": "waiverfile", "category": "forms & surveys"},
