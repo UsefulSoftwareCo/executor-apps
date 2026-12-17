@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { correct, declaredErrorStatuses, refSafeNames } from "./document.ts";
+import { correct, declaredErrorStatuses, refSafeNames, typedVariants } from "./document.ts";
 import { networkOptions, siteManagerOptions } from "./openapi.ts";
+import { routerTool } from "./testing.ts";
 import innerspace from "./innerspace.json" with { type: "json" };
 import mobility from "./mobility.json" with { type: "json" };
 import network from "./network.json" with { type: "json" };
@@ -47,7 +48,7 @@ test("every component name and reference in every corrected spec needs no URI en
 test("renaming keeps every schema: Network's spaced names become PascalCase", () => {
   const before = Object.keys((network as { components: { schemas: object } }).components.schemas);
   const after = Object.keys((corrected.network.components as { schemas: object }).schemas);
-  assert.deepEqual(after.filter((name) => name !== "UniFiError").length, before.length);
+  assert.deepEqual(after.filter((name) => name !== "UniFiError" && !name.endsWith("Variants")).length, before.length);
   assert.ok(before.includes("Create or update firewall zone"));
   assert.ok(after.includes("CreateOrUpdateFirewallZone"));
 });
@@ -93,4 +94,64 @@ test("every operation in every spec declares UniFiError for each status UniFi ex
       }
     assert.ok(operations > 0, api);
   }
+});
+
+// Bodies Executor checks before a call. Each rejection must name the field UniFi would reject.
+const path = { consoleId: "C:1", siteId: "88f7af54-98f8-306a-a1c7-c9349722b1f6" };
+const checker = async (name: string) => (await routerTool(networkOptions, name, async () => new Response(null, { status: 204 }))).check;
+
+test("a DNS policy is checked against its type: an A record needs ipv4Address, a CNAME needs targetDomain", async () => {
+  const check = await checker("dnsPolicies.createDnsPolicy");
+  const a = { type: "A_RECORD", domain: "amp-test.example", enabled: false, ttlSeconds: 60 };
+  assert.match(check({ path, body: a }), /at \["body"\]\["ipv4Address"\]/);
+  assert.equal(check({ path, body: { ...a, ipv4Address: "192.0.2.1" } }), "ok");
+  assert.match(check({ path, body: { ...a, type: "CNAME_RECORD", ipv4Address: "192.0.2.1" } }), /at \["body"\]\["targetDomain"\]/);
+});
+
+test("a STANDARD WPA2 WLAN needs securityConfiguration.fastRoamingEnabled; an OPEN one doesn't", async () => {
+  const check = await checker("wiFiBroadcasts.createWifiBroadcast");
+  const flags = ["hideName", "clientIsolationEnabled", "multicastToUnicastConversionEnabled", "uapsdEnabled", "channel2gLockedTo6", "dtimPeriod2gLockedTo3", "advertiseDeviceName", "arpProxyEnabled", "bssTransitionEnabled"];
+  const body: Record<string, unknown> & { securityConfiguration: object } = { type: "STANDARD", name: "AMP-TEST", enabled: false, broadcastingFrequenciesGHz: [2.4], ...Object.fromEntries(flags.map((f) => [f, false])), securityConfiguration: { type: "WPA2_PERSONAL", passphrase: "x".repeat(12) } };
+  assert.match(check({ path, body }), /at \["body"\]\["securityConfiguration"\]\["fastRoamingEnabled"\]/);
+  assert.equal(check({ path, body: { ...body, securityConfiguration: { ...body.securityConfiguration, fastRoamingEnabled: false } } }), "ok");
+  assert.equal(check({ path, body: { ...body, securityConfiguration: { type: "OPEN" } } }), "ok");
+  const { bssTransitionEnabled: _, ...withoutStandardField } = body;
+  assert.match(check({ path, body: { ...withoutStandardField, securityConfiguration: { type: "OPEN" } } }), /at \["body"\]\["bssTransitionEnabled"\]/);
+});
+
+test("a firewall policy's nested unions are checked: action type, and named protocols in the console's uppercase form", async () => {
+  const check = await checker("firewall.createFirewallPolicy");
+  const zone = { zoneId: "88f7af54-98f8-306a-a1c7-c9349722b1f6" };
+  const policy = (action: object, protocol: string) => ({
+    name: "AMP-TEST", enabled: false, loggingEnabled: false, action, source: zone, destination: zone,
+    ipProtocolScope: { ipVersion: "IPV4", protocolFilter: { type: "NAMED_PROTOCOL", matchOpposite: false, protocol: { name: protocol } } },
+  });
+  assert.equal(check({ path, body: policy({ type: "ALLOW", allowReturnTraffic: false }, "AH") }), "ok");
+  assert.match(check({ path, body: policy({ type: "ALLOW" }, "AH") }), /at \["body"\]\["action"\]\["allowReturnTraffic"\]/);
+  assert.match(check({ path, body: policy({ type: "DROP" }, "AH") }), /at \["body"\]\["action"\]\["type"\]/);
+  assert.match(check({ path, body: policy({ type: "BLOCK" }, "ah") }), /at \["body"\]\["ipProtocolScope"\]\["protocolFilter"\]\["protocol"\]\["name"\]/);
+});
+
+test("a variant keeps extending its base, while other references select among the variants", () => {
+  const schemas = (corrected.network.components as any).schemas as Record<string, any>;
+  assert.deepEqual(schemas.IntegrationDnsARecordCreateUpdateDto.allOf[0], { $ref: "#/components/schemas/CreateOrUpdateDNSPolicy" });
+  const body = (corrected.network.paths as any)["/v1/sites/{siteId}/dns/policies"].post.requestBody.content["application/json"].schema;
+  assert.deepEqual(body, { $ref: "#/components/schemas/CreateOrUpdateDNSPolicyVariants" });
+  // Alternatives are flattened objects, since each allOf hop costs Executor's signatures a nesting level.
+  const alternatives = schemas.CreateOrUpdateDNSPolicyVariants.oneOf;
+  assert.ok(alternatives.every((a: any) => a.type === "object" && a.allOf === undefined));
+  assert.deepEqual(alternatives.map((a: any) => a.properties.type.const).sort(), ["AAAA_RECORD", "A_RECORD", "CNAME_RECORD", "FORWARD_DOMAIN", "MX_RECORD", "SRV_RECORD", "TXT_RECORD"]);
+  assert.ok(alternatives.find((a: any) => a.properties.type.const === "A_RECORD").required.includes("ipv4Address"));
+  // Values that share a variant share an alternative: 48 IPv4 named protocols, two variants.
+  const named = schemas.FirewallPolicyIPv4NamedProtocolVariants.oneOf;
+  assert.equal(named.length, 2);
+  assert.ok(named.some((a: any) => a.properties.name.enum?.includes("AH")));
+});
+
+test("a discriminator value its own property doesn't allow throws, naming the schema", () => {
+  const document = { info: { title: "T", version: "1" }, components: { schemas: {
+    Base: { type: "object", properties: { kind: { enum: ["a"] } }, discriminator: { propertyName: "kind", mapping: { A: "#/components/schemas/V" } } },
+    V: { allOf: [{ $ref: "#/components/schemas/Base" }] },
+  } } };
+  assert.throws(() => typedVariants(structuredClone(document) as never), /T 1: Base's discriminator value A isn't allowed by its kind property/);
 });

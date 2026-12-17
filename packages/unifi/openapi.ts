@@ -1,5 +1,5 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
-import { correct, type Correction } from "./document.ts";
+import { correct, type Correction, type Json } from "./document.ts";
 import network from "./network.json" with { type: "json" };
 import siteManager from "./site-manager.json" with { type: "json" };
 
@@ -43,7 +43,46 @@ const connector = (application: Application, document: object, corrections: read
     fallbackSecurity: [{ "site-manager-api-key": [] }],
   }) satisfies OpenapiToolNamesOptions;
 
-export const networkOptions = connector("network", network);
+/**
+ * A STANDARD WiFi broadcast with WPA security needs securityConfiguration.fastRoamingEnabled, though
+ * the spec marks it optional: the console answers "WPA security combined with standard WiFi requires
+ * fast roaming setting".
+ */
+const wlanFastRoaming: Correction = {
+  name: "wlan-fast-roaming",
+  pointer: "/components/schemas/IntegrationStandardWifiBroadcastCreateUpdateDto/allOf",
+  edit: (allOf) => [
+    ...(allOf as Json[]),
+    {
+      type: "object",
+      properties: {
+        securityConfiguration: {
+          if: { properties: { type: { not: { const: "OPEN" } } }, required: ["type"] },
+          then: { required: ["fastRoamingEnabled"] },
+        },
+      },
+    },
+  ],
+};
+
+/**
+ * The named-protocol filters list lowercase protocol names ("ah", "ax.25") but discriminate on the
+ * uppercase forms ("AH", "AX_25"). The console accepts only the uppercase form: "ah" is answered with
+ * "Invalid $.ipProtocolScope.protocolFilter.protocol.name value 'ah'". Allow the uppercase forms.
+ */
+const namedProtocolCase = (schema: string): Correction => ({
+  name: "named-protocol-case",
+  pointer: `/components/schemas/${schema}`,
+  edit: (base) => {
+    const { discriminator, properties } = base as { discriminator: { mapping: Record<string, string> }; properties: Record<string, object> };
+    return { ...(base as object), properties: { ...properties, name: { ...properties.name, enum: Object.keys(discriminator.mapping) } } } as unknown as Json;
+  },
+});
+
+export const networkOptions = connector("network", network, [
+  wlanFastRoaming,
+  ...["FirewallPolicyIPv4NamedProtocol", "FirewallPolicyIPv6NamedProtocol", "FirewallPolicyIPv4AndIPv6NamedProtocol"].map(namedProtocolCase),
+]);
 
 /** scripts/tools.ts lists the tools of `options`. */
 export const options = networkOptions;

@@ -6,8 +6,8 @@ import type { JsonObject } from "apps";
 // accepts and the spec gets wrong. A correction whose target is missing throws, naming itself, so a
 // version bump that no longer fits fails in the tests and in scripts/tools.ts, not for agents.
 
-type Json = null | boolean | number | string | Json[] | Mutable;
-type Mutable = { [key: string]: Json };
+export type Json = null | boolean | number | string | Json[] | Mutable;
+export type Mutable = { [key: string]: Json };
 
 /** One named change to a document: `edit` receives the value at `pointer` and returns its replacement, or undefined to remove it. */
 export type Correction = { readonly name: string; readonly pointer: string; readonly edit: (target: Json) => Json | undefined };
@@ -130,5 +130,135 @@ const apply = (document: Mutable, { name, pointer, edit }: Correction): Mutable 
 };
 
 /** Returns a corrected copy of `document`; the input is left unchanged. */
+/**
+ * OpenAPI declares a type-dependent schema as a base with a `discriminator`, whose variants are
+ * `allOf: [base, {...}]`. JSON Schema treats `discriminator` as an annotation, so a validator checks
+ * only the base. For each base B add `BVariants`, a `oneOf` with one alternative per mapping entry
+ * that fixes the property with `const`, and point every reference to B at it, except a variant's own
+ * `allOf` reference to its base. Executor then checks each type's fields and names what's missing.
+ */
+export const typedVariants = (document: Mutable): Mutable => {
+  const schemas = isObject(document.components) && isObject(document.components.schemas) ? document.components.schemas : undefined;
+  if (schemas === undefined) return document;
+  const prefix = "#/components/schemas/";
+  const bases = new Map<string, { property: string; mapping: Record<string, string> }>();
+  for (const [name, schema] of Object.entries(schemas)) {
+    if (!isObject(schema) || !isObject(schema.discriminator) || !isObject(schema.discriminator.mapping)) continue;
+    const property = schema.discriminator.propertyName;
+    if (typeof property !== "string") throw new Error(`${label(document)}: ${name}'s discriminator names no property`);
+    const allowed = isObject(schema.properties) && isObject(schema.properties[property]) ? schema.properties[property] : {};
+    const mapping: Record<string, string> = {};
+    for (const [value, ref] of Object.entries(schema.discriminator.mapping)) {
+      if (typeof ref !== "string" || !ref.startsWith(prefix) || !(ref.slice(prefix.length) in schemas))
+        throw new Error(`${label(document)}: ${name}'s discriminator maps ${value} to ${String(ref)}, which doesn't resolve`);
+      if ((Array.isArray(allowed.enum) && !allowed.enum.includes(value)) || ("const" in allowed && allowed.const !== value))
+        throw new Error(`${label(document)}: ${name}'s discriminator value ${value} isn't allowed by its ${property} property`);
+      mapping[value] = ref.slice(prefix.length);
+    }
+    if (`${name}Variants` in schemas) throw new Error(`${label(document)} already has ${name}Variants`);
+    bases.set(name, { property, mapping });
+    // A base may declare a field with only a description and leave its type to the variants, such as
+    // an ACL rule's sourceFilter. Executor's signatures render the base's untyped field as unknown and
+    // hide the variant's type, so drop it from the base; a variant still declares it, and validation
+    // accepted any value for it anyway.
+    if (isObject(schema.properties))
+      for (const [field, declared] of Object.entries(schema.properties))
+        if (isObject(declared) && Object.keys(declared).every((k) => ["description", "title", "example", "examples", "deprecated"].includes(k)))
+          delete schema.properties[field];
+  }
+  // A schema that is some base's variant keeps the top-level allOf references that extend its base.
+  const variants = new Set([...bases.values()].flatMap(({ mapping }) => Object.values(mapping)));
+  const retarget = (value: Json, keep?: string): Json => {
+    if (Array.isArray(value)) return value.map((item) => retarget(item, keep));
+    if (!isObject(value)) return value;
+    const out: Mutable = {};
+    for (const [key, item] of Object.entries(value)) {
+      const target = key === "$ref" && typeof item === "string" && item.startsWith(prefix) ? item.slice(prefix.length) : undefined;
+      out[key] = target !== undefined && target !== keep && bases.has(target) ? `${prefix}${target}Variants` : retarget(item, keep);
+    }
+    return out;
+  };
+  for (const [name, schema] of Object.entries(schemas)) {
+    if (variants.has(name) && isObject(schema) && Array.isArray(schema.allOf)) {
+      const { allOf, ...rest } = schema;
+      schemas[name] = { ...(retarget(rest) as Mutable), allOf: allOf.map((part) => (isObject(part) && typeof part.$ref === "string" ? part : retarget(part))) };
+    } else schemas[name] = retarget(schema);
+  }
+  for (const key of Object.keys(document)) if (key !== "components") document[key] = retarget(document[key]!);
+  for (const [section, entries] of Object.entries(document.components as Mutable))
+    if (section !== "schemas") (document.components as Mutable)[section] = retarget(entries);
+  // Executor's signatures stop at 8 levels of nesting, and each allOf or $ref hop costs levels, so
+  // an alternative is the variant flattened into one object where its allOf chain allows it.
+  type Flat = { properties: Mutable; required: string[] };
+  const flatten = (schema: Json, seen: ReadonlySet<string>): Flat | undefined => {
+    if (!isObject(schema)) return undefined;
+    if (typeof schema.$ref === "string") {
+      const target = schema.$ref.startsWith(prefix) ? schema.$ref.slice(prefix.length) : undefined;
+      if (target === undefined || seen.has(target) || Object.keys(schema).length > 1) return undefined;
+      return flatten(schemas[target]!, new Set([...seen, target]));
+    }
+    const { allOf, description, title, discriminator, type, properties, required, ...rest } = schema;
+    if (Object.keys(rest).length > 0 || (type !== undefined && type !== "object")) return undefined;
+    const flat: Flat = { properties: {}, required: [] };
+    const merge = (part: Flat) => {
+      for (const [field, declared] of Object.entries(part.properties)) {
+        const existing = flat.properties[field];
+        const conditional = (value: Json) => isObject(value) && Object.keys(value).every((k) => ["if", "then", "else"].includes(k));
+        flat.properties[field] =
+          existing === undefined || JSON.stringify(existing) === JSON.stringify(declared)
+            ? declared
+            : isObject(existing) && isObject(declared) && (conditional(existing) || conditional(declared))
+              ? { ...existing, ...declared } // a condition beside its field costs no nesting level
+              : { allOf: [existing, declared] };
+      }
+      for (const field of part.required) if (!flat.required.includes(field)) flat.required.push(field);
+    };
+    merge({
+      properties: isObject(properties) ? properties : {},
+      required: Array.isArray(required) ? required.filter((field): field is string => typeof field === "string") : [],
+    });
+    for (const part of Array.isArray(allOf) ? allOf : []) {
+      const flatPart = flatten(part, seen);
+      if (flatPart === undefined) return undefined;
+      merge(flatPart);
+    }
+    return flat;
+  };
+  for (const [name, { property, mapping }] of bases) {
+    const base = schemas[name] as Mutable;
+    // Values that share a variant share one alternative, such as Network's 48 named protocols.
+    const byVariant = new Map<string, string[]>();
+    for (const [value, variant] of Object.entries(mapping)) byVariant.set(variant, [...(byVariant.get(variant) ?? []), value]);
+    schemas[`${name}Variants`] = {
+      ...(typeof base.description === "string" ? { description: base.description } : {}),
+      oneOf: [...byVariant].map(([variant, values]) => {
+        const fixed: Mutable = values.length === 1 ? { const: values[0]! } : { enum: values };
+        const flat = flatten({ $ref: `${prefix}${variant}` }, new Set());
+        if (flat === undefined)
+          return {
+            allOf: [
+              { $ref: `${prefix}${variant}` } as Mutable,
+              { type: "object", properties: { [property]: fixed }, required: [property] } as Mutable,
+            ],
+          };
+        const description = (schemas[variant] as Mutable).description;
+        return {
+          type: "object",
+          ...(typeof description === "string" ? { description } : {}),
+          properties: { ...flat.properties, [property]: fixed },
+          required: flat.required.includes(property) ? flat.required : [...flat.required, property],
+        } as Mutable;
+      }),
+    };
+  }
+  // An alternative whose variant is itself a base selects among that base's variants too.
+  for (const name of bases.keys()) schemas[`${name}Variants`] = retarget(schemas[`${name}Variants`]!, name);
+  return document;
+};
+
+/**
+ * Returns a corrected copy of `document`; the input is left unchanged. Named corrections run before
+ * `typedVariants`, so one can fix a discriminator the variant fit checks would reject.
+ */
 export const correct = (document: object, corrections: readonly Correction[] = []): JsonObject =>
-  corrections.reduce(apply, declareErrors(refSafeNames(structuredClone(document) as Mutable))) as unknown as JsonObject;
+  typedVariants(corrections.reduce(apply, declareErrors(refSafeNames(structuredClone(document) as Mutable)))) as unknown as JsonObject;

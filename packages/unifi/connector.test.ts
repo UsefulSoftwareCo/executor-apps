@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Effect } from "effect";
-import { liveOpenapiRouter } from "apps/openapi";
 import { uniFiFetch, type Api } from "./connector.ts";
 import { networkOptions } from "./openapi.ts";
+import { routerTool } from "./testing.ts";
 
 const C = "https://api.ui.com/v1/connector/consoles/ABC%3A1/proxy";
 const site = "/integration/v1/sites/88f7af54-98f8-306a-a1c7-c9349722b1f6";
@@ -95,36 +94,14 @@ test("an empty success body on a write becomes 204, and a write with a body or a
   assert.equal(read.status, 200);
 });
 
-// The router as the deployed app builds it, with an in-memory cache and a fake upstream, so these
-// check what reaches Executor after the framework has read the wrapper's response.
-const routerTool = async (name: string, respond: () => Response) => {
-  const store = new Map<string, unknown>();
-  const signal = new AbortController().signal;
-  const cache: any = {
-    get: async (o: any) => {
-      const key = JSON.stringify(o.key);
-      if (!store.has(key)) store.set(key, await o.load({ cache, signal, fetch }));
-      return store.get(key);
-    },
-    revalidate: (o: any) => cache.get(o),
-    read: async (key: unknown) => store.get(JSON.stringify(key)),
-    readMany: async (keys: unknown[]) => keys.map((key) => store.get(JSON.stringify(key))),
-    write: async (entries: { key: unknown; value: unknown }[]) => entries.forEach((e) => store.set(JSON.stringify(e.key), e.value)),
-    invalidate: async (key: unknown) => store.delete(JSON.stringify(key)),
-    forAccount: () => cache,
-  };
-  const account = { id: "acc_test", method: "apiKey", fields: { token: "t" } } as never;
-  const router: any = liveOpenapiRouter({ ...networkOptions, cache, signal, account, fetch: uniFiFetch(async () => respond(), "network") });
-  const declaration = router[Object.getOwnPropertySymbols(router)[0]!];
-  const tool: any = await Effect.runPromise(declaration.resolve(name));
-  return (input: object) => Effect.runPromise(tool.run({ signal }, input)).then((value) => ({ value }), (error) => ({ error: JSON.parse(JSON.stringify(error)) }));
-};
+const routerToolFor = async (name: string, respond: () => Response) =>
+  (await routerTool(networkOptions, name, uniFiFetch(async () => respond(), "network"))).run;
 const zone = { path: { consoleId: "C:1", siteId: "88f7af54-98f8-306a-a1c7-c9349722b1f6", firewallZoneId: "0266d17d-bffc-43a0-909e-4fa0f3556c47" } };
 
 test("through the router: an empty 200 delete returns null, and UniFi's 404 reason reaches the error", async () => {
-  const deleted = await routerTool("firewall.deleteFirewallZone", () => new Response("", { status: 200, headers: { "content-type": "application/json" } }));
+  const deleted = await routerToolFor("firewall.deleteFirewallZone", () => new Response("", { status: 200, headers: { "content-type": "application/json" } }));
   assert.deepEqual(await deleted(zone), { value: null });
-  const missing = await routerTool("firewall.deleteFirewallZone", () =>
+  const missing = await routerToolFor("firewall.deleteFirewallZone", () =>
     Response.json({ statusCode: 404, statusName: "NOT_FOUND", code: "api.resource-not-found", message: "Requested resource does not exist" }, { status: 404 }),
   );
   assert.deepEqual(await missing(zone), {
@@ -133,7 +110,7 @@ test("through the router: an empty 200 delete returns null, and UniFi's 404 reas
 });
 
 test("through the router: a 429 is rate_limited, with the wait time in its upstream message", async () => {
-  const limited = await routerTool("firewall.deleteFirewallZone", () =>
+  const limited = await routerToolFor("firewall.deleteFirewallZone", () =>
     new Response(JSON.stringify({ code: "rate_limit", message: "rate limit exceeded, retry after 5.37s" }), {
       status: 429,
       headers: { "content-type": "application/json", "retry-after": "6" },
