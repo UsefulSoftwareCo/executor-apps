@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/logbrew",
+  "description": "LogBrew error tracking: issues, stack traces, logs, traces, metrics and releases, through LogBrew's official remote MCP server.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "LogBrew"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.140",
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}
