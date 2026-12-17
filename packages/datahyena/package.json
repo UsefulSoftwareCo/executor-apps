@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/datahyena",
+  "description": "Funding rounds, acquisitions, executive moves, hiring signals, companies, investors and watchlists through Datahyena's official MCP server and REST API.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "Datahyena"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.140",
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}

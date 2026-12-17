@@ -430,6 +430,7 @@
   {"id": "tableau", "category": "analytics"},
   {"id": "tailscale", "category": "it operations"},
   {"id": "theirstack", "category": "ai sales tools"},
+  {"id": "datahyena", "category": "ai sales tools"},
   {"id": "triggerdev", "category": "developer tools"},
   {"id": "aryn", "category": "ai document extraction"},
   {"id": "bitwarden", "category": "security & identity tools"},
