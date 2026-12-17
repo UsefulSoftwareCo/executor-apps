@@ -13,7 +13,7 @@ import { always } from "apps/operations/approval";
 import { liveOpenapiRouter } from "apps/openapi";
 import { icons } from "./icon.js";
 import { uniFiFetch } from "./connector.ts";
-import { networkOptions, siteManagerOptions } from "./openapi.ts";
+import { innerspaceOptions, mobilityOptions, networkOptions, protectOptions, siteManagerOptions } from "./openapi.ts";
 
 // The provider's name and auth are its identity: unchanged from the catalogue app, so accounts fit both.
 const unifi = defineProvider({
@@ -48,6 +48,9 @@ export default defineApp(
           return router({
             siteManager: mount({ ...siteManagerOptions, fetch: uniFiFetch(fetch, "siteManager") }),
             network: mount({ ...networkOptions, fetch: uniFiFetch(fetch, "network") }),
+            protect: mount({ ...protectOptions, fetch: uniFiFetch(fetch, "protect") }),
+            innerspace: mount({ ...innerspaceOptions, fetch: uniFiFetch(fetch, "innerspace") }),
+            mobility: mount({ ...mobilityOptions, fetch: uniFiFetch(fetch, "mobility") }),
           });
         },
         { signal },
@@ -55,9 +58,9 @@ export default defineApp(
       {
         title: "UniFi",
         description:
-          "UniFi. siteManager: consoles (hosts), sites, devices, ISP metrics, SD-WAN. network: each console's UniFi Network application through the Cloud Connector.",
+          "UniFi. siteManager: consoles (hosts), sites, devices, ISP metrics, SD-WAN. network, protect, innerspace: each console's UniFi Network, Protect and InnerSpace applications through the Cloud Connector. mobility: UniFi Mobility workspaces and devices.",
         instructions:
-          "network tools need a consoleId: the `id` of a host from siteManager.hostsSites.listHosts. Network site IDs come from network.sites.getSiteOverviewPage, not from Site Manager. Read results show WiFi passphrases, guest WiFi passwords and voucher codes as <hidden>. Every write asks for approval; ask a person before any write that changes the network.",
+          "network, protect and innerspace tools need a consoleId: the `id` of a host from siteManager.hostsSites.listHosts. Network site IDs come from network.sites.getSiteOverviewPage, not from Site Manager. Read results show WiFi passphrases, guest WiFi passwords and voucher codes as <hidden>. Every write asks for approval; ask a person before any write that changes the network.",
         icons,
       },
     ),

@@ -1,19 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { correct, declaredErrorStatuses, refSafeNames, typedVariants } from "./document.ts";
-import { networkOptions, siteManagerOptions } from "./openapi.ts";
+import { innerspaceOptions, mobilityOptions, networkOptions, protectOptions, siteManagerOptions } from "./openapi.ts";
+import { openapiToolNames } from "apps/openapi";
 import { routerTool } from "./testing.ts";
-import innerspace from "./innerspace.json" with { type: "json" };
-import mobility from "./mobility.json" with { type: "json" };
 import network from "./network.json" with { type: "json" };
-import protect from "./protect.json" with { type: "json" };
 
 const corrected = {
   siteManager: siteManagerOptions.source.document,
   network: networkOptions.source.document,
-  protect: correct(protect),
-  innerspace: correct(innerspace),
-  mobility: correct(mobility),
+  protect: protectOptions.source.document,
+  innerspace: innerspaceOptions.source.document,
+  mobility: mobilityOptions.source.document,
 };
 
 const refs = (value: unknown, out: string[] = []): string[] => {
@@ -146,6 +144,39 @@ test("a variant keeps extending its base, while other references select among th
   const named = schemas.FirewallPolicyIPv4NamedProtocolVariants.oneOf;
   assert.equal(named.length, 2);
   assert.ok(named.some((a: any) => a.properties.name.enum?.includes("AH")));
+});
+
+test("each API lists its tools: Protect without its WebSocket subscriptions", async () => {
+  const counts = async (options: Parameters<typeof openapiToolNames>[0]) => (await openapiToolNames(options)).tools.length;
+  assert.deepEqual(
+    { protect: await counts(protectOptions), innerspace: await counts(innerspaceOptions), mobility: await counts(mobilityOptions) },
+    { protect: 80, innerspace: 6, mobility: 8 },
+  );
+});
+
+const protectChecker = async (name: string) => (await routerTool(protectOptions, name, async () => new Response(null, { status: 204 }))).check;
+const camera = { path: { consoleId: "C:1", id: "66d025b301ebc903e80003ea" } };
+
+test("a Protect live view is created with its slots and updated without isDefault or owner", async () => {
+  const create = await protectChecker("liveViewManagement.postLiveviews");
+  const view = { name: "AMP-TEST", isGlobal: false, layout: 1, slots: [{ cameras: [], cycleMode: "time", cycleInterval: 10 }] };
+  assert.equal(create({ path: { consoleId: "C:1" }, body: view }), "ok");
+  assert.equal(create({ path: { consoleId: "C:1" }, body: { ...view, isDefault: false } }), "ok");
+  const { slots: _, ...withoutSlots } = view;
+  assert.match(create({ path: { consoleId: "C:1" }, body: withoutSlots }), /at \["body"\]\["slots"\]/);
+  const update = await protectChecker("liveViewManagement.patchLiveviews");
+  assert.equal(update({ ...camera, body: { name: "AMP-TEST-2" } }), "ok");
+  assert.match(update({ ...camera, body: { name: "AMP-TEST-2", isDefault: true } }), /isDefault/);
+  assert.match(update({ ...camera, body: { owner: "66d025b301ebc903e80003eb" } }), /owner/);
+});
+
+test("Protect's closed allOf bodies accept their documented fields and still reject unknown ones", async () => {
+  const sensor = await protectChecker("sensorInformationManagement.patchSensors");
+  assert.equal(sensor({ ...camera, body: { lightSettings: { isEnabled: true, lowThreshold: 20 } } }), "ok");
+  assert.match(sensor({ ...camera, body: { lightSettings: { isEnabled: true, brightness: 3 } } }), /brightness/);
+  const siren = await protectChecker("sirenInformationManagement.patchSirens");
+  assert.equal(siren({ ...camera, body: { ledSettings: { isEnabled: false } } }), "ok");
+  assert.match(siren({ ...camera, body: { ledSettings: { isEnabled: false, colour: "red" } } }), /colour/);
 });
 
 test("a discriminator value its own property doesn't allow throws, naming the schema", () => {

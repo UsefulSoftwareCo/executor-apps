@@ -257,8 +257,26 @@ export const typedVariants = (document: Mutable): Mutable => {
 };
 
 /**
+ * Protect closes some bodies as `{ allOf: [{ $ref }], additionalProperties: false }`. In JSON Schema,
+ * additionalProperties sees only properties declared beside it, and there are none, so every
+ * documented field is rejected. `unevaluatedProperties: false` closes the object over the fields the
+ * allOf declares, which is what the spec means.
+ */
+export const closedAllOf = (value: Json): Json => {
+  if (Array.isArray(value)) return value.map(closedAllOf);
+  if (!isObject(value)) return value;
+  const out: Mutable = {};
+  for (const [key, item] of Object.entries(value)) out[key] = closedAllOf(item);
+  if (Array.isArray(out.allOf) && out.additionalProperties === false && out.properties === undefined) {
+    delete out.additionalProperties;
+    out.unevaluatedProperties = false;
+  }
+  return out;
+};
+
+/**
  * Returns a corrected copy of `document`; the input is left unchanged. Named corrections run before
  * `typedVariants`, so one can fix a discriminator the variant fit checks would reject.
  */
 export const correct = (document: object, corrections: readonly Correction[] = []): JsonObject =>
-  typedVariants(corrections.reduce(apply, declareErrors(refSafeNames(structuredClone(document) as Mutable)))) as unknown as JsonObject;
+  closedAllOf(typedVariants(corrections.reduce(apply, declareErrors(refSafeNames(structuredClone(document) as Mutable))))) as unknown as JsonObject;

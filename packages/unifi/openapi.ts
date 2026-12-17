@@ -1,6 +1,9 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
 import { correct, type Correction, type Json } from "./document.ts";
+import innerspace from "./innerspace.json" with { type: "json" };
+import mobility from "./mobility.json" with { type: "json" };
 import network from "./network.json" with { type: "json" };
+import protect from "./protect.json" with { type: "json" };
 import siteManager from "./site-manager.json" with { type: "json" };
 
 // One API key reaches Site Manager on api.ui.com and, through Ubiquiti's Cloud Connector, each
@@ -83,6 +86,54 @@ export const networkOptions = connector("network", network, [
   wlanFastRoaming,
   ...["FirewallPolicyIPv4NamedProtocol", "FirewallPolicyIPv6NamedProtocol", "FirewallPolicyIPv4AndIPv6NamedProtocol"].map(namedProtocolCase),
 ]);
+
+/** Protect's WebSocket subscriptions aren't request and response calls, so they can't be tools. */
+const protectSubscriptions: Correction[] = ["devices", "events", "updates"].map((topic) => ({
+  name: "protect-subscriptions",
+  pointer: `/paths/~1v1~1subscribe~1${topic}`,
+  edit: () => undefined,
+}));
+
+/**
+ * The live view writes take the whole live view schema, which requires the read-only id, modelKey and
+ * owner. The console takes name, isGlobal, layout and slots on create, with isDefault optional, and
+ * the same fields on update, each optional and without isDefault (as uiprotect sends them).
+ */
+const liveview = protect.components.schemas.liveview.properties;
+const liveviewBody = (name: string, method: "post" | "patch", path: string, required: readonly string[]): Correction => ({
+  name,
+  pointer: `/paths/${path.replaceAll("/", "~1")}/${method}/requestBody/content/application~1json/schema`,
+  edit: () => ({
+    type: "object",
+    properties: {
+      name: liveview.name,
+      isGlobal: liveview.isGlobal,
+      layout: liveview.layout,
+      slots: liveview.slots,
+      ...(method === "post" ? { isDefault: liveview.isDefault } : {}),
+    } as Json,
+    ...(required.length > 0 ? { required: [...required] } : {}),
+    additionalProperties: false,
+  }),
+});
+
+export const protectOptions = connector("protect", protect, [
+  ...protectSubscriptions,
+  liveviewBody("liveview-create", "post", "/v1/liveviews", ["name", "isGlobal", "layout", "slots"]),
+  liveviewBody("liveview-update", "patch", "/v1/liveviews/{id}", []),
+]);
+
+export const innerspaceOptions = connector("innerspace", innerspace);
+
+// Mobility is on api.ui.com itself and declares the key as its own ApiKey scheme.
+export const mobilityOptions = {
+  source: { document: correct(mobility) },
+  allowedOrigin: "https://api.ui.com",
+  baseUrl: "https://api.ui.com",
+  securitySchemes: { ApiKey: { type: "apiKey", in: "header", name: "X-API-Key" } },
+  methods: { apiKey: [{ scheme: "ApiKey", field: "token", part: "value", prefix: "" }] },
+  oauth: [],
+} satisfies OpenapiToolNamesOptions;
 
 /** scripts/tools.ts lists the tools of `options`. */
 export const options = networkOptions;
