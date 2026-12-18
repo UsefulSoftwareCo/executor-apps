@@ -35,10 +35,19 @@ Up to 8 jobs run at once, a finished job's output stays for an hour, and a gatew
 
 **Limits:** the gateway allows 120 calls a minute and 4 at once, shared by everyone on the token. Cloudflare cuts a response at 125 s.
 
+**Descriptions:** each command tool's description is wacli's help up to `Global Flags:`, then one shared footer (`footer` in `index.ts`) with what the CLI wouldn't tell a person on fleet-2: what to pass, the shared limits, files, stdin and jobs, typical timings, the `sync health` blip after a store write, checking state after a failure, and wacli's own untrusted-content sentence. The router has no instructions.
+
 **Regenerating:** `bun scripts/wacli-generate.ts 0.28.0` on linux x64 rewrites `commands.ts`; a rerun on the same release changes nothing. A new wacli release also means checking again that wacli takes the store lock before it sends, so the gateway's lock retry can't repeat a send, and rechecking the query list with `read-only: true` on each account.
 
 **Checking:** `scripts/check.sh wacli` against a local `executor@2.0.0-beta.94` (`executor serve`).
 
 **Icon:** wacli's own mark, `https://wacli.sh/favicon.svg`, passed through svgo. The wacli repository has no logo file.
 
-**Known gaps:** background runs on the three real accounts hit the store lock (see above). The app is private and not in `catalog/apps.json`.
+**Live check (18 Dec 2026, wacli 0.28.0, gateway API v2):** 113 of the 116 commands ran through Executor on throwaway objects. The 31 queries ran under `read-only` on `alex`, `av` and `ixandru`. All other commands were tested by kind: local writes, then sends from `ixandru` to its own throwaway group, then sends to `alex` and `av`, then profile and contact changes, and finally a status update and a channel. Each was undone, revoked, removed or left. Pairing ran as a job on a throwaway store.
+
+**Known gaps:**
+
+- Background runs on the three real accounts hit the store lock (see above).
+- WhatsApp refuses some actions from a linked device. `profile.set-about` gets "graphql error: 400 Bad Request (CRITICAL)" for any text. `groups.create` with `community` gets 400 bad-request, so `groups.community.link` and `unlink` are untested. `send.select` answers a button or list message, which only another sender can create.
+- `accounts.add` puts the new account's store in wacli's accounts folder, whatever `store` says, and `accounts.remove` leaves that folder behind.
+- The app is private and not in `catalog/apps.json`.
