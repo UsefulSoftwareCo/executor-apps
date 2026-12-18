@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { createAppHandler, hostContext } from "apps/host";
+import { commands, type GogCommand, type GogField } from "./commands.ts";
+import { plan, toolPath } from "./invocation.ts";
 
 /** One request as the fake gateway received it. */
 interface GatewayRequest {
@@ -48,12 +50,51 @@ const hostApp = async () => {
       assert.ok(listed.ok, `inspect failed: ${JSON.stringify(listed)}`);
       return listed.value.tools;
     },
-    call: (tool: string, input: unknown) => post({ operation: "call", tool, input }, context),
+    /** With `approve`, the host passes the exact-call approval a user would have given. */
+    call: (tool: string, input: unknown, options: { approve?: boolean } = {}) =>
+      post({ operation: "call", tool, input }, options.approve ? { ...context, approval: { tool, input } } : context),
     close: () => {
       globalThis.fetch = realFetch;
     },
   };
 };
+
+type Host = Awaited<ReturnType<typeof hostApp>>;
+
+const finishedRun = { exit_code: 0, stdout: "{}\n", stderr: "", stdout_truncated: false, files: [], files_truncated: false };
+
+/**
+ * Calls a write twice: first without approval, which must stop before any request reaches the
+ * gateway, then with the user's approval. Returns the one request the approved call sent.
+ */
+const approvedCall = async (host: Host, tool: string, input: unknown): Promise<GatewayRequest> => {
+  const sent = host.requests.length;
+  const unapproved = await host.call(tool, input);
+  assert.equal(unapproved.ok ? "ok" : unapproved.error._tag, "HostToolApprovalRequired", `${tool} ran without approval`);
+  assert.equal(host.requests.length, sent, `${tool} reached the gateway before approval`);
+  const approved = await host.call(tool, input, { approve: true });
+  assert.ok(approved.ok, `${tool} failed: ${JSON.stringify(approved)}`);
+  const [request, ...more] = host.requests.slice(sent);
+  assert.ok(request !== undefined && more.length === 0, `${tool} should send exactly one request`);
+  return request;
+};
+
+/** A value of a gog field's type, so a call carries every field gog requires. */
+const placeholder = (field: GogField): unknown => {
+  if (field.enum !== undefined) return field.enum[0];
+  if (field.type.startsWith("[]") || field.cumulative === true) return ["placeholder"];
+  // gog's Go type, where a pointer such as `*int64` is an optional value of the same type.
+  const goType = field.type.replace(/^\*/, "");
+  if (goType === "bool") return true;
+  if (["int", "int64", "float64"].includes(goType)) return 1;
+  return "placeholder";
+};
+
+/** The smallest input a command accepts: `account` and each field gog requires. */
+const smallestInput = (command: GogCommand) => ({
+  account: "av",
+  ...Object.fromEntries(plan(command).fields.filter(({ field }) => field.required === true).map(({ key, field }) => [key, placeholder(field)])),
+});
 
 describe("gogcli app", () => {
   let host: Awaited<ReturnType<typeof hostApp>>;
@@ -62,14 +103,34 @@ describe("gogcli app", () => {
   });
   after(() => host.close());
 
-  test("lists gog's 120 reads and gateway.health, all read-only", async () => {
+  test("lists gog's 637 commands and gateway.health, with only gog's 120 reads read-only", async () => {
     const tools = await host.tools();
+    const commandsPlusHealth = 638;
     const readsPlusHealth = 121;
-    assert.equal(tools.length, readsPlusHealth);
-    assert.ok(tools.every((tool) => tool.readOnly));
-    const names = tools.map((tool) => tool.name);
-    for (const name of ["gmail.search", "gmail.get", "gmail.thread.get", "drive.ls", "gateway.health"]) assert.ok(names.includes(name), name);
-    assert.ok(!names.includes("drive.delete"), "a write is listed");
+    assert.equal(tools.length, commandsPlusHealth);
+    assert.equal(tools.filter((tool) => tool.readOnly).length, readsPlusHealth);
+    const readOnly = new Map(tools.map((tool) => [tool.name, tool.readOnly]));
+    for (const name of ["gmail.search", "gmail.thread.get", "drive.ls", "gateway.health"]) assert.equal(readOnly.get(name), true, name);
+    for (const name of ["drive.delete", "sheets.deleteDimension", "auth.credentials.set", "config.set"]) assert.equal(readOnly.get(name), false, name);
+  });
+
+  test("every write sends nothing until it is approved, then exactly one run", async () => {
+    host.answerWith(finishedRun);
+    const writes = commands.filter((command) => !command.read);
+    const gogWrites = 517;
+    assert.equal(writes.length, gogWrites);
+    for (const command of writes) {
+      const request = await approvedCall(host, toolPath(command).join("."), smallestInput(command));
+      assert.equal(request.url, "https://gog.xapids.com/v2/run", command.path);
+    }
+  });
+
+  test("drive.delete with readonly and force sends exactly gog's own flags, and --json", async () => {
+    host.answerWith(finishedRun);
+
+    const request = await approvedCall(host, "drive.delete", { account: "av", fileId: "1AbC", readonly: true, force: true });
+
+    assert.deepEqual(request.body, { args: ["drive", "delete", "--account=av", "--force", "--json", "--readonly", "--", "1AbC"] });
   });
 
   test("gmail.search sends gog's arguments to POST /v2/run with the service token, and returns the envelope", async () => {

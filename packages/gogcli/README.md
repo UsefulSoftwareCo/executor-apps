@@ -1,10 +1,14 @@
 # gogcli
 
-[gog](https://github.com/openclaw/gogcli), the Google Workspace CLI, through Xapids' gog gateway on fleet-2, where gog runs signed in to four Google accounts. Each tool runs one gog command with gog's own arguments and returns what gog printed. This release exposes gog's 120 read commands, the commands gog's own `safety-profiles/readonly.yaml` allows, plus `gateway.health`. gog's 517 write commands are not exposed yet.
+[gog](https://github.com/openclaw/gogcli), the Google Workspace CLI, through Xapids' gog gateway on fleet-2, where gog runs signed in to four Google accounts. Each tool runs one gog command with gog's own arguments and returns what gog printed. This release exposes all 637 of gog's commands, plus `gateway.health`.
 
 **Interface:** hand-written tools generated from gog v0.49.0's `gog schema --json` by `scripts/gogcli-generate.ts`, which downloads the release, checks it against the release's `checksums.txt` and records the SHA-256 of the release and of the profile in `commands.ts`. Each tool posts to the gateway's API v2 (`POST /v2/run`, `GET /v2/health`) at `gog.xapids.com`. The gateway code lives in Xandru-Industries/agent-environments under `gog-wacli/gateway`. The app works only with that gateway, so it is not listed in `catalog/apps.json`.
 
 **Auth:** a Cloudflare Access service token (`Service token`): its client ID and client secret go in the `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers, only to `gog.xapids.com`. The token is in 1Password as `CLOUDFLARE_XAPIDS_EXECUTOR_ACCESS_GOG_WACLI_GATEWAY_PRODUCTION_SERVICE_TOKEN`. The gateway's own answer to a refused token, 401 or 403 `caller_not_allowed`, asks Executor to reconnect the account.
+
+**Approval:** gog's 120 reads, the commands gog's own `safety-profiles/readonly.yaml` allows, are queries and run at once. The other 517 commands are writes: each is a mutation with `approval: always()`, so it runs only once Executor approves the call, and nothing reaches the gateway before then. `auth` and `config` writes, such as `auth credentials set` or `config set`, are ordinary writes with the same approval, though they change gog's state on fleet-2 for all four accounts; preview them with `dryRun`. The connection's approval mode decides who approves: Automatic approves at once in the name of the connection's owner, Model lets the agent accept, Browser asks a person on Executor's approval page, and Native asks in the MCP client's own prompt. Amp's `/mcp` sign-in uses Automatic, where approval records who ran a write but holds nothing.
+
+**Writes that time out:** a write can finish after its call fails. Each write's description and the app's instructions tell agents to tag what they create with gog's own markers (`--private-prop` on Calendar events, `--custom` on contacts, `--label` on imported mail, a unique name on Drive files) and to search for the tag or name before retrying.
 
 **What the app adds to gog.** Nothing else:
 
@@ -25,4 +29,4 @@ Flags are passed as `--name=value`, and positionals after `--`, so a value such 
 
 **Icon:** gog's own mark, the four-square favicon its docs site generates (`faviconSvg()` in gogcli's `scripts/docs-site-assets.mjs`), passed through svgo. gog has no other logo.
 
-**Known gaps:** writes, file transfers and background jobs are not exposed yet. Many of gog's services are closed to the four accounts (scopes not granted, APIs not enabled, or Workspace-only); those calls return Google's or gog's own error in the envelope.
+**Known gaps:** file transfers and background jobs are not exposed yet. Many of gog's services are closed to the four accounts (scopes not granted, APIs not enabled, or Workspace-only); those calls return Google's or gog's own error in the envelope.

@@ -4,6 +4,8 @@ import {
   header,
   json,
   jsonSchema,
+  mutation,
+  type MutationContext,
   object,
   ProviderError,
   query,
@@ -13,6 +15,7 @@ import {
   secrets,
   string,
 } from "apps";
+import { always } from "apps/operations/approval";
 import { Effect, Layer, Predicate, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 import { FetchHttpClient } from "effect/http";
@@ -79,6 +82,7 @@ const gateway = defineProvider({
 
 const requirements = { user: { accounts: { gateway } }, icons };
 type Context = QueryContext<typeof requirements>;
+type WriteContext = MutationContext<typeof requirements>;
 
 const callGog = Effect.fn("gogcli.call")(function* (command: GogCommand, input: Schema.Json) {
   // The host has already checked the input against the tool's object schema.
@@ -93,11 +97,22 @@ const callGog = Effect.fn("gogcli.call")(function* (command: GogCommand, input: 
   return envelope(answer);
 });
 
-const tool = (command: GogCommand) =>
-  query(
-    { description: `${command.help}\n\n${command.usage}`, input: jsonSchema(plan(command).inputSchema), output: json() },
-    (ctx: Context, input) => runForAccount(ctx.user.accounts.gateway, ctx.fetch, ctx.signal, callGog(command, input)),
-  );
+// The one app sentence after gog's help on every write (TDD D9): a write can finish after its call fails.
+const writeGuidance =
+  "Tag what you create with gog's own markers, as the app's instructions list, and before you retry a write that timed out, search for the tag or name.";
+
+/** A read is a query; a write is a mutation that runs only once Executor approves it. */
+const tool = (command: GogCommand) => {
+  const description = `${command.help}\n\n${command.usage}`;
+  const input = jsonSchema(plan(command).inputSchema);
+  const run = (ctx: Context | WriteContext, input: Schema.Json) =>
+    runForAccount(ctx.user.accounts.gateway, ctx.fetch, ctx.signal, callGog(command, input));
+  return command.read
+    ? query({ description, input, output: json() }, (ctx: Context, input) => run(ctx, input))
+    : mutation({ description: `${description}\n\n${writeGuidance}`, input, output: json(), approval: always() }, (ctx: WriteContext, input) =>
+        run(ctx, input),
+      );
+};
 
 const health = query(
   {
@@ -119,7 +134,7 @@ const health = query(
 type Entry = { readonly path: readonly string[]; readonly command: GogCommand };
 
 // gog's command paths as nested routers: `gmail.thread.get` is tools.gogcli.gmail.thread.get.
-const routes = (entries: readonly Entry[]): Record<string, RouterChild<Context, Context>> =>
+const routes = (entries: readonly Entry[]): Record<string, RouterChild<Context, WriteContext>> =>
   Object.fromEntries(
     [...new Set(entries.map(({ path }) => path[0]))].map((key) => {
       const under = entries.filter(({ path }) => path[0] === key);
@@ -127,12 +142,14 @@ const routes = (entries: readonly Entry[]): Record<string, RouterChild<Context, 
       return [key, leaf ? tool(leaf.command) : router(routes(under.map(({ path, command }) => ({ path: path.slice(1), command }))))];
     }),
   );
-const reads = commands.filter((command) => command.read).map((command) => ({ path: toolPath(command), command }));
+const entries = commands.map((command) => ({ path: toolPath(command), command }));
 
 const instructions = `
 Each tool runs one gog ${gogVersion} command on the gog gateway, where gog is signed in to the accounts \`av\`, \`alex\`, \`ixandru\` and \`xapids\`. The tool path is gog's command path, with hyphens turned into camelCase: \`gog sheets delete-dimension\` is \`sheets.deleteDimension\`. Inputs are gog's own positionals and flags under the same names; \`account\` always means \`--account\`, so a positional or flag of a name already taken gets \`Arg\` or \`Flag\` appended, such as AdSense's \`accountArg\`.
 
 The app adds \`--json\` unless you pass \`json: false\`, and nothing else. gog's own flags are the only guards: pass \`readonly\`, \`dryRun\`, \`force\`, \`gmailNoSend\`, \`enableCommands\` or \`wrapUntrusted\` as you would at a terminal. gog checks many arguments only when it runs; read its usage error and call again.
+
+The 120 commands gog's read-only profile allows run at once. Every other command is a write, auth and config included, and runs only once Executor approves the call; your connection's approval mode decides who approves. A write can finish after its call has failed, such as when the execution times out. So tag what you create with gog's own markers: \`privateProp\` (\`--private-prop\`) on Calendar events, \`custom\` (\`--custom\`) on contacts, \`label\` (\`--label\`) on imported mail, and a unique name on Drive files, which gog can't tag. Before you retry a write that timed out, search for the tag or name.
 
 Every finished run returns \`{ exitCode, result, stderr, files, stdoutTruncated, filesTruncated }\`, whatever the exit code. \`result\` is gog's stdout, parsed when it is JSON, and text when it isn't or was cut off at 4 MiB. A tool fails only when the gateway refuses the run, such as with status 429 when the shared limit of 120 calls a minute is used up, or 504 when the run passes \`timeoutSeconds\` (default 60).
 
@@ -142,7 +159,7 @@ ${globalFlags.map((flag) => `- \`${flag.name}\`: ${flag.help}`).join("\n")}
 
 export default defineApp(requirements, {
   tools: router(
-    { ...routes(reads), gateway: router({ health }) },
+    { ...routes(entries), gateway: router({ health }) },
     {
       title: "gogcli",
       description: "gog, the Google Workspace CLI, through the gog gateway: Gmail, Calendar, Drive, Docs, Sheets and more, with gog's own commands, flags and output.",
