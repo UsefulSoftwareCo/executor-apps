@@ -8,6 +8,8 @@ const base = `https://${gatewayHost}/v2`;
 /** One gog run: its arguments exactly as on a command line, and what the gateway feeds it. */
 export interface GogRun {
   readonly args: readonly string[];
+  /** Written into the run's folder, gog's working folder, before gog starts. */
+  readonly files?: readonly { readonly name: string; readonly content_b64: string }[];
   readonly stdin_b64?: string;
   readonly timeout_s?: number;
 }
@@ -94,7 +96,7 @@ export class GogGateway extends Context.Service<
 
     return {
       run: Effect.fn("gog_gateway.run")(function* (input: GogRun) {
-        yield* Effect.annotateCurrentSpan({ argCount: input.args.length, stdin: input.stdin_b64 !== undefined });
+        yield* Effect.annotateCurrentSpan({ argCount: input.args.length, fileCount: input.files?.length ?? 0, stdin: input.stdin_b64 !== undefined });
         return yield* send("run", HttpClientRequest.post(`${base}/run`).pipe(HttpClientRequest.bodyJsonUnsafe(input)), GogRunOutput);
       }),
       health: send("health", HttpClientRequest.get(`${base}/health`), GatewayHealth).pipe(Effect.withSpan("gog_gateway.health")),

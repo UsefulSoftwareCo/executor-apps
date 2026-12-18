@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { commands } from "./commands.ts";
+import { description } from "./invocation.ts";
 
 const byPath = new Map(commands.map((command) => [command.path, command]));
 
@@ -41,4 +42,37 @@ test("Gmail search and read commands are reads", () => {
   for (const path of ["gmail.search", "gmail.messages.search", "gmail.get", "gmail.thread.get"]) {
     assert.equal(byPath.get(path)?.read, true, path);
   }
+});
+
+test("each download command's description tells the agent how to get the file back in files", () => {
+  const passOut = 'Pass `out: "./"` (or a relative file name) so the file comes back in `files`; gog\'s default folder on the gateway is not writable.';
+  const passOutDir = 'Pass `outDir: "./"` (or a relative folder name) so the files come back in `files`.';
+  const useGmailAttachment = "fetch each attachment with `gmail.attachment`";
+  const downloads = [
+    { path: "gmail.attachment", sentence: passOut },
+    { path: "drive.download", sentence: passOut },
+    { path: "download", sentence: passOut },
+    { path: "docs.export", sentence: passOut },
+    { path: "sheets.export", sentence: passOut },
+    { path: "slides.export", sentence: passOut },
+    { path: "photos.download", sentence: passOut },
+    { path: "photos.picker.download", sentence: passOut },
+    { path: "gmail.thread.get", sentence: passOutDir },
+    { path: "gmail.thread.attachments", sentence: passOutDir },
+    { path: "gmail.drafts.get", sentence: useGmailAttachment },
+  ];
+  for (const { path, sentence } of downloads) {
+    const command = byPath.get(path);
+    assert.ok(command, `no gog command ${path}`);
+    assert.ok(description(command).includes(sentence), `${path} lacks: ${sentence}`);
+  }
+  const marked = commands.filter((command) => command.download !== undefined).map((command) => command.path);
+  assert.deepEqual(marked.sort(), downloads.map(({ path }) => path).sort());
+});
+
+test("no unmarked command's flag writes to gog's config folder by default", () => {
+  const namesConfigFolder = /config dir|config folder/i;
+  const unmarked = commands.filter((command) => command.download === undefined);
+  const leaks = unmarked.flatMap((command) => command.flags.filter((flag) => namesConfigFolder.test(flag.help)).map((flag) => `${command.path} --${flag.name}`));
+  assert.deepEqual(leaks, [], "add these to the downloads list in scripts/gogcli-generate.ts");
 });

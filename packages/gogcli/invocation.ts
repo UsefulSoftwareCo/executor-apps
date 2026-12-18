@@ -1,4 +1,4 @@
-// A gog command's tool input, and the command line one call's input becomes. Both are pure.
+// A gog command's tool description and input, and the command line one call's input becomes. All pure.
 import { Predicate } from "effect";
 import { globalFlags, type GogCommand, type GogField } from "./commands.js";
 
@@ -23,6 +23,21 @@ export const toolPath = (command: GogCommand) => command.path.split(".").map(cam
 
 /** Inputs the gateway takes beside gog's arguments. */
 const transport: Readonly<Record<string, JsonSchema>> = {
+  files: {
+    type: "array",
+    maxItems: 20,
+    items: {
+      type: "object",
+      properties: {
+        name: { type: "string", minLength: 1, pattern: "^[^/\\\\]+$", description: "A plain file name, with no folder." },
+        contentBase64: { type: "string", description: "The file's bytes, base64-encoded." },
+      },
+      required: ["name", "contentBase64"],
+      additionalProperties: false,
+    },
+    description:
+      "Files the gateway writes into the run's own folder, gog's working folder, before gog starts. Give gog the plain name wherever it takes a path, such as `localPath: \"q4.pdf\"`; gog's errors show the folder's full path, such as `/tmp/req-…/q4.pdf`. The folder is deleted when the run ends.",
+  },
   stdin: { type: "string", description: "Text written to gog's stdin, for flags that read `-`. If stdinBase64 is also given, stdinBase64 is used." },
   stdinBase64: { type: "string", description: "Bytes written to gog's stdin, base64-encoded." },
   timeoutSeconds: {
@@ -34,7 +49,7 @@ const transport: Readonly<Record<string, JsonSchema>> = {
 };
 
 // Reserved now for the transport inputs later releases add, so no field is renamed when they arrive.
-const laterTransport = ["files", "background", "keepStdinOpen"];
+const laterTransport = ["background", "keepStdinOpen"];
 const taken = new Set([...Object.keys(transport), ...laterTransport, ...globalFlags.map((flag) => camelCase(flag.name))]);
 
 const scalar = (type: string) => {
@@ -97,6 +112,26 @@ export const plan = (command: GogCommand): Plan => {
     inputSchema: { type: "object", properties, ...(required.length === 0 ? {} : { required }), additionalProperties: false },
   };
 };
+
+// The app sentences after gog's help (TDD D9). A write can finish after its call fails, and a
+// download comes back only from the run's folder, since gog's config folder on the gateway is not writable.
+const writeGuidance =
+  "Tag what you create with gog's own markers, as the app's instructions list, and before you retry a write that timed out, search for the tag or name.";
+const downloadGuidance = {
+  out: 'Pass `out: "./"` (or a relative file name) so the file comes back in `files`; gog\'s default folder on the gateway is not writable.',
+  "out-dir": 'Pass `outDir: "./"` (or a relative folder name) so the files come back in `files`.',
+  "config-only":
+    'With `download`, gog writes the attachments to its config folder on the gateway, which is not writable, and this command has no flag to change that; fetch each attachment with `gmail.attachment` and `out: "./"` instead.',
+};
+
+/** gog's help and usage word for word, then the app's sentences for writes and downloads. */
+export const description = (command: GogCommand) =>
+  [
+    command.help,
+    command.usage,
+    ...(command.read ? [] : [writeGuidance]),
+    ...(command.download === undefined ? [] : [downloadGuidance[command.download]]),
+  ].join("\n\n");
 
 const words = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : [String(value)]);
 

@@ -22,7 +22,7 @@ import { FetchHttpClient } from "effect/http";
 import { commands, globalFlags, gogBuild, gogVersion, type GogCommand } from "./commands.js";
 import { GatewayAccess, type GatewayError, gatewayHost, type GatewayRefused, GogGateway } from "./gateway.js";
 import { icons } from "./icon.js";
-import { argv, plan, toolPath } from "./invocation.js";
+import { argv, description, plan, toolPath } from "./invocation.js";
 import { envelope } from "./result.js";
 
 type Account = { headers(): Record<string, string> };
@@ -89,27 +89,28 @@ const callGog = Effect.fn("gogcli.call")(function* (command: GogCommand, input: 
   if (!Predicate.isObject(input)) return yield* Effect.die(new Error(`${command.path}: input is not an object`));
   const stdin = Predicate.isString(input.stdin) ? Base64.encode(input.stdin) : undefined;
   const stdinBase64 = Predicate.isString(input.stdinBase64) ? input.stdinBase64 : stdin;
+  const files = Array.isArray(input.files)
+    ? input.files.flatMap((file) =>
+        Predicate.isObject(file) && Predicate.isString(file.name) && Predicate.isString(file.contentBase64) ? [{ name: file.name, content_b64: file.contentBase64 }] : [],
+      )
+    : undefined;
   const answer = yield* (yield* GogGateway).run({
     args: argv(command, input),
+    ...(Predicate.isUndefined(files) ? {} : { files }),
     ...(Predicate.isUndefined(stdinBase64) ? {} : { stdin_b64: stdinBase64 }),
     ...(Predicate.isNumber(input.timeoutSeconds) ? { timeout_s: input.timeoutSeconds } : {}),
   });
   return envelope(answer);
 });
 
-// The one app sentence after gog's help on every write (TDD D9): a write can finish after its call fails.
-const writeGuidance =
-  "Tag what you create with gog's own markers, as the app's instructions list, and before you retry a write that timed out, search for the tag or name.";
-
 /** A read is a query; a write is a mutation that runs only once Executor approves it. */
 const tool = (command: GogCommand) => {
-  const description = `${command.help}\n\n${command.usage}`;
   const input = jsonSchema(plan(command).inputSchema);
   const run = (ctx: Context | WriteContext, input: Schema.Json) =>
     runForAccount(ctx.user.accounts.gateway, ctx.fetch, ctx.signal, callGog(command, input));
   return command.read
-    ? query({ description, input, output: json() }, (ctx: Context, input) => run(ctx, input))
-    : mutation({ description: `${description}\n\n${writeGuidance}`, input, output: json(), approval: always() }, (ctx: WriteContext, input) =>
+    ? query({ description: description(command), input, output: json() }, (ctx: Context, input) => run(ctx, input))
+    : mutation({ description: description(command), input, output: json(), approval: always() }, (ctx: WriteContext, input) =>
         run(ctx, input),
       );
 };
@@ -151,7 +152,9 @@ The app adds \`--json\` unless you pass \`json: false\`, and nothing else. gog's
 
 The 120 commands gog's read-only profile allows run at once. Every other command is a write, auth and config included, and runs only once Executor approves the call; your connection's approval mode decides who approves. A write can finish after its call has failed, such as when the execution times out. So tag what you create with gog's own markers: \`privateProp\` (\`--private-prop\`) on Calendar events, \`custom\` (\`--custom\`) on contacts, \`label\` (\`--label\`) on imported mail, and a unique name on Drive files, which gog can't tag. Before you retry a write that timed out, search for the tag or name.
 
-Every finished run returns \`{ exitCode, result, stderr, files, stdoutTruncated, filesTruncated }\`, whatever the exit code. \`result\` is gog's stdout, parsed when it is JSON, and text when it isn't or was cut off at 4 MiB. A tool fails only when the gateway refuses the run, such as with status 429 when the shared limit of 120 calls a minute is used up, or 504 when the run passes \`timeoutSeconds\` (default 60).
+Every finished run returns \`{ exitCode, result, stderr, files, stdoutTruncated, filesTruncated }\`, whatever the exit code. \`result\` is gog's stdout, parsed when it is JSON, and text when it isn't or was cut off at 4 MiB. Each file gog leaves in the run's folder, except an upload it left unchanged, comes back in \`files\` as \`{ name, size, content }\`, where \`content\` is an image block for PNG, JPEG, GIF and WebP and a resource block at \`gog:///files/<name>\` for anything else, typed from the file's first bytes, then its name. A tool fails only when the gateway refuses the run, such as with status 429 when the shared limit of 120 calls a minute is used up, or 504 when the run passes \`timeoutSeconds\` (default 60).
+
+Every run gets its own folder on the gateway, gog's working folder, deleted when the run ends. To upload, pass \`files: [{ name, contentBase64 }]\` (at most 20) and give gog that plain name as the path, such as \`drive.upload({ account, localPath: "q4.pdf", files: [{ name: "q4.pdf", contentBase64 }] })\`. To download, always pass \`out: "./"\` (or a relative file name), or \`outDir: "./"\` on the Gmail thread tools: gog's default download folders on the gateway are not writable, so a download without it fails with gog's own write error. \`gmail.drafts.get\` with \`download\` has no such flag, so fetch a draft's attachments with \`gmail.attachment\` instead.
 
 gog's global flags, on every tool:
 ${globalFlags.map((flag) => `- \`${flag.name}\`: ${flag.help}`).join("\n")}

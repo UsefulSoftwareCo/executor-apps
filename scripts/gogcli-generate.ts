@@ -129,6 +129,26 @@ const isRead = (path: string[]) => {
   return prefixes(path).some((rule) => allow.has(rule));
 };
 
+// ---- download commands (TDD D7)
+
+// The commands that write a downloaded file, and the flag that says where. gog's default for the
+// `out` ones is its config folder; for `out-dir`, its working folder. `gmail drafts get --download`
+// always writes to the config folder and has no such flag.
+type Download = "out" | "out-dir" | "config-only";
+const downloads: Record<string, Download> = {
+  "gmail.attachment": "out",
+  "drive.download": "out",
+  download: "out",
+  "docs.export": "out",
+  "sheets.export": "out",
+  "slides.export": "out",
+  "photos.download": "out",
+  "photos.picker.download": "out",
+  "gmail.thread.get": "out-dir",
+  "gmail.thread.attachments": "out-dir",
+  "gmail.drafts.get": "config-only",
+};
+
 // ---- commands.ts
 
 const field = (flag: SchemaFlag) => ({
@@ -140,14 +160,24 @@ const field = (flag: SchemaFlag) => ({
   ...(flag.has_default === true && typeof flag.default === "string" ? { default: flag.default } : {}),
   ...(Array.isArray(flag.enum) && flag.enum.length > 0 ? { enum: flag.enum } : {}),
 });
-const commands = leaves.map((leaf) => ({
-  path: words(leaf.path).join("."),
-  read: isRead(words(leaf.path)),
-  help: leaf.help ?? "",
-  usage: `gog ${leaf.usage ?? ""}`,
-  positionals: (leaf.positionals ?? []).map(field),
-  flags: (leaf.flags ?? []).filter((flag) => !globalNames.has(flag.name)).map(field),
-}));
+const commands = leaves.map((leaf) => {
+  const path = words(leaf.path).join(".");
+  const flags = (leaf.flags ?? []).filter((flag) => !globalNames.has(flag.name)).map(field);
+  const download = downloads[path];
+  const downloadFlag = flags.find((flag) => flag.name === "out" || flag.name === "out-dir")?.name ?? "config-only";
+  if (download !== undefined && download !== downloadFlag) throw new Error(`${path}: listed as a ${download} download, but gog ${version} has ${downloadFlag}`);
+  return {
+    path,
+    read: isRead(words(leaf.path)),
+    help: leaf.help ?? "",
+    usage: `gog ${leaf.usage ?? ""}`,
+    ...(download === undefined ? {} : { download }),
+    positionals: (leaf.positionals ?? []).map(field),
+    flags,
+  };
+});
+const missing = Object.keys(downloads).filter((path) => !commands.some((command) => command.path === path));
+if (missing.length > 0) throw new Error(`downloads list names commands gog ${version} lacks: ${missing.join(", ")}`);
 
 // ASCII only, one command per line.
 const literal = (value: unknown) => JSON.stringify(value).replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
@@ -172,6 +202,8 @@ export interface GogCommand {
   readonly read: boolean;
   readonly help: string;
   readonly usage: string;
+  /** On a command that downloads a file: the flag that says where, or \`config-only\` when gog always writes to its config folder. */
+  readonly download?: "out" | "out-dir" | "config-only";
   readonly positionals: readonly GogField[];
   readonly flags: readonly GogField[];
 }

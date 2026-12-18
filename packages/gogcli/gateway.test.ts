@@ -49,6 +49,22 @@ test("given stdout cut off at 4 MiB, the envelope returns it as text even when t
   assert.equal(stdoutTruncated, true);
 });
 
+test("given attachment.bin holding a PDF, files returns a resource typed application/pdf from its bytes", async () => {
+  const pdfBase64 = btoa("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n");
+  const pdfSize = 29;
+  const savedAttachment = { name: "m1_a1_attachment.bin", size: pdfSize, content_b64: pdfBase64 };
+
+  const { result } = runAgainst({ ...finishedRun, exit_code: 0, stdout: "{}", files: [savedAttachment] });
+
+  assert.deepEqual((await result).files, [
+    {
+      name: "m1_a1_attachment.bin",
+      size: pdfSize,
+      content: { type: "resource", resource: { uri: "gog:///files/m1_a1_attachment.bin", mimeType: "application/pdf", blob: pdfBase64 } },
+    },
+  ]);
+});
+
 test("run sends POST /v2/run with the account's Access header and the arguments as given", async () => {
   const { requests, result } = runAgainst({ ...finishedRun, exit_code: 0, stdout: "" });
   await result;

@@ -14,8 +14,8 @@
 
 1. `--json` is on unless the call passes `json: false`.
 2. Each tool is a read or a write, from gog's `readonly.yaml` read the way gog's own parser reads it. A command the profile doesn't name is a write, as in a baked gog binary.
-3. Files gog writes come back as content blocks (not yet: `files` is always empty).
-4. Transport inputs beside gog's arguments: `stdin` or `stdinBase64`, and `timeoutSeconds` (1 to 300, default 60). `files`, `background` and `keepStdinOpen` come later.
+3. Files gog leaves in the run's folder come back in `files` as content blocks, typed from their first bytes, then their extension.
+4. Transport inputs beside gog's arguments: `files` (at most 20 `{ name, contentBase64 }`), `stdin` or `stdinBase64`, and `timeoutSeconds` (1 to 300, default 60). `background` and `keepStdinOpen` come later.
 5. Gateway tools: `gateway.health`, which adds the gog release the app was built from and `sameGogVersion`. The job tools come later.
 6. Tool names are gog's command path with hyphens turned into camelCase: `gog sheets delete-dimension` is `sheets.deleteDimension`.
 7. `account` always means gog's `--account`. A positional or flag whose name a global flag or transport input already has gets `Arg` or `Flag` appended: AdSense's `account` positional is `accountArg`, `auth credentials remove`'s `client` is `clientArg`, and `mcp`'s `--timeout-seconds` is `timeoutSecondsFlag`.
@@ -25,8 +25,12 @@ Flags are passed as `--name=value`, and positionals after `--`, so a value such 
 
 **Results:** every finished run returns `{ exitCode, result, stderr, files, stdoutTruncated, filesTruncated }`, whatever gog's exit code. `result` is gog's stdout, parsed when it is JSON, and text when it isn't or was cut off at the gateway's 4 MiB. A tool fails only when the gateway refuses the run, such as 429 when the shared limit of 120 calls a minute is used up, or 504 when the run passes `timeoutSeconds`.
 
+**Files:** every run gets its own folder on fleet-2, gog's working folder, deleted when the run ends. Uploads in `files` land there under their plain names, and an agent gives gog that name as the path, such as `drive.upload({ account: "av", localPath: "q4.pdf", files: [{ name: "q4.pdf", contentBase64 }] })`. Every file gog leaves in the folder, except an upload it left unchanged, comes back in `files` as `{ name, size, content }`. Gmail attachments arrive as `.bin`, so the type comes from the file's first bytes (PDF, PNG, JPEG, GIF, WebP, zip), then its extension, else `application/octet-stream`. PNG, JPEG, GIF and WebP become image blocks; anything else becomes a resource block at `gog:///files/<name>`.
+
+gog's default download folders on fleet-2, under its config folder, are not writable, so a download must name a folder in the run: always pass `out: "./"` (or a relative file name) to `gmail.attachment`, `drive.download`, `download`, `docs.export`, `sheets.export`, `slides.export`, `photos.download` and `photos.picker.download`, and `outDir: "./"` to `gmail.thread.get` and `gmail.thread.attachments`, whose default, the working folder, works too. Each of those tools says so after gog's help. A download without it fails with gog's own write error and leaves nothing on fleet-2. `gmail.drafts.get` with `download` always writes to the config folder and has no flag to change it, so its description points to `gmail.attachment`. `scripts/gogcli-generate.ts` marks these commands from a list, and `commands.test.ts` fails when a gog release adds a flag whose help names the config folder.
+
 **Regenerating:** `bun scripts/gogcli-generate.ts 0.49.0` on linux x64 rewrites `commands.ts`; a rerun on the same release changes nothing.
 
 **Icon:** gog's own mark, the four-square favicon its docs site generates (`faviconSvg()` in gogcli's `scripts/docs-site-assets.mjs`), passed through svgo. gog has no other logo.
 
-**Known gaps:** file transfers and background jobs are not exposed yet. Many of gog's services are closed to the four accounts (scopes not granted, APIs not enabled, or Workspace-only); those calls return Google's or gog's own error in the envelope.
+**Known gaps:** background jobs are not exposed yet. Many of gog's services are closed to the four accounts (scopes not granted, APIs not enabled, or Workspace-only); those calls return Google's or gog's own error in the envelope.

@@ -133,6 +133,18 @@ describe("gogcli app", () => {
     assert.deepEqual(request.body, { args: ["drive", "delete", "--account=av", "--force", "--json", "--readonly", "--", "1AbC"] });
   });
 
+  test("drive.upload with files sends each one to the gateway as { name, content_b64 }", async () => {
+    host.answerWith(finishedRun);
+    const pdfBase64 = "JVBERi0xLjcK";
+
+    const request = await approvedCall(host, "drive.upload", { account: "av", localPath: "q4.pdf", files: [{ name: "q4.pdf", contentBase64: pdfBase64 }] });
+
+    assert.deepEqual(request.body, {
+      args: ["drive", "upload", "--account=av", "--json", "--", "q4.pdf"],
+      files: [{ name: "q4.pdf", content_b64: pdfBase64 }],
+    });
+  });
+
   test("gmail.search sends gog's arguments to POST /v2/run with the service token, and returns the envelope", async () => {
     const threadsFromGog = { threads: [{ id: "thread-1" }] };
     host.answerWith({ exit_code: 0, stdout: `${JSON.stringify(threadsFromGog)}\n`, stderr: "", stdout_truncated: false, files: [], files_truncated: false });
