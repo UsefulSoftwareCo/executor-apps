@@ -27,6 +27,29 @@ const RunResult = Schema.Struct({
 });
 export type RunResult = typeof RunResult.Type;
 
+/** One background run: wacli's argv, and what the gateway feeds it. */
+export interface JobInput {
+  readonly args: readonly string[];
+  readonly files?: readonly { readonly name: string; readonly content_b64: string }[];
+  readonly stdin_b64?: string;
+  readonly keep_stdin_open?: boolean;
+}
+
+/** `POST /v2/jobs`: the job started. */
+const JobStarted = Schema.Struct({ request_id: Schema.String, job_id: Schema.String, started_at: Schema.String });
+export type JobStarted = typeof JobStarted.Type;
+
+/**
+ * A job's state and its output from the offsets asked for. Only the fields every snapshot has are
+ * checked; `exit_code`, `files` and the rest pass through as the gateway sent them.
+ */
+const JobSnapshot = Schema.Struct({ request_id: Schema.String, job_id: Schema.String, running: Schema.Boolean });
+export type JobSnapshot = typeof JobSnapshot.Type;
+
+/** `POST /v2/jobs/<id>/stdin`: the bytes were written. */
+const JobAck = Schema.Struct({ request_id: Schema.String, ok: Schema.Boolean });
+export type JobAck = typeof JobAck.Type;
+
 /** The gateway's health answer, any JSON object. */
 const GatewayHealth = Schema.Record(Schema.String, Schema.Json);
 export type GatewayHealth = typeof GatewayHealth.Type;
@@ -71,6 +94,12 @@ export class WacliGateway extends Context.Service<
   {
     /** Runs wacli once. Succeeds for every exit code and returns the gateway's body as it came. */
     readonly run: (input: RunInput) => Effect.Effect<RunResult, GatewayError>;
+    /** Starts wacli as a background job; `timeout_s` doesn't apply. */
+    readonly startJob: (input: JobInput) => Effect.Effect<JobStarted, GatewayError>;
+    readonly readJob: (input: { readonly job_id: string; readonly stdout_offset: number; readonly stderr_offset: number }) => Effect.Effect<JobSnapshot, GatewayError>;
+    readonly jobStdin: (input: { readonly job_id: string; readonly data_b64?: string; readonly close: boolean }) => Effect.Effect<JobAck, GatewayError>;
+    /** Signals the job (TERM unless KILL) and, with `remove`, drops its output. */
+    readonly stopJob: (input: { readonly job_id: string; readonly signal: "TERM" | "KILL"; readonly remove: boolean }) => Effect.Effect<JobSnapshot, GatewayError>;
     readonly health: Effect.Effect<GatewayHealth, GatewayError>;
   }
 >()("@executor.sh/wacli/WacliGateway", {
@@ -105,10 +134,28 @@ export class WacliGateway extends Context.Service<
         ),
       );
 
+    const job = (id: string) => `${base}/jobs/${encodeURIComponent(id)}`;
+
     return {
       run: Effect.fn("wacli_gateway.run")(function* (input: RunInput) {
         yield* Effect.annotateCurrentSpan({ argCount: input.args.length, fileCount: input.files?.length ?? 0 });
         return yield* send(HttpClientRequest.post(`${base}/run`).pipe(HttpClientRequest.bodyJsonUnsafe(input)), RunResult);
+      }),
+      startJob: Effect.fn("wacli_gateway.start_job")(function* (input: JobInput) {
+        yield* Effect.annotateCurrentSpan({ argCount: input.args.length, fileCount: input.files?.length ?? 0 });
+        return yield* send(HttpClientRequest.post(`${base}/jobs`).pipe(HttpClientRequest.bodyJsonUnsafe(input)), JobStarted);
+      }),
+      readJob: Effect.fn("wacli_gateway.read_job")(function* ({ job_id, stdout_offset, stderr_offset }) {
+        const query = new URLSearchParams({ stdout_offset: String(stdout_offset), stderr_offset: String(stderr_offset) });
+        return yield* send(HttpClientRequest.get(`${job(job_id)}?${query}`), JobSnapshot);
+      }),
+      jobStdin: Effect.fn("wacli_gateway.job_stdin")(function* ({ job_id, data_b64, close }) {
+        // JSON leaves data_b64 out when it is undefined.
+        return yield* send(HttpClientRequest.post(`${job(job_id)}/stdin`).pipe(HttpClientRequest.bodyJsonUnsafe({ data_b64, close })), JobAck);
+      }),
+      stopJob: Effect.fn("wacli_gateway.stop_job")(function* ({ job_id, signal, remove }) {
+        const query = new URLSearchParams({ ...(signal === "KILL" ? { signal } : {}), ...(remove ? { remove: "true" } : {}) }).toString();
+        return yield* send(HttpClientRequest.delete(query === "" ? job(job_id) : `${job(job_id)}?${query}`), JobSnapshot);
       }),
       health: send(HttpClientRequest.get(`${base}/health`), GatewayHealth).pipe(Effect.withSpan("wacli_gateway.health")),
     };

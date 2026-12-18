@@ -1,10 +1,12 @@
 import {
+  boolean,
   defineApp,
   defineProvider,
   header,
   json,
   mutation,
   type MutationContext,
+  number,
   object,
   ProviderError,
   query,
@@ -94,21 +96,26 @@ type Query = QueryContext<typeof requirements>;
 type Mutation = MutationContext<typeof requirements>;
 type Context = Query | Mutation;
 
+/** Runs one gateway program for a tool call, with the app's account. */
+const callGateway = <A>(ctx: Context, program: Effect.Effect<A, GatewayError, WacliGateway>) =>
+  runCall(ctx.app.accounts.gateway, ctx.fetch, ctx.signal, program);
+
 const callCommand = Effect.fn("wacli.call")(function* (path: string, own: readonly Field[], input: Readonly<Record<string, unknown>>) {
   const { files, stdin_b64, timeout_s } = input;
-  return yield* (yield* WacliGateway).run({
+  const wacli = yield* WacliGateway;
+  const run = {
     args: argv(path, own, input),
     ...(Array.isArray(files) ? { files } : {}),
     ...(Predicate.isString(stdin_b64) ? { stdin_b64 } : {}),
-    ...(Predicate.isNumber(timeout_s) ? { timeout_s } : {}),
-  });
+  };
+  if (input.background === true) return yield* wacli.startJob({ ...run, ...(input.keep_stdin_open === true ? { keep_stdin_open: true } : {}) });
+  return yield* wacli.run({ ...run, ...(Predicate.isNumber(timeout_s) ? { timeout_s } : {}) });
 });
 
 const tool = ([path, kind, help]: (typeof commands)[number]) => {
   const own = fields(help);
   const options = { description: help, input: inputSchema(own), output: json() };
-  const run = (ctx: Context, input: Readonly<Record<string, unknown>>) =>
-    runCall(ctx.app.accounts.gateway, ctx.fetch, ctx.signal, callCommand(path, own, input));
+  const run = (ctx: Context, input: Readonly<Record<string, unknown>>) => callGateway(ctx, callCommand(path, own, input));
   return kind === "q" ? query(options, run) : mutation(options, run);
 };
 
@@ -134,17 +141,60 @@ const health = query(
     output: json(),
   },
   (ctx: Context) =>
-    runCall(
-      ctx.app.accounts.gateway,
-      ctx.fetch,
-      ctx.signal,
+    callGateway(
+      ctx,
       WacliGateway.use((wacli) => wacli.health).pipe(Effect.map((answer) => ({ ...answer, app: { wacli_version: wacliVersion } }))),
     ),
 );
 
+const jobId = string({ minLength: 1, description: "The `job_id` that a call with `background: true` returned." });
+
+const jobs = router({
+  read: query(
+    {
+      description:
+        "A background job's state and its output from the given offsets: `running`, `exit_code` (null while running), `stdout` and `stderr`, with `stdout_size` and `stderr_size` to pass as the next offsets, and `files` once it ends. A finished job's output stays for an hour; up to 8 jobs run at once.",
+      input: object({
+        job_id: jobId,
+        stdout_offset: number({ description: "Byte offset in stdout to read from (default 0)." }).optional(),
+        stderr_offset: number({ description: "Byte offset in stderr to read from (default 0)." }).optional(),
+      }),
+      output: json(),
+    },
+    (ctx: Context, { job_id, stdout_offset = 0, stderr_offset = 0 }) =>
+      callGateway(ctx, WacliGateway.use((wacli) => wacli.readJob({ job_id, stdout_offset, stderr_offset }))),
+  ),
+  stdin: mutation(
+    {
+      description: "Writes to a background job's stdin, which stays open only when the job started with `keep_stdin_open`; `close: true` closes it after the write.",
+      input: object({
+        job_id: jobId,
+        data_b64: string({ description: "Bytes to write, base64-encoded." }).optional(),
+        close: boolean({ description: "Close stdin after writing (default false)." }).optional(),
+      }),
+      output: json(),
+    },
+    (ctx: Context, { job_id, data_b64, close = false }) =>
+      callGateway(ctx, WacliGateway.use((wacli) => wacli.jobStdin({ job_id, data_b64, close }))),
+  ),
+  stop: mutation(
+    {
+      description: "Stops a background job and returns its last state. `remove: true` also drops its output at once instead of keeping it for an hour.",
+      input: object({
+        job_id: jobId,
+        signal: string({ description: '"TERM" (default) or "KILL".' }).optional(),
+        remove: boolean({ description: "Drop the job and its output (default false)." }).optional(),
+      }),
+      output: json(),
+    },
+    (ctx: Context, { job_id, signal, remove = false }) =>
+      callGateway(ctx, WacliGateway.use((wacli) => wacli.stopJob({ job_id, signal: signal === "KILL" ? "KILL" : "TERM", remove }))),
+  ),
+});
+
 export default defineApp(requirements, {
   tools: router(
-    { ...routes(commands.map((command) => ({ path: command[0].split("."), command }))), gateway: router({ health }) },
+    { ...routes(commands.map((command) => ({ path: command[0].split("."), command }))), gateway: router({ health, jobs }) },
     {
       title: "wacli",
       description: "wacli, the WhatsApp CLI, through the wacli gateway: every wacli command with its own flags and output.",

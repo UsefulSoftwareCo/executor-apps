@@ -1,8 +1,8 @@
 # wacli
 
-[wacli](https://github.com/steipete/wacli), the WhatsApp CLI, through Xapids' wacli gateway on fleet-2, where wacli runs paired to the WhatsApp accounts `alex`, `av` and `ixandru`. Each of wacli 0.28.0's 116 commands is one tool, named by its command path (`send.text`, `groups.invite.link.get`). `auth` and `sync` run themselves and also have subcommands, so they are `auth.auth` and `sync.sync`. `gateway.health` returns the gateway's health answer with the wacli release this app was generated from (`app.wacli_version`).
+[wacli](https://github.com/steipete/wacli), the WhatsApp CLI, through Xapids' wacli gateway on fleet-2, where wacli runs paired to the WhatsApp accounts `alex`, `av` and `ixandru`. Each of wacli 0.28.0's 116 commands is one tool, named by its command path (`send.text`, `groups.invite.link.get`). `auth` and `sync` run themselves and also have subcommands, so they are `auth.auth` and `sync.sync`. `gateway.health` returns the gateway's health answer with the wacli release this app was generated from (`app.wacli_version`), and `gateway.jobs.read`, `stdin` and `stop` drive background jobs.
 
-**Interface:** hand-written tools generated from wacli's `--help` by `scripts/wacli-generate.ts`. It downloads the linux amd64 release from [steipete/wacli](https://github.com/steipete/wacli/releases), checks it against the release's `checksums.txt`, and stores each command's help up to `Global Flags:` in `commands.ts`. The app reads each command's flags from that text when it loads. Flags that `contacts alias` and `contacts tags` declare for their subcommands appear under wacli's `Global Flags:`, so the generator moves them into `Flags:`. Each tool posts to the gateway's API v2 at `wacli.xapids.com` (`POST /v2/run`, `GET /v2/health`). The gateway code lives in Xandru-Industries/agent-environments, `gog-wacli/`.
+**Interface:** hand-written tools generated from wacli's `--help` by `scripts/wacli-generate.ts`. It downloads the linux amd64 release from [steipete/wacli](https://github.com/steipete/wacli/releases), checks it against the release's `checksums.txt`, and stores each command's help up to `Global Flags:` in `commands.ts`. The app reads each command's flags from that text when it loads. Flags that `contacts alias` and `contacts tags` declare for their subcommands appear under wacli's `Global Flags:`, so the generator moves them into `Flags:`. Each tool calls the gateway's API v2 at `wacli.xapids.com`: `POST /v2/run`, `POST /v2/jobs` and `/v2/jobs/<id>` for background jobs, and `GET /v2/health`. The gateway code lives in Xandru-Industries/agent-environments, `gog-wacli/`.
 
 **Auth:** one app account, linked once for every caller: a Cloudflare Access service token (`Service token`). Its client ID and client secret go in the `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers, only to `wacli.xapids.com`. The token is in 1Password as `CLOUDFLARE_XAPIDS_EXECUTOR_ACCESS_GOG_WACLI_GATEWAY_PRODUCTION_SERVICE_TOKEN`.
 
@@ -25,6 +25,14 @@ Nothing is retried, 429 included.
 
 **Queries and mutations:** a command is a query only when it runs under `--read-only` (the hand-kept list in `scripts/wacli-generate.ts`); every other command is a mutation. No tool asks for approval: wacli's own `--read-only`, `--allow-self`, `--account-wide` and `--confirm` are the only guards.
 
+**Background jobs:** `background: true` on any command starts it as a job (`POST /v2/jobs`) and returns `{ request_id, job_id, started_at }` at once; `timeout_s` doesn't apply. Use it for runs over about 120 s, such as pairing with `auth.auth`. `keep_stdin_open: true` keeps the job's stdin open for commands that read it as they go. Three tools drive a job:
+
+- `gateway.jobs.read` (query): its state and output from `stdout_offset` and `stderr_offset` (default 0); pass the returned `stdout_size` and `stderr_size` as the next offsets. `exit_code` is null while it runs, and `files` appear once it ends.
+- `gateway.jobs.stdin`: writes `data_b64` to its stdin, and closes stdin with `close: true`.
+- `gateway.jobs.stop`: sends TERM, or KILL with `signal: "KILL"`; `remove: true` drops the job and its output.
+
+Up to 8 jobs run at once, a finished job's output stays for an hour, and a gateway restart loses every job. The gateway pauses an account's sync only for one-shot runs, so a background run on `alex`, `av` or `ixandru` fails at once on wacli's store lock. Pairing tests run as jobs with `store` set to a relative folder, which lives in the job's run folder and goes with it.
+
 **Limits:** the gateway allows 120 calls a minute and 4 at once, shared by everyone on the token. Cloudflare cuts a response at 125 s.
 
 **Regenerating:** `bun scripts/wacli-generate.ts 0.28.0` on linux x64 rewrites `commands.ts`; a rerun on the same release changes nothing. A new wacli release also means checking again that wacli takes the store lock before it sends, so the gateway's lock retry can't repeat a send, and rechecking the query list with `read-only: true` on each account.
@@ -33,4 +41,4 @@ Nothing is retried, 429 included.
 
 **Icon:** wacli's own mark, `https://wacli.sh/favicon.svg`, passed through svgo. The wacli repository has no logo file.
 
-**Known gaps:** background jobs (`background`, `keep_stdin_open`, `gateway.jobs.*`) come later, so commands that run longer than about 120 s, such as pairing with `auth.auth`, can't run yet. The app is private and not in `catalog/apps.json`.
+**Known gaps:** background runs on the three real accounts hit the store lock (see above). The app is private and not in `catalog/apps.json`.

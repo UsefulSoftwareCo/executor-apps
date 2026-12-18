@@ -51,7 +51,13 @@ const transport = {
       "Bytes for wacli's stdin, base64-encoded: a vCard for `send contact --vcard -`, or the answer to a confirmation prompt. `contacts import-system` reads its file from `files`, not stdin.",
   }).optional(),
   timeout_s: number({
-    description: "Seconds the gateway lets the run take before it kills it (1 to 300, default 60).",
+    description: "Seconds the gateway lets the run take before it kills it (1 to 300, default 60). Ignored with `background`.",
+  }).optional(),
+  background: boolean({
+    description: "Start the command as a background job and return its `job_id` at once; read its output with `gateway.jobs.read`. For runs over about 120 s and for pairing.",
+  }).optional(),
+  keep_stdin_open: boolean({
+    description: "With `background`, keep the job's stdin open for `gateway.jobs.stdin`, for commands that read stdin as they go.",
   }).optional(),
 };
 

@@ -71,15 +71,17 @@ describe("wacli app", () => {
   });
   after(() => host.close());
 
-  test("lists the 116 wacli commands and gateway.health, with the commands that also have subcommands under their own name", async () => {
+  test("lists the 116 wacli commands and the 4 gateway tools, with the commands that also have subcommands under their own name", async () => {
     const tools = await host.tools();
 
-    const commandsPlusHealth = 117;
-    assert.equal(tools.length, commandsPlusHealth);
+    const commandsPlusGatewayTools = 120;
+    assert.equal(tools.length, commandsPlusGatewayTools);
     const names = tools.map((tool) => tool.name);
-    for (const name of ["auth.auth", "auth.status", "sync.sync", "sync.health", "groups.invite.link.get", "send.text", "gateway.health"]) assert.ok(names.includes(name), name);
+    for (const name of ["auth.auth", "auth.status", "sync.sync", "sync.health", "groups.invite.link.get", "send.text", "gateway.health", "gateway.jobs.read", "gateway.jobs.stdin", "gateway.jobs.stop"]) assert.ok(names.includes(name), name);
     assert.equal(tools.find((tool) => tool.name === "messages.list")?.readOnly, true);
     assert.equal(tools.find((tool) => tool.name === "send.text")?.readOnly, false);
+    assert.equal(tools.find((tool) => tool.name === "gateway.jobs.read")?.readOnly, true);
+    assert.equal(tools.find((tool) => tool.name === "gateway.jobs.stop")?.readOnly, false);
   });
 
   test("send.text and messages.purge run without approval, each as one request with both Access headers", async () => {
@@ -128,6 +130,47 @@ describe("wacli app", () => {
 
     await host.call("send.text", { to: "35677077777", message: "Hi", "allow-self": false });
     assert.deepEqual(host.requests.at(-1)?.body, { args: ["send", "text", "--message=Hi", "--to=35677077777"] });
+  });
+
+  test("background true sends one POST /v2/jobs with keep_stdin_open and no timeout_s, and returns the job", async () => {
+    const started = { request_id: "req-3", job_id: "job-1", started_at: "2026-12-18T22:00:00.000Z" };
+    host.answerWith(() => Response.json(started));
+    const sent = host.requests.length;
+
+    const called = await host.call("auth.auth", { store: "pair-test", "qr-format": "text", background: true, keep_stdin_open: true, timeout_s: 30 });
+
+    assert.ok(called.ok, JSON.stringify(called));
+    assert.deepEqual(host.requests.slice(sent), [
+      {
+        method: "POST",
+        url: "https://wacli.xapids.com/v2/jobs",
+        clientId: serviceToken.clientId,
+        clientSecret: serviceToken.clientSecret,
+        body: { args: ["auth", "--qr-format=text", "--store=pair-test"], keep_stdin_open: true },
+      },
+    ]);
+    assert.deepEqual(called.value, started);
+  });
+
+  test("gateway.jobs.stop puts signal=KILL and remove=true in the query only when asked", async () => {
+    const stopped = { request_id: "req-4", job_id: "job-1", running: false, exit_code: -9 };
+    host.answerWith(() => Response.json(stopped));
+
+    const killed = await host.call("gateway.jobs.stop", { job_id: "job-1", signal: "KILL", remove: true });
+    assert.ok(killed.ok, JSON.stringify(killed));
+    assert.deepEqual(killed.value, stopped);
+    assert.deepEqual([host.requests.at(-1)?.method, host.requests.at(-1)?.url], ["DELETE", "https://wacli.xapids.com/v2/jobs/job-1?signal=KILL&remove=true"]);
+
+    await host.call("gateway.jobs.stop", { job_id: "job-1", signal: "TERM" });
+    assert.deepEqual([host.requests.at(-1)?.method, host.requests.at(-1)?.url], ["DELETE", "https://wacli.xapids.com/v2/jobs/job-1"]);
+  });
+
+  test("gateway.jobs.read sends offsets 0 when none are given", async () => {
+    host.answerWith(() => Response.json({ request_id: "req-5", job_id: "job-1", running: true, exit_code: null, stdout: "", stdout_size: 0 }));
+
+    await host.call("gateway.jobs.read", { job_id: "job-1" });
+
+    assert.equal(host.requests.at(-1)?.url, "https://wacli.xapids.com/v2/jobs/job-1?stdout_offset=0&stderr_offset=0");
   });
 
   test("given the gateway's JSON refusal, the call fails with GatewayRefused carrying its code, status and text", async () => {
