@@ -1,0 +1,25 @@
+# wacli
+
+[wacli](https://github.com/steipete/wacli), the WhatsApp CLI, through Xapids' wacli gateway on fleet-2, where wacli runs paired to the WhatsApp accounts `alex`, `av` and `ixandru`. Each of wacli 0.28.0's 116 commands is one tool, named by its command path (`send.text`, `groups.invite.link.get`). `auth` and `sync` run themselves and also have subcommands, so they are `auth.auth` and `sync.sync`. `gateway.health` returns the gateway's health answer with the wacli release this app was generated from (`app.wacli_version`).
+
+**Interface:** hand-written tools generated from wacli's `--help` by `scripts/wacli-generate.ts`. It downloads the linux amd64 release from [steipete/wacli](https://github.com/steipete/wacli/releases), checks it against the release's `checksums.txt`, and stores each command's help up to `Global Flags:` in `commands.ts`. The app reads each command's flags from that text when it loads. Flags that `contacts alias` and `contacts tags` declare for their subcommands appear under wacli's `Global Flags:`, so the generator moves them into `Flags:`. Each tool posts to the gateway's API v2 at `wacli.xapids.com` (`POST /v2/run`, `GET /v2/health`). The gateway code lives in Xandru-Industries/agent-environments, `gog-wacli/`.
+
+**Auth:** one app account, linked once for every caller: a Cloudflare Access service token (`Service token`). Its client ID and client secret go in the `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers, only to `wacli.xapids.com`. The token is in 1Password as `CLOUDFLARE_XAPIDS_EXECUTOR_ACCESS_GOG_WACLI_GATEWAY_PRODUCTION_SERVICE_TOKEN`. A 401, or the gateway's 403 `caller_not_allowed`, fails the call as a provider error, so Executor offers to reconnect.
+
+**Inputs:** a tool call is the command line. Each of the command's flags is an input under wacli's kebab-case name (`has-media`, `read-only`), and so are wacli's 8 global flags (`account`, `events`, `full`, `json`, `lock-wait`, `read-only`, `store`, `timeout`). Positionals go in `args`. The app sets nothing by default: no `--json`, no account, no `--read-only`, no timeout. Beside wacli's flags, `files` uploads files by plain name, `stdin_b64` feeds stdin, and `timeout_s` sets the gateway's limit (1 to 300 s, default 60).
+
+The rule for each flag: `true` is `--name`; `false` leaves the flag off, except for the two switches wacli turns on by default (`sync --follow`, `groups prune --left-only`), which get `--name=false`; an array repeats `--name=<item>`; anything else is `--name=<value>`. Own flags come in help order, then global flags, then `--` and `args` when there are any.
+
+**Results:** the gateway's body, unchanged, for every exit code: `request_id`, `exit_code`, `stdout`, `stdout_truncated` (past 4 MiB), `stderr`, `files` (base64), `files_truncated` and `duration_ms`, plus `sync_paused_ms` when the gateway paused the account's sync. A refusal from the gateway, such as `rate_limited`, fails the call as `GatewayRefused` with the gateway's code, status and text. Nothing is retried.
+
+**Queries and mutations:** a command is a query only when it runs under `--read-only` (the hand-kept list in `scripts/wacli-generate.ts`); every other command is a mutation. No tool asks for approval: wacli's own `--read-only`, `--allow-self`, `--account-wide` and `--confirm` are the only guards.
+
+**Limits:** the gateway allows 120 calls a minute and 4 at once, shared by everyone on the token. Cloudflare cuts a response at 125 s.
+
+**Regenerating:** `bun scripts/wacli-generate.ts 0.28.0` on linux x64 rewrites `commands.ts`; a rerun on the same release changes nothing. A new wacli release also means checking again that wacli takes the store lock before it sends, so the gateway's lock retry can't repeat a send, and rechecking the query list with `read-only: true` on each account.
+
+**Checking:** `scripts/check.sh wacli` against a local `executor@2.0.0-beta.94` (`executor serve`).
+
+**Icon:** wacli's own mark, `https://wacli.sh/favicon.svg`, passed through svgo. The wacli repository has no logo file.
+
+**Known gaps:** background jobs (`background`, `keep_stdin_open`, `gateway.jobs.*`) come later, so commands that run longer than about 120 s, such as pairing with `auth.auth`, can't run yet. The app is private and not in `catalog/apps.json`.
