@@ -13,6 +13,7 @@ import {
 } from "apps";
 import { graphqlRouter } from "apps/graphql";
 import { always } from "apps/operations/approval";
+import { catalogProvider, catalogRouter } from "./catalog.ts";
 import { icons } from "./icon.js";
 
 // Every shop lives on its own host: https://<shop>.myshopify.com.
@@ -65,29 +66,41 @@ const shopify = defineProvider({
   },
 });
 
+// Two providers, not one with two methods: a catalog key belongs to a developer, not a shop, and adding a
+// method to the Admin provider would change its identity and strand connected Admin accounts.
 export default defineApp(
-  { user: { accounts: { shopify: shopify.many() } }, icons },
+  { user: { accounts: { shopify: shopify.many(), catalog: catalogProvider.many() } }, icons },
   async ({ user, cache, signal }) => ({
     tools: router(
-      await accountRouter(
-        user?.accounts.shopify ?? [],
-        async (account) =>
-          withApprovals(
-            await graphqlRouter({
-              url: endpoint(account.fields.shop),
-              account,
-              headers: account.headers(),
-              cache,
-              signal,
-            }),
-            (tool) => (tool.kind === "mutation" ? always() : undefined),
-          ),
-        { signal },
-      ),
+      {
+        admin: await accountRouter(
+          user?.accounts.shopify ?? [],
+          async (account) =>
+            withApprovals(
+              await graphqlRouter({
+                url: endpoint(account.fields.shop),
+                account,
+                headers: account.headers(),
+                cache,
+                signal,
+              }),
+              (tool) => (tool.kind === "mutation" ? always() : undefined),
+            ),
+          { signal },
+        ),
+        // Needs no account: Shopify serves the Global Catalog anonymously. A linked catalog key,
+        // the first one linked, sends its token for the key's own rate limit.
+        catalog: catalogRouter(
+          user?.accounts.catalog?.[0] && {
+            id: user.accounts.catalog[0].id,
+            token: user.accounts.catalog[0].fields.access_token,
+          },
+        ),
+      },
       {
         title: "Shopify",
         description:
-          "Products, orders, customers, inventory, collections, discounts and the rest of Shopify's Admin GraphQL API.",
+          "Products, orders, customers, inventory, collections, discounts and the rest of Shopify's Admin GraphQL API, plus product search across Shopify stores.",
         icons,
       },
     ),
