@@ -156,6 +156,39 @@ describe("wacli app", () => {
     assert.equal(called.ok ? undefined : called.error.reason, "unauthorized");
   });
 
+  test("given Cloudflare's 504 text, the call fails as ProviderError unavailable with the timeout hint", async () => {
+    host.answerWith(() => new Response("error code: 504", { status: 504 }));
+
+    const called = await host.call("messages.wait", { account: "av", chat: ["35677077777@s.whatsapp.net"], timeout: "60s", timeout_s: 3 });
+
+    assert.equal(called.ok, false);
+    assert.deepEqual(called.ok ? undefined : called.error, {
+      _tag: "ProviderError",
+      reason: "unavailable",
+      status: 504,
+      phase: "call",
+      upstream: { code: "timeout", message: "the command may have run or may still be running; use a background job for long runs" },
+    });
+  });
+
+  test("given no answer, the call fails as ProviderError unavailable with the host fetch's own message", async () => {
+    host.answerWith(() => {
+      throw new TypeError("Network connection lost.");
+    });
+    // The in-process host's fetch wraps the throw in its own error, as Executor's does.
+    const hostFetchMessage = "Transport error (POST https://wacli.xapids.com/v2/run)";
+
+    const called = await host.call("messages.list", { account: "av", json: true });
+
+    assert.equal(called.ok, false);
+    assert.deepEqual(called.ok ? undefined : called.error, {
+      _tag: "ProviderError",
+      reason: "unavailable",
+      phase: "call",
+      upstream: { code: "unreachable", message: hostFetchMessage },
+    });
+  });
+
   test("gateway.health returns the gateway's answer with the app's wacli version beside it", async () => {
     host.answerWith(() => Response.json({ ok: true, api_version: "v2", wacli_version: "0.28.0" }));
 

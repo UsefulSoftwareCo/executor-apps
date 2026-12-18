@@ -23,9 +23,13 @@ import { argv, type Field, fields, inputSchema } from "./invocation.js";
 
 type Account = { headers(): Record<string, string> };
 
+// Stands in for the body Cloudflare drops on a 504 or 524.
+const timeoutHint = "the command may have run or may still be running; use a background job for long runs";
+
 /**
  * Runs one gateway program with the account's Access headers and the call's own fetch and signal.
- * Only GatewayRefused leaves as itself; Access refusals and lost answers become ProviderError.
+ * Only GatewayRefused leaves as itself. Access refusals, timeouts and lost answers become
+ * ProviderError, so Executor words them as service failures (TDD D5).
  */
 const runCall = <A>(
   account: Account,
@@ -38,7 +42,15 @@ const runCall = <A>(
       Effect.tapError((error) => Effect.logWarning("wacli gateway call failed", error)),
       Effect.catchTags({
         GatewayAccessDenied: ({ status }) => Effect.fail(new ProviderError({ reason: status === 401 ? "unauthorized" : "forbidden", status })),
-        GatewayUnavailable: ({ status }) => Effect.fail(new ProviderError({ reason: "unavailable", status })),
+        GatewayTimeout: ({ status }) => Effect.fail(new ProviderError({ reason: "unavailable", status, upstream: { code: "timeout", message: timeoutHint } })),
+        GatewayUnreachable: ({ status, cause }) =>
+          Effect.fail(
+            new ProviderError({
+              reason: "unavailable",
+              status,
+              ...(Predicate.isError(cause) ? { upstream: { code: "unreachable", message: cause.message } } : {}),
+            }),
+          ),
       }),
       Effect.provide(
         WacliGateway.layer.pipe(

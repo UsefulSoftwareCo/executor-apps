@@ -4,13 +4,24 @@
 
 **Interface:** hand-written tools generated from wacli's `--help` by `scripts/wacli-generate.ts`. It downloads the linux amd64 release from [steipete/wacli](https://github.com/steipete/wacli/releases), checks it against the release's `checksums.txt`, and stores each command's help up to `Global Flags:` in `commands.ts`. The app reads each command's flags from that text when it loads. Flags that `contacts alias` and `contacts tags` declare for their subcommands appear under wacli's `Global Flags:`, so the generator moves them into `Flags:`. Each tool posts to the gateway's API v2 at `wacli.xapids.com` (`POST /v2/run`, `GET /v2/health`). The gateway code lives in Xandru-Industries/agent-environments, `gog-wacli/`.
 
-**Auth:** one app account, linked once for every caller: a Cloudflare Access service token (`Service token`). Its client ID and client secret go in the `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers, only to `wacli.xapids.com`. The token is in 1Password as `CLOUDFLARE_XAPIDS_EXECUTOR_ACCESS_GOG_WACLI_GATEWAY_PRODUCTION_SERVICE_TOKEN`. A 401, or the gateway's 403 `caller_not_allowed`, fails the call as a provider error, so Executor offers to reconnect.
+**Auth:** one app account, linked once for every caller: a Cloudflare Access service token (`Service token`). Its client ID and client secret go in the `CF-Access-Client-Id` and `CF-Access-Client-Secret` headers, only to `wacli.xapids.com`. The token is in 1Password as `CLOUDFLARE_XAPIDS_EXECUTOR_ACCESS_GOG_WACLI_GATEWAY_PRODUCTION_SERVICE_TOKEN`.
 
 **Inputs:** a tool call is the command line. Each of the command's flags is an input under wacli's kebab-case name (`has-media`, `read-only`), and so are wacli's 8 global flags (`account`, `events`, `full`, `json`, `lock-wait`, `read-only`, `store`, `timeout`). Positionals go in `args`. The app sets nothing by default: no `--json`, no account, no `--read-only`, no timeout. Beside wacli's flags, `files` uploads files by plain name, `stdin_b64` feeds stdin, and `timeout_s` sets the gateway's limit (1 to 300 s, default 60).
 
 The rule for each flag: `true` is `--name`; `false` leaves the flag off, except for the two switches wacli turns on by default (`sync --follow`, `groups prune --left-only`), which get `--name=false`; an array repeats `--name=<item>`; anything else is `--name=<value>`. Own flags come in help order, then global flags, then `--` and `args` when there are any.
 
-**Results:** the gateway's body, unchanged, for every exit code: `request_id`, `exit_code`, `stdout`, `stdout_truncated` (past 4 MiB), `stderr`, `files` (base64), `files_truncated` and `duration_ms`, plus `sync_paused_ms` when the gateway paused the account's sync. A refusal from the gateway, such as `rate_limited`, fails the call as `GatewayRefused` with the gateway's code, status and text. Nothing is retried.
+**Results:** the gateway's body, unchanged, for every exit code: `request_id`, `exit_code`, `stdout`, `stdout_truncated` (past 4 MiB), `stderr`, `files` (base64), `files_truncated` and `duration_ms`, plus `sync_paused_ms` when the gateway paused the account's sync. A non-zero exit is a successful call, with wacli's error in `stderr`.
+
+**Failures:** each failed call shows whether the command ran.
+
+| Answer | The call fails with | Did it run? |
+| --- | --- | --- |
+| The gateway's own JSON refusal (`invalid_request`, `rate_limited`, `not_found`, `tool_unavailable`, …) | `GatewayRefused` with the gateway's code, status and text | no, except `tool_unavailable` after a long wait |
+| 401 from Access or the gateway, or the gateway's 403 `caller_not_allowed` | provider error `unauthorized` or `forbidden`; Executor offers to reconnect | no |
+| 504 or 524 from Cloudflare, past `timeout_s` or Cloudflare's 125 s | provider error `unavailable` with `upstream.code` `timeout` and the hint "the command may have run or may still be running; use a background job for long runs" | maybe |
+| Any other answer that isn't the gateway's, or no answer | provider error `unavailable`, with the status, or with Executor's own message as `upstream.message` (code `unreachable`) | unknown |
+
+Nothing is retried, 429 included.
 
 **Queries and mutations:** a command is a query only when it runs under `--read-only` (the hand-kept list in `scripts/wacli-generate.ts`); every other command is a mutation. No tool asks for approval: wacli's own `--read-only`, `--allow-self`, `--account-wide` and `--confirm` are the only guards.
 

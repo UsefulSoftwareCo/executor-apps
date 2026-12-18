@@ -1,5 +1,5 @@
 // The wacli gateway's API v2 at wacli.xapids.com, behind Cloudflare Access.
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Predicate, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 
 export const gatewayHost = "wacli.xapids.com";
@@ -45,13 +45,21 @@ export class GatewayAccessDenied extends Schema.TaggedError<GatewayAccessDenied>
   status: Schema.Number,
 }) {}
 
-/** No answer, a non-2xx answer that isn't the gateway's JSON, or a 2xx body that isn't API v2. */
-export class GatewayUnavailable extends Schema.TaggedError<GatewayUnavailable>()("GatewayUnavailable", {
+/** A 504 or 524 that isn't the gateway's JSON: Cloudflare stopped waiting, and the run may go on. */
+export class GatewayTimeout extends Schema.TaggedError<GatewayTimeout>()("GatewayTimeout", {
+  status: Schema.Number,
+}) {}
+
+/**
+ * No answer (no status; `cause` is what the call's fetch threw), any other answer that isn't the
+ * gateway's JSON, or a 2xx body that isn't API v2.
+ */
+export class GatewayUnreachable extends Schema.TaggedError<GatewayUnreachable>()("GatewayUnreachable", {
   status: Schema.optional(Schema.Number),
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
-export type GatewayError = GatewayRefused | GatewayAccessDenied | GatewayUnavailable;
+export type GatewayError = GatewayRefused | GatewayAccessDenied | GatewayTimeout | GatewayUnreachable;
 
 /** The Cloudflare Access headers of the app's account. */
 export class GatewayAccess extends Context.Service<GatewayAccess, { readonly headers: Readonly<Record<string, string>> }>()(
@@ -70,11 +78,16 @@ export class WacliGateway extends Context.Service<
     const access = yield* GatewayAccess;
     const client = yield* HttpClient.HttpClient;
 
+    // Cloudflare answers 401 itself and replaces 502 and 504 bodies, so only a body that decodes as
+    // the gateway's own error is the gateway's refusal; otherwise the status decides.
     const refused = (status: number, body: unknown): GatewayError => {
       if (status === 401) return new GatewayAccessDenied({ status });
-      if (!Schema.is(GatewayErrorBody)(body)) return new GatewayUnavailable({ status });
-      if (status === 403 && body.error.code === "caller_not_allowed") return new GatewayAccessDenied({ status });
-      return new GatewayRefused({ code: body.error.code, status, message: body.error.message });
+      if (Schema.is(GatewayErrorBody)(body)) {
+        if (status === 403 && body.error.code === "caller_not_allowed") return new GatewayAccessDenied({ status });
+        return new GatewayRefused({ code: body.error.code, status, message: body.error.message });
+      }
+      if (status === 504 || status === 524) return new GatewayTimeout({ status });
+      return new GatewayUnreachable({ status });
     };
 
     // Decodes the answer to tell it from anything else, and returns the parsed body itself, so
@@ -84,9 +97,13 @@ export class WacliGateway extends Context.Service<
         const response = yield* client.execute(HttpClientRequest.setHeaders(request, access.headers));
         const body = yield* response.json.pipe(Effect.orElseSucceed(() => undefined));
         if (response.status < 200 || response.status >= 300) return yield* refused(response.status, body);
-        if (!Schema.is(answer)(body)) return yield* new GatewayUnavailable({ status: response.status });
+        if (!Schema.is(answer)(body)) return yield* new GatewayUnreachable({ status: response.status });
         return body;
-      }).pipe(Effect.catchTag("HttpClientError", (cause) => Effect.fail(new GatewayUnavailable({ cause }))));
+      }).pipe(
+        Effect.catchTag("HttpClientError", (error) =>
+          Effect.fail(new GatewayUnreachable({ cause: Predicate.hasProperty(error.reason, "cause") ? error.reason.cause : error })),
+        ),
+      );
 
     return {
       run: Effect.fn("wacli_gateway.run")(function* (input: RunInput) {
