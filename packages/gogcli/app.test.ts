@@ -23,14 +23,15 @@ const hostApp = async () => {
   const app = (await import("./index.ts")).default;
   const handler = createAppHandler(app);
   const requests: GatewayRequest[] = [];
-  let answer: unknown = {};
+  let answer: (request: GatewayRequest) => unknown = () => ({});
   const realFetch = globalThis.fetch;
   const fakeGateway = async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     if (new URL(request.url).hostname !== "gog.xapids.com") throw new Error(`fake gateway refused ${request.url}`);
     const text = await request.text();
-    requests.push({ method: request.method, url: request.url, clientId: request.headers.get("cf-access-client-id"), body: text === "" ? undefined : JSON.parse(text) });
-    return Response.json(answer);
+    const received = { method: request.method, url: request.url, clientId: request.headers.get("cf-access-client-id"), body: text === "" ? undefined : JSON.parse(text) };
+    requests.push(received);
+    return Response.json(answer(received));
   };
   globalThis.fetch = Object.assign(fakeGateway, { preconnect: () => {} });
   const post = async (command: unknown, context: unknown): Promise<Result> =>
@@ -43,7 +44,11 @@ const hostApp = async () => {
   return {
     requests,
     answerWith: (next: unknown) => {
-      answer = next;
+      answer = () => next;
+    },
+    /** Answers each request by its URL's path, such as `/v2/jobs`. */
+    answerByPath: (answers: Readonly<Record<string, unknown>>) => {
+      answer = (request) => answers[new URL(request.url).pathname];
     },
     tools: async (): Promise<readonly { name: string; readOnly: boolean }[]> => {
       const listed = await post({ operation: "inspect", detail: "summary" }, context);
@@ -62,6 +67,8 @@ const hostApp = async () => {
 type Host = Awaited<ReturnType<typeof hostApp>>;
 
 const finishedRun = { exit_code: 0, stdout: "{}\n", stderr: "", stdout_truncated: false, files: [], files_truncated: false };
+const jobStarted = { request_id: "req-1", job_id: "job-1", started_at: "2026-12-18T22:00:00.000Z" };
+const gogServers = ["mcp", "drive.changes.serve", "gmail.settings.watch.serve"];
 
 /**
  * Calls a write twice: first without approval, which must stop before any request reaches the
@@ -103,26 +110,143 @@ describe("gogcli app", () => {
   });
   after(() => host.close());
 
-  test("lists gog's 637 commands and gateway.health, with only gog's 120 reads read-only", async () => {
+  test("lists gog's 637 commands and the four gateway tools, with only gog's 120 reads, health and jobs.read read-only", async () => {
     const tools = await host.tools();
-    const commandsPlusHealth = 638;
-    const readsPlusHealth = 121;
-    assert.equal(tools.length, commandsPlusHealth);
-    assert.equal(tools.filter((tool) => tool.readOnly).length, readsPlusHealth);
+    const commandsPlusGatewayTools = 641;
+    const readsPlusHealthAndJobsRead = 122;
+    assert.equal(tools.length, commandsPlusGatewayTools);
+    assert.equal(tools.filter((tool) => tool.readOnly).length, readsPlusHealthAndJobsRead);
     const readOnly = new Map(tools.map((tool) => [tool.name, tool.readOnly]));
-    for (const name of ["gmail.search", "gmail.thread.get", "drive.ls", "gateway.health"]) assert.equal(readOnly.get(name), true, name);
-    for (const name of ["drive.delete", "sheets.deleteDimension", "auth.credentials.set", "config.set"]) assert.equal(readOnly.get(name), false, name);
+    for (const name of ["gmail.search", "gmail.thread.get", "drive.ls", "gateway.health", "gateway.jobs.read"]) assert.equal(readOnly.get(name), true, name);
+    for (const name of ["drive.delete", "sheets.deleteDimension", "auth.credentials.set", "config.set", "gateway.jobs.stdin", "gateway.jobs.stop"])
+      assert.equal(readOnly.get(name), false, name);
   });
 
-  test("every write sends nothing until it is approved, then exactly one run", async () => {
-    host.answerWith(finishedRun);
+  test("every write sends nothing until it is approved, then exactly one run, or one job for gog's three servers", async () => {
+    host.answerByPath({ "/v2/run": finishedRun, "/v2/jobs": jobStarted });
     const writes = commands.filter((command) => !command.read);
     const gogWrites = 517;
     assert.equal(writes.length, gogWrites);
     for (const command of writes) {
       const request = await approvedCall(host, toolPath(command).join("."), smallestInput(command));
-      assert.equal(request.url, "https://gog.xapids.com/v2/run", command.path);
+      const endpoint = gogServers.includes(command.path) ? "https://gog.xapids.com/v2/jobs" : "https://gog.xapids.com/v2/run";
+      assert.equal(request.url, endpoint, command.path);
     }
+  });
+
+  test("mcp without background starts a job with stdin kept open, and returns its ID", async () => {
+    host.answerByPath({ "/v2/jobs": jobStarted });
+
+    const request = await approvedCall(host, "mcp", { account: "av", keepStdinOpen: true });
+
+    assert.equal(request.method, "POST");
+    assert.equal(request.url, "https://gog.xapids.com/v2/jobs");
+    assert.deepEqual(request.body, { args: ["mcp", "--account=av", "--json"], keep_stdin_open: true });
+    const started = await host.call("mcp", { account: "av", keepStdinOpen: true }, { approve: true });
+    assert.deepEqual(started.ok && started.value, { jobId: "job-1", startedAt: "2026-12-18T22:00:00.000Z" });
+  });
+
+  test("drive.du with background starts a job and sends no timeout", async () => {
+    host.answerByPath({ "/v2/jobs": jobStarted });
+
+    const request = await approvedCall(host, "drive.du", { account: "xapids", background: true, timeoutSeconds: 5 });
+
+    assert.equal(request.url, "https://gog.xapids.com/v2/jobs");
+    assert.deepEqual(request.body, { args: ["drive", "du", "--account=xapids", "--json"], keep_stdin_open: false });
+  });
+
+  test("gateway.jobs.read reads from the given offsets and returns the job in camelCase, with files once it has ended", async () => {
+    const pdfBase64 = btoa("%PDF-1.7\n");
+    const pdfSize = 9;
+    const readFromByte = 120;
+    const lastStdoutText = '{"partial":';
+    const lastStdoutByteCount = 11;
+    const stdoutSoFar = 131;
+    host.answerByPath({
+      "/v2/jobs/job-1": {
+        request_id: "req-2",
+        job_id: "job-1",
+        running: false,
+        exit_code: 0,
+        started_at: "2026-12-18T22:00:00.000Z",
+        ended_at: "2026-12-18T22:02:00.000Z",
+        stdout: lastStdoutText,
+        stdout_bytes: lastStdoutByteCount,
+        stdout_size: stdoutSoFar,
+        stdout_truncated: false,
+        stderr: "",
+        stderr_bytes: 0,
+        stderr_size: 0,
+        stderr_truncated: false,
+        files: [{ name: "report.pdf", size: pdfSize, content_b64: pdfBase64 }],
+        files_truncated: false,
+      },
+    });
+
+    const called = await host.call("gateway.jobs.read", { jobId: "job-1", stdoutOffset: readFromByte });
+
+    assert.ok(called.ok, JSON.stringify(called));
+    assert.equal(host.requests.at(-1)?.url, "https://gog.xapids.com/v2/jobs/job-1?stdout_offset=120&stderr_offset=0");
+    assert.deepEqual(called.value, {
+      jobId: "job-1",
+      running: false,
+      exitCode: 0,
+      startedAt: "2026-12-18T22:00:00.000Z",
+      endedAt: "2026-12-18T22:02:00.000Z",
+      stdout: lastStdoutText,
+      stdoutBytes: lastStdoutByteCount,
+      stdoutSize: stdoutSoFar,
+      stdoutTruncated: false,
+      stderr: "",
+      stderrBytes: 0,
+      stderrSize: 0,
+      stderrTruncated: false,
+      files: [
+        {
+          name: "report.pdf",
+          size: pdfSize,
+          content: { type: "resource", resource: { uri: "gog:///files/report.pdf", mimeType: "application/pdf", blob: pdfBase64 } },
+        },
+      ],
+      filesTruncated: false,
+    });
+  });
+
+  test("gateway.jobs.stdin sends the text base64-encoded with close", async () => {
+    host.answerByPath({ "/v2/jobs/job-1/stdin": { request_id: "req-3", ok: true } });
+    const initialize = '{"jsonrpc":"2.0","id":1,"method":"initialize"}\n';
+
+    const request = await approvedCall(host, "gateway.jobs.stdin", { jobId: "job-1", data: initialize, close: true });
+
+    assert.equal(request.url, "https://gog.xapids.com/v2/jobs/job-1/stdin");
+    assert.deepEqual(request.body, { data_b64: btoa(initialize), close: true });
+    const written = await host.call("gateway.jobs.stdin", { jobId: "job-1", data: initialize, close: true }, { approve: true });
+    assert.deepEqual(written.ok && written.value, { ok: true });
+  });
+
+  test("gateway.jobs.stop with kill and remove sends DELETE with signal=KILL and remove=true", async () => {
+    const runnerExitCodeAfterSignal = 128;
+    const stoppedJob = {
+      job_id: "job-1",
+      running: false,
+      exit_code: runnerExitCodeAfterSignal,
+      started_at: "2026-12-18T22:00:00.000Z",
+      ended_at: "2026-12-18T22:15:00.000Z",
+      stdout: "",
+      stdout_bytes: 0,
+      stdout_size: 0,
+      stdout_truncated: false,
+      stderr: "",
+      stderr_bytes: 0,
+      stderr_size: 0,
+      stderr_truncated: false,
+    };
+    host.answerByPath({ "/v2/jobs/job-1": stoppedJob });
+
+    const request = await approvedCall(host, "gateway.jobs.stop", { jobId: "job-1", kill: true, remove: true });
+
+    assert.equal(request.method, "DELETE");
+    assert.equal(request.url, "https://gog.xapids.com/v2/jobs/job-1?signal=KILL&remove=true");
   });
 
   test("drive.delete with readonly and force sends exactly gog's own flags, and --json", async () => {

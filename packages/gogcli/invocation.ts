@@ -44,13 +44,25 @@ const transport: Readonly<Record<string, JsonSchema>> = {
     type: "integer",
     minimum: 1,
     maximum: 300,
-    description: "Seconds the gateway lets gog run before it kills the run and the tool fails with status 504 (default 60). Executor ends a code execution after about 60 seconds.",
+    description:
+      "Seconds the gateway lets gog run before it kills the run and the tool fails with status 504 (default 60). Executor ends a code execution after about 60 seconds, so for a run that may take more than about 50 seconds, pass `background: true` instead. Ignored with `background`.",
+  },
+  background: {
+    type: "boolean",
+    description:
+      "Start gog as a background job and return `{ jobId, startedAt }` at once, for any run that may take more than about 50 seconds, such as `drive.du` on a large Drive. Return the job ID from the code execution before doing anything else with it: the gateway can't list jobs, so a lost ID can't be found again and its job runs on. Read the output with `gateway.jobs.read`, and stop the job with `gateway.jobs.stop`.",
+  },
+  keepStdinOpen: {
+    type: "boolean",
+    description:
+      "With `background`, or on the three server commands, leave the job's stdin open after `stdin` so you can write more with `gateway.jobs.stdin`, such as JSON-RPC lines to `mcp`. Otherwise stdin closes once `stdin` is written.",
   },
 };
 
-// Reserved now for the transport inputs later releases add, so no field is renamed when they arrive.
-const laterTransport = ["background", "keepStdinOpen"];
-const taken = new Set([...Object.keys(transport), ...laterTransport, ...globalFlags.map((flag) => camelCase(flag.name))]);
+const taken = new Set([...Object.keys(transport), ...globalFlags.map((flag) => camelCase(flag.name))]);
+
+/** gog's servers never exit, so they always start as background jobs (TDD D8). */
+export const servers: ReadonlySet<string> = new Set(["mcp", "drive.changes.serve", "gmail.settings.watch.serve"]);
 
 const scalar = (type: string) => {
   const goType = type.replace(/^\*/, "");
@@ -124,11 +136,19 @@ const downloadGuidance = {
     'With `download`, gog writes the attachments to its config folder on the gateway, which is not writable, and this command has no flag to change that; fetch each attachment with `gmail.attachment` and `out: "./"` instead.',
 };
 
-/** gog's help and usage word for word, then the app's sentences for writes and downloads. */
+// Only gog's MCP server is reachable, over the job's stdin; the serve commands listen on the
+// gateway's loopback, which Google can't reach.
+const serverGuidance =
+  "This command always starts as a background job and returns `{ jobId, startedAt }`; return the job ID from the code execution before doing anything else with it.";
+const unreachableGuidance = "It runs on the gateway, but nothing outside the gateway's host can reach it, so it receives nothing.";
+
+/** gog's help and usage word for word, then the app's sentences for servers, writes and downloads. */
 export const description = (command: GogCommand) =>
   [
     command.help,
     command.usage,
+    ...(servers.has(command.path) ? [serverGuidance] : []),
+    ...(servers.has(command.path) && command.path !== "mcp" ? [unreachableGuidance] : []),
     ...(command.read ? [] : [writeGuidance]),
     ...(command.download === undefined ? [] : [downloadGuidance[command.download]]),
   ].join("\n\n");
