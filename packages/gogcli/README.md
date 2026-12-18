@@ -35,4 +35,27 @@ gog's default download folders on fleet-2, under its config folder, are not writ
 
 **Icon:** gog's own mark, the four-square favicon its docs site generates (`faviconSvg()` in gogcli's `scripts/docs-site-assets.mjs`), passed through svgo. gog has no other logo.
 
-**Known gaps:** Many of gog's services are closed to the four accounts (scopes not granted, APIs not enabled, or Workspace-only); those calls return Google's or gog's own error in the envelope.
+**Services:** every service stays exposed, including the ones the accounts can't reach; a refused call returns Google's or gog's own error in the envelope. This is what each account reached in the live check of 18 December 2026, which ran every read on all four accounts, every write on `av`, and the Drive, Docs, Sheets, Slides and Gmail lifecycle on the other three. "No scope" means the account's token lacks the Google scope (exit 6), so the fix is to sign the account in again with that service; a dash means the check didn't run that service's commands on the account, because gog counts all of them as writes.
+
+| Service | `av` | `alex` | `ixandru` | `xapids` |
+| --- | --- | --- | --- | --- |
+| Gmail | works; permanent delete (`gmail.batch.delete`) needs the full Gmail scope, delegates need Workspace, `watch` and `track` aren't set up on the gateway | works | works | works |
+| Drive | works; labels and activity: no scope | works | works | works |
+| Docs, Sheets, Slides | work | work | work | work |
+| Calendar | works; `users` and `team` need Workspace | no scope | no scope | no scope |
+| Contacts | works; directory needs Workspace | no scope | no scope | no scope |
+| People (`me`, `whoami`, `people.*`) | no scope | no scope | no scope | no scope |
+| Tasks | no scope | no scope | no scope | no scope |
+| Chat | needs Workspace | works (a Workspace account) | needs Workspace | needs Workspace |
+| Groups | needs Workspace | needs a Workspace service account | needs Workspace | needs Workspace |
+| Keep | needs a Workspace service account | needs a Workspace service account | needs a Workspace service account | needs a Workspace service account |
+| Sites | `sites.list` and `sites.search` work; no site to read | same | same | same |
+| Forms | the Forms API isn't enabled in the OAuth project | same | same | same |
+| Apps Script | no scope; `appscript.run` also needs the Apps Script API enabled | no scope | no scope | no scope |
+| Admin | needs Workspace with domain-wide delegation | — | — | — |
+| Photos, YouTube, Classroom, Meet, Search Console, AdSense, Analytics | no scope | — | — | — |
+| Maps | the gateway has no Maps API key | same | same | same |
+| `auth`, `config`, `schema`, `version`, `time`, `status`, `open` | work | work | work | work |
+| `api`, `mcp`, `completion` | work | — | — | — |
+
+**Known gaps:** granting scopes, enabling APIs or adding keys is account setup on the gateway, outside this app.
