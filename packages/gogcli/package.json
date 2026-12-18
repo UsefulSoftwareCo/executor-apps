@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/gogcli",
+  "description": "gog, the Google Workspace CLI, through the gog gateway: every gog command with its own flags and output.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "gogcli"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.140",
+    "effect": "4.1.4"
+  }
+}
