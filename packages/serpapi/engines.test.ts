@@ -119,13 +119,13 @@ test("search runs google_light unless an engine is named, as an input or in para
   assert.equal(count.requests, 0);
 });
 
-test("an empty or blank query counts as none", async () => {
+test("a blank query needs a native value and never triggers catalog discovery", async () => {
   const { count, unlisted } = catalog();
   for (const query of ["", "   "]) {
     assert.equal(isQuery(query), false);
     assert.deepEqual(await searchParameters({ query, params: { q: "coffee" } }, unlisted), { engine: "google_light", q: "coffee" });
-    assert.deepEqual(await searchParameters({ engine: "google_flights", query, params: { departure_id: "CDG" } }, unlisted), { engine: "google_flights", departure_id: "CDG" });
-    assert.deepEqual(await searchParameters({ engine: "brand_new", query }, unlisted), { engine: "brand_new" });
+    await assert.rejects(searchParameters({ engine: "google_flights", query, params: { departure_id: "CDG" } }, unlisted), /takes no single query/);
+    await assert.rejects(searchParameters({ engine: "brand_new", query }, unlisted), /blank/);
   }
   assert.equal(isQuery(undefined), false);
   assert.equal(isQuery("coffee"), true);

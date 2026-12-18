@@ -18,8 +18,8 @@ import { shown, withoutKey } from "./account.ts";
 import { archivePath, archiveQuery, ranges } from "./archive.ts";
 import { cached, CatalogUnavailable, describeEngine, engineId, listEngines, queryParameter, readEngine, readResource, type Read } from "./catalog.ts";
 import { base, client, type Fetch } from "./client.ts";
-import { engines, isQuery, queryKey, searchParameters, tableEntry, withoutMetadata } from "./engines.ts";
-import { icons } from "./icon.js";
+import { engines, queryKey, searchParameters, tableEntry, withoutMetadata, type SearchInput } from "./engines.ts";
+import { icons } from "./icon.ts";
 import { locationsQuery } from "./locations.ts";
 
 const serpapi = defineProvider({
@@ -71,18 +71,18 @@ const catalog = (cache: AppCache, fetcher: Fetch, signal: AbortSignal | undefine
   );
 
 function build(call: ReturnType<typeof client>, read: Read) {
+  const search = async (input: SearchInput) => call("/search.json", await searchParameters(input, (engine) => queryParameter(read, engine)));
   const engineTools = Object.fromEntries(
     engines.map(([engine, name, key, description]) => {
       const about = `${description} Engine: ${engine}. One credit, free when cached.`;
       const params = record(json()).optional();
-      if (key === null) {
-        return [name, query({ description: about, input: object({ params }) }, async (_ctx, input) => call("/search.json", { ...(input.params ?? {}), engine }))];
-      }
+      // Executor drops undeclared inputs. Keep query visible so params-only engines can reject it before a search.
+      const help = key === null ? "Leave query out. This engine takes params only." : `Sent to the engine as ${key}. Wins over ${key} in params.`;
       return [
         name,
         query(
-          { description: about, input: object({ query: string({ description: `Sent to the engine as ${key}. Wins over ${key} in params.` }).optional(), params }) },
-          async (_ctx, input) => call("/search.json", { ...(input.params ?? {}), engine, ...(isQuery(input.query) ? { [key]: input.query } : {}) }),
+          { description: about, input: object({ query: string({ description: help }).optional(), params }) },
+          async (_ctx, input) => search({ ...input, engine }),
         ),
       ];
     }),
@@ -106,7 +106,7 @@ function build(call: ReturnType<typeof client>, read: Read) {
         }),
       },
       async (_ctx, { compact, ...input }) => {
-        const result = await call("/search.json", await searchParameters(input, (engine) => queryParameter(read, engine)));
+        const result = await search(input);
         return compact === true ? withoutMetadata(result) : result;
       },
     ),

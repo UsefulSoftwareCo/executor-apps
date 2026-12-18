@@ -217,12 +217,14 @@ test("an engine id is read in lower case, without the spaces around it", () => {
   assert.equal(engineId(" Google_Maps\n"), "google_maps");
 });
 
-test("the main query parameter is the first one in the search_query group", () => {
+test("a unique required query parameter wins over optional fields in any order", () => {
   assert.deepEqual(mainParameter(google.params), { name: "q" });
-  // The group's first parameter, even when it is not marked required (Google Flights).
-  assert.deepEqual(mainParameter({ departure_id: { group: "search_query" }, arrival_id: { group: "search_query" }, hl: { group: "localization" } }), { name: "departure_id" });
-  // Order in the document decides, not order of the groups.
-  assert.deepEqual(mainParameter({ hl: { group: "localization" }, k: { group: "search_query", required: true } }), { name: "k" });
+  const optional = { group: "search_query" };
+  const required = { ...optional, required: true };
+  assert.deepEqual(mainParameter({ hint: optional, k: required }), { name: "k" });
+  assert.deepEqual(mainParameter({ k: required, hint: optional }), { name: "k" });
+  assert.deepEqual(mainParameter({ hl: { group: "localization" }, k: optional }), { name: "k" });
+  assert.equal(mainParameter({ departure_id: optional, arrival_id: optional }).name, undefined);
 });
 
 test("an engine needing more than one, or with no search_query group, has no main parameter", () => {

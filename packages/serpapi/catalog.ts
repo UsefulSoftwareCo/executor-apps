@@ -140,12 +140,14 @@ export const readEngine = async (read: Read, engine: string): Promise<EngineDocu
   return { params: document.params, commonParams: isRecord(document.common_params) ? document.common_params : {} };
 };
 
-// The first parameter of the engine's search_query group. An engine has none when that group
-// requires more than one parameter, as a route needs both of its ends, or is missing.
-export const mainParameter = (params: Record<string, unknown>): { name: string } | { name: undefined; required: string[] } => {
+// Infer a query only from a unique required field or a single optional field, independent of catalog order.
+export const mainParameter = (params: Record<string, unknown>): { name: string } | { name: undefined; required: string[]; ambiguous?: boolean } => {
   const all = Object.entries(params).map(([name, spec]) => ({ name, spec: isRecord(spec) ? spec : {} }));
   const group = all.filter(({ spec }) => spec.group === "search_query");
-  if (group.length > 0 && group.filter(({ spec }) => spec.required === true).length <= 1) return { name: group[0].name };
+  const required = group.filter(({ spec }) => spec.required === true);
+  if (required.length === 1) return { name: required[0].name };
+  if (group.length === 1) return { name: group[0].name };
+  if (group.length > 1 && required.length === 0) return { name: undefined, required: [], ambiguous: true };
   return { name: undefined, required: all.filter(({ spec }) => spec.required === true).map(({ name }) => name) };
 };
 
@@ -166,6 +168,7 @@ export const queryParameter = async (read: Read, engine: string): Promise<string
   }
   const main = mainParameter(document.params);
   if (main.name !== undefined) return main.name;
+  if (main.ambiguous) throw new Error(`The ${engine} engine has no single query parameter: ${instead}`);
   throw new Error(
     main.required.length === 0
       ? `The ${engine} engine takes no query. Leave query out and pass its parameters in params.`

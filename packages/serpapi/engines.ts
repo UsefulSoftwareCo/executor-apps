@@ -221,25 +221,34 @@ export const tableEntry = (engine: string) => {
   return { tool, queryParameter, description };
 };
 
-// An empty or blank query counts as none, so it does not replace a value in params.
-export const isQuery = (query: string | undefined): query is string => query !== undefined && query.trim() !== "";
+// Unlike browsing or multi-parameter engines, these lookups always need a specific target.
+const requiresTarget = new Set(["google_lens", "facebook_profile", "open_table_reviews"]);
+export const isQuery = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
-// What the search tool sends. `unlisted` is asked for the query parameter of an engine without a row.
-export const searchParameters = async (
-  input: { engine?: string; query?: string; params?: Record<string, unknown> },
-  unlisted: (engine: string) => Promise<string>,
-): Promise<Record<string, unknown>> => {
+export type SearchInput = { engine?: string; query?: string; params?: Record<string, unknown> };
+
+// Both dedicated tools and search use this path. Only a nonblank query for an unlisted engine needs the catalog.
+export const searchParameters = async (input: SearchInput, unlisted: (engine: string) => Promise<string>): Promise<Record<string, unknown>> => {
   const { query, params = {} } = input;
   const named = [input.engine, params.engine].find((id): id is string => typeof id === "string" && id.trim() !== "");
   const engine = named === undefined ? "google_light" : engineId(named);
-  if (!isQuery(query)) return { ...params, engine };
-  const listed = row(engine);
-  if (listed === undefined) return { ...params, engine, [await unlisted(engine)]: query };
-  const [, , key, description] = listed;
-  if (key === null) {
-    throw new Error(`The ${engine} engine takes no single query. Leave query out and pass its parameters in params. Its description: "${description}"`);
+  const listed = tableEntry(engine);
+  const key = listed?.queryParameter;
+  if (query !== undefined && listed?.queryParameter === null) {
+    throw new Error(`The ${engine} engine takes no single query. Leave query out and pass its parameters in params. Its description: "${listed.description}"`);
   }
-  return { ...params, engine, [key]: query };
+  if (isQuery(query)) {
+    const parameter = key ?? (await unlisted(engine));
+    return { ...params, engine, [parameter]: query };
+  }
+
+  // A blank query may fall back to a native value, including a numeric profile ID.
+  const native = key ? params[key] : undefined;
+  if (!isQuery(native) && typeof native !== "number") {
+    if (requiresTarget.has(engine)) throw new Error(`The ${engine} engine needs a nonblank query or params.${key}.`);
+    if (query !== undefined) throw new Error("query is blank. Pass a search value or leave query out to use the engine's own parameters.");
+  }
+  return { ...params, engine };
 };
 
 // A search that is still running keeps its metadata: its ID is all it has. So does one whose
