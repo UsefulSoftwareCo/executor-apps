@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Effect, Option } from "effect";
 import { correct, declaredErrorStatuses, refSafeNames, typedVariants } from "./document.ts";
 import { innerspaceOptions, mobilityOptions, networkOptions, protectOptions, siteManagerOptions } from "./openapi.ts";
 import { openapiToolNames } from "apps/openapi";
@@ -64,12 +65,11 @@ test("names that would rename to the same component get a number, and references
   assert.deepEqual(oneOf, ["#/components/schemas/IPAddressSelector2", "#/components/schemas/FirewallZone2", "#/components/schemas/FirewallZone"]);
 });
 
-test("a correction whose target is missing throws, naming itself and the spec", () => {
-  const document = { info: { title: "UniFi Network API", version: "10.1.84" }, paths: {} };
-  assert.throws(
-    () => correct(document, [{ name: "connector-path", pointer: "/paths/~1v1~1x", edit: () => undefined }]),
-    /UniFi correction "connector-path" no longer fits UniFi Network API 10\.1\.84: \/paths\/~1v1~1x is missing/,
-  );
+test("a correction whose target is missing, or no longer has its shape, fails naming itself and the spec", () => {
+  const document = { info: { title: "UniFi Network API", version: "10.1.84" }, paths: { "/v1/y": { get: {} } } };
+  const run = (pointer: string, edit: () => Option.Option<undefined>) => () => Effect.runSync(correct(document, [{ name: "connector-path", pointer, edit }]));
+  assert.throws(run("/paths/~1v1~1x", () => Option.some(undefined)), /UniFi correction "connector-path" no longer fits UniFi Network API 10\.1\.84: \/paths\/~1v1~1x is missing/);
+  assert.throws(run("/paths/~1v1~1y", () => Option.none()), /UniFi correction "connector-path" no longer fits UniFi Network API 10\.1\.84: \/paths\/~1v1~1y/);
 });
 
 test("correcting leaves the vendored document unchanged", () => {
@@ -184,5 +184,5 @@ test("a discriminator value its own property doesn't allow throws, naming the sc
     Base: { type: "object", properties: { kind: { enum: ["a"] } }, discriminator: { propertyName: "kind", mapping: { A: "#/components/schemas/V" } } },
     V: { allOf: [{ $ref: "#/components/schemas/Base" }] },
   } } };
-  assert.throws(() => typedVariants(structuredClone(document) as never), /T 1: Base's discriminator value A isn't allowed by its kind property/);
+  assert.throws(() => Effect.runSync(typedVariants(structuredClone(document))), /T 1: Base's discriminator value A isn't allowed by its kind property/);
 });

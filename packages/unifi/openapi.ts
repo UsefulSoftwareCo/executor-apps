@@ -1,5 +1,6 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
-import { correct, type Correction, type Json } from "./document.ts";
+import { Effect, Option } from "effect";
+import { correct, isJsonObject, type Correction } from "./document.ts";
 import innerspace from "./innerspace.json" with { type: "json" };
 import mobility from "./mobility.json" with { type: "json" };
 import network from "./network.json" with { type: "json" };
@@ -8,7 +9,10 @@ import siteManager from "./site-manager.json" with { type: "json" };
 
 // One API key reaches Site Manager on api.ui.com and, through Ubiquiti's Cloud Connector, each
 // console's applications at /v1/connector/consoles/{consoleId}/proxy/<application>/integration.
-// The documents are Ubiquiti's own, committed by scripts/vendor-openapi.ts and corrected on load.
+// The documents are Ubiquiti's own, committed by scripts/vendor-openapi.ts and corrected on load:
+// a correction that no longer fits throws, naming itself.
+const corrected = (document: object, corrections: readonly Correction[] = []) => Effect.runSync(correct(document, corrections));
+
 const key = {
   securitySchemes: { "site-manager-api-key": { type: "apiKey", in: "header", name: "X-API-Key" } },
   methods: { apiKey: [{ scheme: "site-manager-api-key", field: "token", part: "value", prefix: "" }] },
@@ -20,11 +24,11 @@ const key = {
 const connectorPath: Correction = {
   name: "connector-path",
   pointer: "/paths/~1v1~1connector~1consoles~1{id}~1*path",
-  edit: () => undefined,
+  edit: () => Option.some(undefined),
 };
 
 export const siteManagerOptions = {
-  source: { document: correct(siteManager, [connectorPath]) },
+  source: { document: corrected(siteManager, [connectorPath]) },
   allowedOrigin: "https://api.ui.com",
   ...key,
   // Querying ISP metrics only reads, though it is sent as POST.
@@ -38,7 +42,7 @@ export type Application = "network" | "protect" | "innerspace";
 // application documents declare no security, so the key is sent as a fallback.
 const connector = (application: Application, document: object, corrections: readonly Correction[] = []) =>
   ({
-    source: { document: correct(document, corrections) },
+    source: { document: corrected(document, corrections) },
     allowedOrigin: "https://api.ui.com",
     baseUrl: "https://api.ui.com",
     pathPrefix: `/v1/connector/consoles/{consoleId}/proxy/${application}/integration`,
@@ -54,18 +58,21 @@ const connector = (application: Application, document: object, corrections: read
 const wlanFastRoaming: Correction = {
   name: "wlan-fast-roaming",
   pointer: "/components/schemas/IntegrationStandardWifiBroadcastCreateUpdateDto/allOf",
-  edit: (allOf) => [
-    ...(allOf as Json[]),
-    {
-      type: "object",
-      properties: {
-        securityConfiguration: {
-          if: { properties: { type: { not: { const: "OPEN" } } }, required: ["type"] },
-          then: { required: ["fastRoamingEnabled"] },
-        },
-      },
-    },
-  ],
+  edit: (allOf) =>
+    Array.isArray(allOf)
+      ? Option.some([
+          ...allOf,
+          {
+            type: "object",
+            properties: {
+              securityConfiguration: {
+                if: { properties: { type: { not: { const: "OPEN" } } }, required: ["type"] },
+                then: { required: ["fastRoamingEnabled"] },
+              },
+            },
+          },
+        ])
+      : Option.none(),
 };
 
 /**
@@ -77,8 +84,10 @@ const namedProtocolCase = (schema: string): Correction => ({
   name: "named-protocol-case",
   pointer: `/components/schemas/${schema}`,
   edit: (base) => {
-    const { discriminator, properties } = base as { discriminator: { mapping: Record<string, string> }; properties: Record<string, object> };
-    return { ...(base as object), properties: { ...properties, name: { ...properties.name, enum: Object.keys(discriminator.mapping) } } } as unknown as Json;
+    if (!isJsonObject(base) || !isJsonObject(base.discriminator) || !isJsonObject(base.discriminator.mapping)) return Option.none();
+    if (!isJsonObject(base.properties) || !isJsonObject(base.properties.name)) return Option.none();
+    const name = { ...base.properties.name, enum: Object.keys(base.discriminator.mapping) };
+    return Option.some({ ...base, properties: { ...base.properties, name } });
   },
 });
 
@@ -91,7 +100,7 @@ export const networkOptions = connector("network", network, [
 const protectSubscriptions: Correction[] = ["devices", "events", "updates"].map((topic) => ({
   name: "protect-subscriptions",
   pointer: `/paths/~1v1~1subscribe~1${topic}`,
-  edit: () => undefined,
+  edit: () => Option.some(undefined),
 }));
 
 /**
@@ -103,18 +112,19 @@ const liveview = protect.components.schemas.liveview.properties;
 const liveviewBody = (name: string, method: "post" | "patch", path: string, required: readonly string[]): Correction => ({
   name,
   pointer: `/paths/${path.replaceAll("/", "~1")}/${method}/requestBody/content/application~1json/schema`,
-  edit: () => ({
-    type: "object",
-    properties: {
-      name: liveview.name,
-      isGlobal: liveview.isGlobal,
-      layout: liveview.layout,
-      slots: liveview.slots,
-      ...(method === "post" ? { isDefault: liveview.isDefault } : {}),
-    } as Json,
-    ...(required.length > 0 ? { required: [...required] } : {}),
-    additionalProperties: false,
-  }),
+  edit: () =>
+    Option.some({
+      type: "object",
+      properties: {
+        name: liveview.name,
+        isGlobal: liveview.isGlobal,
+        layout: liveview.layout,
+        slots: liveview.slots,
+        ...(method === "post" ? { isDefault: liveview.isDefault } : {}),
+      },
+      ...(required.length > 0 ? { required: [...required] } : {}),
+      additionalProperties: false,
+    }),
 });
 
 export const protectOptions = connector("protect", protect, [
@@ -127,7 +137,7 @@ export const innerspaceOptions = connector("innerspace", innerspace);
 
 // Mobility is on api.ui.com itself and declares the key as its own ApiKey scheme.
 export const mobilityOptions = {
-  source: { document: correct(mobility) },
+  source: { document: corrected(mobility) },
   allowedOrigin: "https://api.ui.com",
   baseUrl: "https://api.ui.com",
   securitySchemes: { ApiKey: { type: "apiKey", in: "header", name: "X-API-Key" } },
