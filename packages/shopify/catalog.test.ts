@@ -1,32 +1,34 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import * as Schema from "effect/Schema";
 import { callCatalog } from "./catalog.ts";
 
 const sampleProfile = "https://shopify.dev/ucp/agent-profiles/examples/2026-08-25/valid-with-capabilities.json";
 
-// A fetch that records the request and answers with the given status, body and content type.
+// A fetch that records each request and answers with the given status, body and content type.
 const respond = (status: number, body: string, contentType = "application/json") => {
-  const calls: { url: string; init: RequestInit }[] = [];
-  const fetch = (async (url: string, init: RequestInit) => {
-    calls.push({ url, init });
+  const requests: Request[] = [];
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    requests.push(new Request(input, init));
     return new Response(body, { status, headers: { "content-type": contentType } });
-  }) as typeof globalThis.fetch;
-  return { fetch, calls };
+  };
+  return { fetch, requests };
 };
 
-const call = (fetch: typeof globalThis.fetch, token?: string) =>
-  callCatalog(fetch, new AbortController().signal, "search_catalog", { query: "mug" }, token);
+const catalogKey = { id: Schema.decodeSync(Schema.String.pipe(Schema.brand("acc")))("acc_catalog-key"), token: "catalog-token" };
+
+const call = (fetch: typeof globalThis.fetch, key?: typeof catalogKey) =>
+  callCatalog(fetch, new AbortController().signal, { tool: "search_catalog", catalog: { query: "mug" }, key });
 
 test("an anonymous call sends the agent profile beside the catalog and no Authorization header", async () => {
-  const { fetch, calls } = respond(200, '{"jsonrpc":"2.0","id":1,"result":{"structuredContent":{"products":[]}}}');
+  const { fetch, requests } = respond(200, '{"jsonrpc":"2.0","id":1,"result":{"structuredContent":{"products":[]}}}');
 
   const result = await call(fetch);
 
   assert.deepEqual(result, { products: [] });
-  assert.equal(calls[0].url, "https://catalog.shopify.com/api/ucp/mcp");
-  const headers = calls[0].init.headers as Record<string, string>;
-  assert.equal(headers.authorization, undefined);
-  assert.deepEqual(JSON.parse(String(calls[0].init.body)).params, {
+  assert.equal(requests[0].url, "https://catalog.shopify.com/api/ucp/mcp");
+  assert.equal(requests[0].headers.get("authorization"), null);
+  assert.deepEqual((await requests[0].json()).params, {
     name: "search_catalog",
     arguments: { meta: { "ucp-agent": { profile: sampleProfile } }, catalog: { query: "mug" } },
   });
@@ -74,9 +76,21 @@ test("an isError result is rejected with the tool's text", async () => {
 });
 
 test("a call with a token sends it as a bearer token", async () => {
-  const { fetch, calls } = respond(200, '{"jsonrpc":"2.0","id":1,"result":{"structuredContent":{"products":[]}}}');
+  const { fetch, requests } = respond(200, '{"jsonrpc":"2.0","id":1,"result":{"structuredContent":{"products":[]}}}');
 
-  await call(fetch, "catalog-token");
+  await call(fetch, catalogKey);
 
-  assert.equal((calls[0].init.headers as Record<string, string>).authorization, "Bearer catalog-token");
+  assert.equal(requests[0].headers.get("authorization"), "Bearer catalog-token");
+});
+
+test("a body that isn't JSON-RPC reads as the catalog being unavailable", async () => {
+  const { fetch } = respond(200, "<html>maintenance</html>", "text/html");
+
+  await assert.rejects(call(fetch), { reason: "unavailable" });
+});
+
+test("a rejected key names its account, so Executor exchanges the key again", async () => {
+  const { fetch } = respond(401, '{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"Invalid Request"}}');
+
+  await assert.rejects(call(fetch, catalogKey), { reason: "unauthorized", status: 401, accountId: "acc_catalog-key" });
 });

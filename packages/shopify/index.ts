@@ -90,7 +90,12 @@ export default defineApp(
         ),
         // Needs no account: Shopify serves the Global Catalog anonymously. A linked catalog key,
         // the first one linked, sends its token for the key's own rate limit.
-        catalog: catalogRouter(user?.accounts.catalog?.[0]?.fields.access_token),
+        catalog: catalogRouter(
+          user?.accounts.catalog?.[0] && {
+            id: user.accounts.catalog[0].id,
+            token: user.accounts.catalog[0].fields.access_token,
+          },
+        ),
       },
       {
         title: "Shopify",

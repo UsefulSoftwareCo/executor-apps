@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "apps": "0.0.1-beta.140",
-    "graphql": "16.11.0"
+    "graphql": "16.11.0",
+    "effect": "4.1.4"
   }
 }
