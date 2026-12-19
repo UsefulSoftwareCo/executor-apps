@@ -92,8 +92,8 @@ say in the README when a detail could not be confirmed there.
 
 - `package.json`: `"name": "@executor.sh/<id>"`, `description`,
   `"private": true`, `"type": "module"`, `"executor": { "title": "<Product name>" }`,
-  `dependencies.apps` exactly `0.0.1-beta.140` (plus `graphql` `16.11.0` or
-  `@modelcontextprotocol/sdk` `1.32.1` when used). A package that needs an
+  `dependencies.apps` exactly `0.0.1-beta.140` (plus `graphql` `16.11.0`,
+  `@modelcontextprotocol/sdk` `1.32.1` or `effect` `4.1.4`, the version `apps` uses, when used). A package that needs an
   option from a later version pins that version and is listed in
   `scripts/check.sh`: `linkedin` and `linkedinads` pin `0.0.1-beta.142` for
   `pkce: false`, and `cloudflare` pins `0.0.1-beta.151`, which keeps its
@@ -154,6 +154,10 @@ packages besides typecheck and deploy.
 
 Run `scripts/check.sh <id>`. It typechecks the package, compiles an OpenAPI
 document and reports tool counts, and deploys to the throwaway local Executor.
+The typecheck includes the Effect language service's diagnostics
+(`@effect/language-service`, configured in `tsconfig.json`): `bun install` patches
+the repo's `tsc` to report them, and an Effect error or warning fails the check.
+Packages that don't import `effect` are unaffected.
 An OpenAPI package with zero tools, or with many skipped operations you have not
 explained, is not done. Large `multiple_hosts` skips usually mean the spec
 spans several origins; note them in the README.
