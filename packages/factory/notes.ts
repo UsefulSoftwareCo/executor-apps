@@ -3,7 +3,6 @@
 
 const featureGate404 = "A 404 here means the feature isn't enabled for your organization (Enterprise or selected organizations only).";
 const bothSecretLists = "Send both upsert and delete; use an empty list for the one you don't need.";
-const computerBoundAutomation = "An automation bound to a computer may be missing here and can still be updated by id.";
 const deprecatedTemplates = "Deprecated by Factory; every plan answers 403.";
 
 export const notes: Readonly<Record<string, string>> = {
@@ -11,8 +10,9 @@ export const notes: Readonly<Record<string, string>> = {
   startAutomationSetupSession: "Works only on an automation created with deferScaffold: true and still being set up.",
   getMessages: "Pages run newest first.",
   getComputerMetrics: "Computers connected through Remote Control answer 400.",
-  getAutomation: computerBoundAutomation,
-  listAutomations: computerBoundAutomation,
+  getAutomation: "Answers 404 for a webhook-triggered automation, and may for one bound to a computer; updateAutomation still works by id.",
+  listAutomations:
+    "Leaves out webhook- and automation-triggered automations unless includeWebhookTriggers or includeAutomationTriggers is true, and may leave out one bound to a computer.",
   updateComputerSecrets: bothSecretLists,
   updateOrganizationComputerSecrets: bothSecretLists,
   listOrganizationSignInEvents: featureGate404,
