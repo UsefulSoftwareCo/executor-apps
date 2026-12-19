@@ -1,0 +1,98 @@
+import { accountRouter, decodeJson, defineApp, defineProvider, object, plain, router, secrets, string, withApprovals } from "apps";
+import { always } from "apps/operations/approval";
+import { liveOpenapiRouter } from "apps/openapi";
+import { icons } from "./icon.js";
+import { kinds, methods, securitySchemes } from "./openapi.js";
+import { loadSpec, parseRegion, type Region, refusalFetch, regionOrigin } from "./spec.js";
+
+/** The account's region, or the error its health check and tools report. */
+const accountRegion = (account: { fields: { region: string } }): Region => {
+  const region = parseRegion(account.fields.region);
+  if (region === undefined) throw new Error("Enter us or eu as the Region, or leave it blank for US.");
+  return region;
+};
+
+const Whoami = object({ userId: string(), orgId: string() });
+
+const factory = defineProvider({
+  name: "Factory",
+  hosts: ["api.factory.ai", "api.eu.factory.ai", "app.factory.ai"],
+  auth: {
+    apiKey: secrets({
+      label: "API key",
+      guide: `
+        Create a personal API key at https://app.factory.ai/settings/api-keys (it starts with \`fk-\`).
+        A service account's key works the same way: on Pro, creating an agent profile creates its service
+        account, whose keys you make under that profile; Business and Enterprise can also make standalone
+        service accounts. Organizations hosted in Factory's EU region (Enterprise only) enter \`eu\` as the Region.
+      `,
+      fields: object({
+        token: string({ minLength: 1, title: "API key", description: "A Factory personal or service-account API key." }),
+        region: plain(
+          string({ title: "Region", description: "us (default) or eu: where Factory hosts your organization. Leave blank for US." }),
+        ),
+      }),
+    }),
+  },
+  async health({ account, fetch, signal }) {
+    const region = accountRegion(account);
+    const response = await fetch(`${regionOrigin(region)}/api/cli/whoami`, {
+      signal,
+      headers: { Authorization: `Bearer ${account.fields.token}` },
+    });
+    const { userId, orgId } = await decodeJson(response, Whoami);
+    return { accountInfo: { externalId: userId, username: `${userId} in ${orgId}` } };
+  },
+});
+
+export default defineApp(
+  { user: { accounts: { factory: factory.many() } }, icons },
+  async ({ user, cache, fetch, signal }) => {
+    const accounts = user?.accounts.factory ?? [];
+    return {
+      tools: router(
+        {
+          api: router(
+            await accountRouter(
+              accounts,
+              async (account) => {
+                const region = accountRegion(account);
+                return withApprovals(
+                  liveOpenapiRouter({
+                    source: { document: await loadSpec(cache) },
+                    allowedOrigin: regionOrigin(region),
+                    baseUrl: regionOrigin(region),
+                    securitySchemes,
+                    methods,
+                    oauth: [],
+                    kinds,
+                    cache,
+                    fetch: refusalFetch(fetch, region),
+                    signal,
+                    account,
+                  }),
+                  (tool) => (tool.kind === "mutation" ? always() : undefined),
+                );
+              },
+              { signal },
+            ),
+            {
+              title: "Factory API",
+              description:
+                "Every operation in Factory's API: Droid, sessions, computers, environments, automations, AutoWiki, agent profiles, service accounts, organization, analytics and readiness reports.",
+            },
+          ),
+        },
+        {
+          title: "Factory",
+          description:
+            "Run Factory's Droid in the cloud and manage sessions, computers, environments, automations, AutoWiki, agent profiles, service accounts and the organization.",
+          instructions:
+            "Start a cloud Droid turn with api.droid.executeDroidTurn. A refusal reads FactoryRefusal (HTTP <status>) with Factory's code and reason; " +
+            "plan and feature gates show this way, since every tool is listed on every plan.",
+          icons,
+        },
+      ),
+    };
+  },
+);

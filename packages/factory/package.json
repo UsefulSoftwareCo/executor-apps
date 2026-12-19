@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/factory",
+  "description": "Factory (factory.ai): run Droid in the cloud and manage sessions, computers, environments, automations, AutoWiki, agent profiles, service accounts and the organization.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "Factory"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.140",
+    "effect": "4.1.4"
+  }
+}
