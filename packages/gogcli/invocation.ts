@@ -93,7 +93,7 @@ const fieldSchema = (field: GogField, description: string | undefined): JsonSche
 
 // Only `account` and `json` keep gog's help on every tool; the app's instructions carry the rest.
 const globalDescription = (field: GogField) => {
-  if (field.name === "account") return field.help;
+  if (field.name === "account") return `${field.help}. Always pass it, as an alias (\`av\`, \`alex\`, \`ixandru\`, \`xapids\`) or an email: the gateway sets no default account. \`auth.alias.list\` lists the aliases.`;
   if (field.name === "json") return `${field.help}. The app passes --json unless this is false.`;
   return undefined;
 };
