@@ -1,11 +1,12 @@
 // Factory's public OpenAPI document, rewritten so agents read Factory's own refusals (TDD D2, D3).
 import { decodeJson, json, record, type AppCache, type JsonObject, type JsonValue } from "apps";
 import { Option, Schema } from "effect";
+import { notes } from "./notes.ts";
 
 export const specUrl = "https://api.factory.ai/api/v0/openapi.json";
 
 /** Changes whenever `rewriteSpec` does, so a deploy never serves a rewrite cached by an older one. */
-export const REWRITE_VERSION = 1;
+export const REWRITE_VERSION = 2;
 
 /** `ctx.cache` refuses entries over 2 MB; failing here names the cause instead. */
 const maxRewrittenBytes = 1_800_000;
@@ -57,13 +58,39 @@ const httpMethods = new Set(["get", "put", "post", "delete", "options", "head", 
 const isJsonObject = Schema.is(Schema.JsonObject);
 const objectAt = (value: JsonValue | undefined): JsonObject => (isJsonObject(value) ? value : {});
 
-/** Replaces an operation's 4xx and 5xx responses with one FactoryRefusal for each refusal status. */
-const declareRefusals = (operation: JsonObject): JsonObject => {
+/** A summary with a note appended; Executor shows an operation's summary as its tool's description (research P5). */
+const withNote = (summary: JsonValue | undefined, note: string) => {
+  const text = Schema.is(Schema.String)(summary) ? summary.trim() : "";
+  return text === "" ? note : `${text.replace(/\.?$/, ".")} ${note}`;
+};
+
+/**
+ * The operation with one FactoryRefusal for each refusal status in place of its 4xx and 5xx
+ * responses, and its note from notes.ts appended to the summary.
+ */
+const rewriteOperation = (operation: JsonObject): JsonObject => {
   const kept = Object.entries(objectAt(operation.responses)).filter(([status]) => !/^[45]\d\d$/.test(status));
+  const note = Schema.is(Schema.String)(operation.operationId) ? notes[operation.operationId] : undefined;
+  const noted = note === undefined ? operation : { ...operation, summary: withNote(operation.summary, note) };
   return {
-    ...operation,
+    ...noted,
     responses: Object.fromEntries([...kept, ...refusalStatuses.map((status) => [String(status), refusalResponse] as const)]),
   };
+};
+
+/** The operationIds of `document`. */
+const operationIds = (document: JsonObject) =>
+  Object.values(objectAt(document.paths)).flatMap((item) =>
+    Object.entries(objectAt(item)).flatMap(([method, operation]) => {
+      const id = httpMethods.has(method) ? objectAt(operation).operationId : undefined;
+      return Schema.is(Schema.String)(id) ? [id] : [];
+    }),
+  );
+
+/** Notes whose operationId Factory's spec no longer has, so a rename at Factory shows up. */
+export const unmatchedNotes = (document: JsonObject) => {
+  const present = new Set(operationIds(document));
+  return Object.keys(notes).filter((operationId) => !present.has(operationId));
 };
 
 /**
@@ -77,7 +104,7 @@ export const rewriteSpec = (document: JsonObject): JsonObject => {
       path,
       Object.fromEntries(
         Object.entries(objectAt(item)).map(([method, operation]) =>
-          httpMethods.has(method) && isJsonObject(operation) ? [method, declareRefusals(operation)] : [method, operation],
+          httpMethods.has(method) && isJsonObject(operation) ? [method, rewriteOperation(operation)] : [method, operation],
         ),
       ),
     ]),

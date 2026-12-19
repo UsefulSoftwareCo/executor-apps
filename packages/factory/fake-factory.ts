@@ -78,6 +78,45 @@ export const factorySpecExcerpt: JsonObject = {
   },
 };
 
+/** Every operationId in Factory's live spec on 2026-12-19 (150). */
+export const factoryOperationIds = [
+  "answerSessionElicitation", "bulkCreateComputers", "bulkDeleteComputers", "cancelEnvironmentBuild",
+  "completeComputerFileUpload", "createAgentProfile", "createAutomation", "createComputer",
+  "createComputerFileDownload", "createComputerFileUpload", "createEnvironment", "createMachineTemplate",
+  "createServiceAccount", "createServiceAccountApiKey", "createServiceAccountConnectorLink", "createSession",
+  "createWikiRun", "createWikiVideoUploadUrl", "createWorkstream", "deleteAgentProfile", "deleteAutomation",
+  "deleteComputer", "deleteEnvironment", "deleteMachineTemplate", "deleteServiceAccount",
+  "deleteServiceAccountGitCredential", "deleteSession", "deleteWikiRun", "disconnectServiceAccountConnector",
+  "duplicateAgentProfile", "editAutomationMemory", "editAutomationSkill", "ensureDefaultEnvironment",
+  "executeDroidTurn", "exportWikiRun", "getAgentProfile", "getAnalyticsTokens", "getAutomation", "getAutomationHealth",
+  "getAutomationMemoryFile", "getAutomationOrgDefaultTarget", "getAutomationRunStats", "getAutomationSkillFile",
+  "getBillingTokenLimits", "getComputer", "getComputerAccess", "getComputerByName", "getComputerMetrics",
+  "getEnterpriseControls", "getEnvironment", "getEnvironmentBuildAttemptDiagnostics", "getEnvironmentBuildDiagnostics",
+  "getGlobalLimit", "getGroupLimits", "getHealth", "getMachineTemplate", "getMessage", "getMessages",
+  "getReadinessReport", "getServiceAccount", "getSession", "getSharedUserLimits", "getUserLimits", "getWhoami",
+  "getWikiPage", "getWikiRun", "getWikiUploadAccess", "interruptSession", "inviteUser", "listAgentProfiles",
+  "listAnalyticsUsers", "listAutomationMemory", "listAutomationRunAlerts", "listAutomationRuns",
+  "listAutomationSkills", "listAutomationSlackDeliveries", "listAutomationWebhookDeliveries", "listAutomations",
+  "listAvailableComputerProviders", "listChildSessions", "listCiAutomationJobs", "listCiAutomationRuns",
+  "listCiEligibleRepositories", "listCiRepositoryOwners", "listComputerSecrets", "listComputers",
+  "listEnterpriseControlChangeHistory", "listEnvironmentBuildStatuses", "listEnvironmentSources", "listEnvironments",
+  "listHomeWorkstreams", "listMachineTemplates", "listOrganizationApiKeys", "listOrganizationAuditEvents",
+  "listOrganizationComputerSecrets", "listOrganizationGroups", "listOrganizationSignInEvents", "listOrganizationUsers",
+  "listReadinessReports", "listServiceAccountApiKeys", "listServiceAccountConnectors",
+  "listServiceAccountGitCredentials", "listServiceAccountRunAsOptions", "listServiceAccounts",
+  "listSessionElicitations", "listSessions", "listUserOrganizations", "listWikiRunHistory", "listWikiRuns",
+  "listWorkstreams", "openCiWorkflowPullRequest", "postMessage", "recordComputerActivity",
+  "recordRemoteDelegationEvent", "refreshComputer", "removeUser", "restartComputer", "retryEnvironmentBuild",
+  "retryInstallDeps", "revokeServiceAccountApiKey", "rotateAutomationWebhook", "rotateServiceAccountApiKey",
+  "runAutomation", "scanCiRepositories", "searchSessions", "searchWikiRun", "setDefaultEnvironment", "setGlobalLimit",
+  "setGroupLimits", "setServiceAccountAccess", "setServiceAccountGitCredential", "setServiceAccountLock",
+  "setServiceAccountOwners", "setSharedUserLimits", "setUserLimits", "startAutomationEditSession",
+  "startAutomationSetupSession", "updateAgentProfile", "updateAutomation", "updateAutomationRunOutcome",
+  "updateComputer", "updateComputerAccess", "updateComputerSecrets", "updateEnvironment", "updateMachineTemplate",
+  "updateOrganizationComputerSecrets", "updateServiceAccount", "updateSession", "updateWikiRunPrivacy",
+  "verifyActAsGrant",
+] as const;
+
 /** A host cache kept in memory for one test. */
 const memoryCache = () => {
   const store = new Map<string, unknown>();

@@ -1,8 +1,8 @@
 // The spec rewrite and refusal parsing, through the app in an in-process host. Run with `bun test packages/factory`.
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { factorySpecExcerpt, hostFactory } from "./fake-factory.ts";
-import { parseRefusal, refusalStatuses, rewriteSpec } from "./spec.ts";
+import { factoryOperationIds, factorySpecExcerpt, hostFactory } from "./fake-factory.ts";
+import { parseRefusal, refusalStatuses, rewriteSpec, unmatchedNotes } from "./spec.ts";
 
 describe("generated tools", () => {
   let host: Awaited<ReturnType<typeof hostFactory>>;
@@ -134,5 +134,30 @@ describe("rewriteSpec", () => {
     const twoMegabytes = "x".repeat(2_000_000);
 
     assert.throws(() => rewriteSpec({ ...factorySpecExcerpt, info: { title: twoMegabytes, version: "0.1.0" } }), /over the 1800000 the app caches/);
+  });
+});
+
+describe("description notes", () => {
+  test("every note names an operation in Factory's spec as of 2026-12-19", () => {
+    const specWithEveryOperation = {
+      paths: Object.fromEntries(factoryOperationIds.map((operationId) => [`/${operationId}`, { get: { operationId } }])),
+    };
+
+    assert.deepEqual(unmatchedNotes(specWithEveryOperation), []);
+  });
+
+  test("given createComputer, the rewrite appends its note to Factory's summary, which agents read as the description", async () => {
+    const host = await hostFactory();
+    try {
+      const tools = await host.tools();
+
+      assert.equal(
+        tools.find((tool) => tool.name === "api.computers.createComputer")?.description,
+        "Create a computer. Send an environment (source) or a remoteUser; one of them is required.",
+      );
+      assert.equal(tools.find((tool) => tool.name === "api.sessions.searchSessions")?.description, "Search sessions");
+    } finally {
+      host.close();
+    }
   });
 });

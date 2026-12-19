@@ -1,6 +1,6 @@
 import { decodeJson, json, record } from "apps";
 import type { OpenapiToolNamesOptions } from "apps/openapi";
-import { readOnlyPosts, regionOrigin, rewriteSpec, specUrl } from "./spec.ts";
+import { readOnlyPosts, regionOrigin, rewriteSpec, specUrl, unmatchedNotes } from "./spec.ts";
 
 export const securitySchemes = {
   BearerAuth: { type: "http", scheme: "bearer" },
@@ -24,7 +24,10 @@ const rewritingFetch = (async (input: RequestInfo | URL, init?: RequestInit) => 
   const request = new Request(input, init);
   const response = await fetch(request);
   if (request.url !== specUrl) return response;
-  return Response.json(rewriteSpec(await decodeJson(response, record(json()))), { status: response.status });
+  const document = await decodeJson(response, record(json()));
+  const unmatched = unmatchedNotes(document);
+  if (unmatched.length > 0) process.stderr.write(`factory: notes.ts names operations Factory's spec no longer has: ${unmatched.join(", ")}\n`);
+  return Response.json(rewriteSpec(document), { status: response.status });
 }) as typeof fetch;
 
 // Factory publishes its API's OpenAPI document at https://api.factory.ai/api/v0/openapi.json; the
