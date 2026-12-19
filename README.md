@@ -35,8 +35,8 @@ Start with Executor's [app authoring guide](https://executor.sh/docs/author-an-a
 files, icons and verification. Then:
 
 ```sh
-bun install
-scripts/check.sh <id>    # typecheck, compile the OpenAPI document, deploy to a local Executor
+bun install              # also patches tsc to report Effect diagnostics
+scripts/check.sh <id>    # typecheck (with Effect diagnostics), compile the OpenAPI document, deploy to a local Executor
 ```
 
 ## Catalog feed
