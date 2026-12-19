@@ -115,7 +115,8 @@ const callCommand = Effect.fn("wacli.call")(function* (path: string, own: readon
 // What running through the gateway adds that wacli's help doesn't say (TDD D9). The last sentence
 // is wacli's own, from docs/integrations.md.
 const footer = `Through the wacli gateway:
-- Nothing is set for you: pass \`json\`, \`account\` (wacli's default is alex), \`timeout\` (wacli's, default 5m) and \`timeout_s\` (the gateway's, default 60, max 300).
+- Always pass \`account\`, so a send can't come from the wrong number. It takes an account name exactly as \`accounts list\` prints it (alex, av, ixandru); a phone number or a label is refused. Without it, wacli uses the gateway's default store, alex today, which can change.
+- Nothing else is set for you either: pass \`json\`, \`timeout\` (wacli's, default 5m) and \`timeout_s\` (the gateway's, default 60, max 300).
 - 120 calls a minute and 4 at once, shared by everyone on the token. A \`rate_limited\` call didn't run; the app never retries.
 - Upload files in \`files\` (up to 20, plain names, 32 MiB per request) and name them in the flag that takes a path. Files the command writes in its run folder come back in \`files\` (up to 20 MiB). \`stdin_b64\` is for \`send contact --vcard -\` and answers to confirmation prompts; \`contacts import-system\` reads its file from \`files\`.
 - Runs over about 120 s: \`background: true\`, then \`gateway.jobs.read\`, \`stdin\` and \`stop\`. An ended job returns its run folder's files, so stop a pairing job with \`remove: true\`. Background runs on alex, av and ixandru fail on wacli's store lock.
