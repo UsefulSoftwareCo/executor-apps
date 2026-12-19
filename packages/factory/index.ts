@@ -5,7 +5,7 @@ import { icons } from "./icon.js";
 import type { FactoryAccount } from "./factory-api.js";
 import { kinds, methods, securitySchemes } from "./openapi.js";
 import { loadSpec, parseRegion, type Region, refusalFetch, regionOrigin } from "./spec.js";
-import { waitForTurnTool } from "./waits.js";
+import { waitForBuildTool, waitForRunTool, waitForTurnTool, waitUntilReadyTool } from "./waits.js";
 
 /** The account's region, or the error its health check and tools report. */
 const accountRegion = (account: { fields: { region: string } }): Region => {
@@ -62,6 +62,18 @@ export default defineApp(
           sessions: router(await accountRouter(accounts, (account) => router({ waitForTurn: waitForTurnTool(factoryAccount(account)) }), { signal }), {
             title: "Factory sessions",
             description: "Wait for a Droid turn and read Droid's replies.",
+          }),
+          automations: router(await accountRouter(accounts, (account) => router({ waitForRun: waitForRunTool(factoryAccount(account)) }), { signal }), {
+            title: "Factory automations",
+            description: "Wait for an automation run to finish.",
+          }),
+          environments: router(await accountRouter(accounts, (account) => router({ waitForBuild: waitForBuildTool(factoryAccount(account)) }), { signal }), {
+            title: "Factory environments",
+            description: "Wait for an environment's build to finish.",
+          }),
+          computers: router(await accountRouter(accounts, (account) => router({ waitUntilReady: waitUntilReadyTool(factoryAccount(account)) }), { signal }), {
+            title: "Factory computers",
+            description: "Wait for a computer to become ready.",
           }),
           api: router(
             await accountRouter(
