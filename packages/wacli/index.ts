@@ -76,7 +76,7 @@ const gateway = defineProvider({
       guide: `
         A Cloudflare Access service token that the wacli gateway at ${gatewayHost} admits. Copy its
         client ID and client secret from the 1Password vault Executor, item
-        CLOUDFLARE_XAPIDS_EXECUTOR_ACCESS_GOG_WACLI_GATEWAY_PRODUCTION_SERVICE_TOKEN.
+        CLOUDFLARE_XAPIDS_EXECUTOR_WACLI_ACCESS_WACLI_GATEWAY_PRODUCTION_SERVICE_TOKEN.
       `,
       fields: object({
         clientId: string({ minLength: 1, title: "Client ID", description: "The token's CF-Access-Client-Id value, ending in `.access`." }),
