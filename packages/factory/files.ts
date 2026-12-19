@@ -3,7 +3,7 @@ import { mutation, number, object, query, string } from "apps";
 import { Effect, Result, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
-import { type FactoryAccount, FactoryApi, FileTooLarge, InvalidFileInput, runTool } from "./factory-api.js";
+import { type FactoryAccount, FactoryApi, FileTooLarge, InvalidInput, runTool } from "./factory-api.js";
 
 /** The most the app moves through itself; Executor's session holds a result several times over within 128 MB. */
 export const maxFileBytes = 4 * 1024 * 1024;
@@ -20,7 +20,7 @@ const workspacePath = (path: string) => {
   const segments = trimmed.split("/");
   const fileName = segments.at(-1) ?? "";
   if (trimmed === "" || trimmed.startsWith("/") || trimmed.includes("\\") || segments.some((segment) => segment === "" || segment === "." || segment === ".."))
-    return Effect.fail(new InvalidFileInput({ message: `Use a path relative to the session's working directory, such as notes/todo.txt, not "${path}".` }));
+    return Effect.fail(new InvalidInput({ message: `Use a path relative to the session's working directory, such as notes/todo.txt, not "${path}".` }));
   return Effect.succeed({ path: trimmed, fileName, nested: segments.length > 1 });
 };
 
@@ -36,7 +36,7 @@ const bytesOf = (content: string, encoding: "text" | "base64") => {
   if (encoding === "text") return Effect.succeed(new TextEncoder().encode(content));
   return Result.match(Base64.decode(content.replace(/\s/g, "")), {
     onSuccess: Effect.succeed,
-    onFailure: () => Effect.fail(new InvalidFileInput({ message: "content isn't valid base64; send text with encoding: text, or base64 with encoding: base64." })),
+    onFailure: () => Effect.fail(new InvalidInput({ message: "content isn't valid base64; send text with encoding: text, or base64 with encoding: base64." })),
   });
 };
 
@@ -75,7 +75,7 @@ export const uploadFile = Effect.fn("factory.uploadFile")(function* (input: Uplo
   for (const [name, value] of Object.entries(slot.uploadFormFields)) form.append(name, value);
   // A copy, because Blob takes only ArrayBuffer-backed views and the decoded bytes may not be.
   form.append("file", new Blob([bytes.slice()], { type: contentType }), target.fileName);
-  yield* api.presigned(HttpClientRequest.post(slot.uploadUrl).pipe(HttpClientRequest.bodyFormData(form)));
+  yield* api.withoutKey(HttpClientRequest.post(slot.uploadUrl).pipe(HttpClientRequest.bodyFormData(form)));
   const done = yield* api.post(
     computerPath(input.computerId, target.fileName, "complete-upload"),
     target.nested ? { transferId: slot.transferId, sessionId: input.sessionId, destPath: target.path } : { transferId: slot.transferId, sessionId: input.sessionId },
@@ -106,7 +106,7 @@ export const downloadFile = Effect.fn("factory.downloadFile")(function* (input: 
     DownloadLink,
   );
   if (link.byteLength > maxFileBytes) return yield* tooLarge(link.byteLength, "api.computers.createComputerFileDownload");
-  const bytes = yield* api.presigned(HttpClientRequest.get(link.downloadUrl));
+  const bytes = yield* api.withoutKey(HttpClientRequest.get(link.downloadUrl));
   return { path: target.path, byteLength: bytes.byteLength, ...contentOf(bytes) };
 });
 

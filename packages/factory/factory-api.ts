@@ -33,13 +33,13 @@ export class FileTooLarge extends Schema.TaggedError<FileTooLarge>()("FileTooLar
   recovery: Recovery,
 }) {}
 
-/** File input the app can't send: content that isn't base64, or a path outside the session's directory. */
-export class InvalidFileInput extends Schema.TaggedError<InvalidFileInput>()("InvalidFileInput", {
+/** Input the app can't send: file content that isn't base64, a path outside the session's directory, or a foreign webhook host. */
+export class InvalidInput extends Schema.TaggedError<InvalidInput>()("InvalidInput", {
   message: Schema.String,
 }) {}
 
 export type FactoryError = FactoryRefusal | FactoryUnreachable;
-export type FileError = FileTooLarge | InvalidFileInput;
+export type InputError = FileTooLarge | InvalidInput;
 
 /** Query fields; undefined ones are left out. */
 export type Query = Readonly<Record<string, string | number | boolean | undefined>>;
@@ -47,10 +47,14 @@ export type Query = Readonly<Record<string, string | number | boolean | undefine
 export class FactoryApi extends Context.Service<
   FactoryApi,
   {
+    /** `path` is on the account's region host, or a full https URL on another Factory host. */
     readonly get: <A>(path: string, query: Query, answer: Schema.Codec<A>) => Effect.Effect<A, FactoryError>;
     readonly post: <A>(path: string, body: Schema.Json, answer: Schema.Codec<A>) => Effect.Effect<A, FactoryError>;
-    /** Sends a request to one of Factory's presigned storage links, without the key, and returns the body's bytes. */
-    readonly presigned: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<Uint8Array, FactoryError>;
+    /**
+     * Sends a request without the key, to a presigned storage link or the automation webhook
+     * receiver, and returns the body's bytes.
+     */
+    readonly withoutKey: (request: HttpClientRequest.HttpClientRequest) => Effect.Effect<Uint8Array, FactoryError>;
   }
 >()("@executor.sh/factory/FactoryApi", {
   make: (account: FactoryAccount) =>
@@ -79,25 +83,26 @@ export class FactoryApi extends Context.Service<
           }),
         );
 
+      // A path on the account's region host, or a full https URL on another Factory host.
       const url = (path: string, query: Query) => {
         const params = new URLSearchParams();
         for (const [name, value] of Object.entries(query)) if (value !== undefined) params.set(name, String(value));
         const search = params.toString();
-        return `${origin}${path}${search === "" ? "" : `?${search}`}`;
+        return `${path.startsWith("https://") ? "" : origin}${path}${search === "" ? "" : `?${search}`}`;
       };
 
-      const presigned = (request: HttpClientRequest.HttpClientRequest) =>
+      const withoutKey = (request: HttpClientRequest.HttpClientRequest) =>
         Effect.gen(function* () {
           const response = yield* client.execute(request);
           if (response.status < 200 || response.status >= 300) return yield* refusal(response);
           return new Uint8Array(yield* response.arrayBuffer);
         }).pipe(
-          Effect.catchTag("HttpClientError", (error) => Effect.fail(new FactoryUnreachable({ message: `Factory's storage didn't answer: ${error.message}` }))),
-          Effect.withSpan("factory_api.presigned", { attributes: { method: request.method } }),
+          Effect.catchTag("HttpClientError", (error) => Effect.fail(new FactoryUnreachable({ message: `Factory didn't answer: ${error.message}` }))),
+          Effect.withSpan("factory_api.without_key", { attributes: { method: request.method } }),
         );
 
       return {
-        presigned,
+        withoutKey,
         get: (path, query, answer) => send(HttpClientRequest.get(url(path, query)), answer).pipe(Effect.withSpan("factory_api.get", { attributes: { path } })),
         post: (path, body, answer) =>
           send(HttpClientRequest.post(url(path, {})).pipe(HttpClientRequest.bodyJsonUnsafe(body)), answer).pipe(
@@ -120,7 +125,7 @@ export interface CallContext {
  * handle for the key. A refusal leaves as OpenapiResponseError, which Executor shows with Factory's
  * status, as it does for the generated tools (TDD D3).
  */
-export const runTool = <A>(ctx: CallContext, account: FactoryAccount, program: Effect.Effect<A, FactoryError | FileError, FactoryApi>): Promise<A> =>
+export const runTool = <A>(ctx: CallContext, account: FactoryAccount, program: Effect.Effect<A, FactoryError | InputError, FactoryApi>): Promise<A> =>
   Effect.runPromise(
     program.pipe(
       Effect.catchTags({
@@ -132,7 +137,7 @@ export const runTool = <A>(ctx: CallContext, account: FactoryAccount, program: E
           ),
         FactoryUnreachable: ({ message }) => Effect.fail(new ProviderError({ reason: "unavailable", upstream: { code: "unreachable", message } })),
         FileTooLarge: ({ message, recovery }) => Effect.fail(new OpenapiResponseError({ code: "FileTooLarge", status: 413, message, recovery })),
-        InvalidFileInput: ({ message }) => Effect.fail(new OpenapiResponseError({ code: "InvalidFileInput", status: 400, message })),
+        InvalidInput: ({ message }) => Effect.fail(new OpenapiResponseError({ code: "InvalidInput", status: 400, message })),
       }),
       Effect.provide(FactoryApi.layer(account).pipe(Layer.provide(FetchHttpClient.layer))),
       Effect.provideService(FetchHttpClient.Fetch, ctx.fetch),

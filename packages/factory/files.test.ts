@@ -32,7 +32,7 @@ test("given a path that climbs out of the working directory, uploadFile refuses 
 
   const failure = await Effect.runPromise(Effect.flip(provide(uploadFile({ computerId, sessionId, path: "../etc/passwd", content: "x" }))));
 
-  assert.deepEqual([failure._tag, requests.length], ["InvalidFileInput", 0]);
+  assert.deepEqual([failure._tag, requests.length], ["InvalidInput", 0]);
 });
 
 test("uploadFile asks Factory for a link, posts the form fields and file to storage without the key, then completes into the nested path", async () => {

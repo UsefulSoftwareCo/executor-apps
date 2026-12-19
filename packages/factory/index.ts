@@ -2,9 +2,11 @@ import { accountRouter, decodeJson, defineApp, defineProvider, object, plain, ro
 import { always } from "apps/operations/approval";
 import { liveOpenapiRouter } from "apps/openapi";
 import { icons } from "./icon.js";
+import { analyticsRoutes, analyticsTool } from "./analytics.js";
 import type { FactoryAccount } from "./factory-api.js";
 import { downloadFileTool, uploadFileTool } from "./files.js";
 import { kinds, methods, securitySchemes } from "./openapi.js";
+import { listLegacyReportsTool, sendWebhookTool } from "./routes.js";
 import { loadSpec, parseRegion, type Region, refusalFetch, regionOrigin } from "./spec.js";
 import { waitForBuildTool, waitForRunTool, waitForTurnTool, waitUntilReadyTool } from "./waits.js";
 
@@ -64,10 +66,18 @@ export default defineApp(
             title: "Factory sessions",
             description: "Wait for a Droid turn and read Droid's replies.",
           }),
-          automations: router(await accountRouter(accounts, (account) => router({ waitForRun: waitForRunTool(factoryAccount(account)) }), { signal }), {
-            title: "Factory automations",
-            description: "Wait for an automation run to finish.",
-          }),
+          automations: router(
+            await accountRouter(
+              accounts,
+              (account) =>
+                withApprovals(
+                  router({ waitForRun: waitForRunTool(factoryAccount(account)), sendWebhook: sendWebhookTool(factoryAccount(account)) }),
+                  (tool) => (tool.kind === "mutation" ? always() : undefined),
+                ),
+              { signal },
+            ),
+            { title: "Factory automations", description: "Wait for an automation run to finish, and send a delivery to an automation's webhook." },
+          ),
           environments: router(await accountRouter(accounts, (account) => router({ waitForBuild: waitForBuildTool(factoryAccount(account)) }), { signal }), {
             title: "Factory environments",
             description: "Wait for an environment's build to finish.",
@@ -88,6 +98,22 @@ export default defineApp(
             ),
             { title: "Factory computers", description: "Wait for a computer to become ready, and move whole files to and from its workspace." },
           ),
+          analytics: router(
+            await accountRouter(
+              accounts,
+              (account) =>
+                router(Object.fromEntries(Object.entries(analyticsRoutes).map(([name, route]) => [name, analyticsTool(factoryAccount(account), route)]))),
+              { signal },
+            ),
+            {
+              title: "Factory analytics",
+              description: "The nine analytics routes outside Factory's OpenAPI document: sessions, cost, tools, activity, productivity, pull requests, tickets and projects.",
+            },
+          ),
+          readinessReports: router(await accountRouter(accounts, (account) => router({ listLegacyReports: listLegacyReportsTool(factoryAccount(account)) }), { signal }), {
+            title: "Factory readiness reports",
+            description: "The organization's agent readiness reports through Factory App's own route.",
+          }),
           api: router(
             await accountRouter(
               accounts,
@@ -125,7 +151,8 @@ export default defineApp(
             "Run Factory's Droid in the cloud and manage sessions, computers, environments, automations, AutoWiki, agent profiles, service accounts and the organization.",
           instructions:
             "Start a cloud Droid turn with api.droid.executeDroidTurn, then read Droid's answer with sessions.waitForTurn, calling it again while done is false. A refusal reads FactoryRefusal (HTTP <status>) with Factory's code and reason; " +
-            "plan and feature gates show this way, since every tool is listed on every plan.",
+            "plan and feature gates show this way, since every tool is listed on every plan. " +
+            "api.analytics holds the two analytics operations in Factory's spec (tokens, users); analytics holds the nine documented outside it.",
           icons,
         },
       ),
