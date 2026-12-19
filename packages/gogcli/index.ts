@@ -207,7 +207,7 @@ const routes = (entries: readonly Entry[]): Record<string, RouterChild<Context, 
 const entries = commands.map((command) => ({ path: toolPath(command), command }));
 
 const instructions = `
-Each tool runs one gog ${gogVersion} command on the gog gateway, where gog is signed in to the accounts \`av\`, \`alex\`, \`ixandru\` and \`xapids\`. The tool path is gog's command path, with hyphens turned into camelCase: \`gog sheets delete-dimension\` is \`sheets.deleteDimension\`. Inputs are gog's own positionals and flags under the same names; \`account\` always means \`--account\`, so a positional or flag of a name already taken gets \`Arg\` or \`Flag\` appended, such as AdSense's \`accountArg\`.
+Each tool runs one gog ${gogVersion} command on the gog gateway, where gog is signed in to several Google accounts. The tool path is gog's command path, with hyphens turned into camelCase: \`gog sheets delete-dimension\` is \`sheets.deleteDimension\`. Inputs are gog's own positionals and flags under the same names; \`account\` always means \`--account\`, so a positional or flag of a name already taken gets \`Arg\` or \`Flag\` appended, such as AdSense's \`accountArg\`.
 
 Always pass \`account\`, as an alias or the account's email: the gateway sets no default account, so a Google API command without it fails with gog's exit 2 "missing --account". \`auth.alias.list\` maps each alias to its email, and \`auth.list\` lists every signed-in account with its services and scopes; neither needs \`account\`.
 

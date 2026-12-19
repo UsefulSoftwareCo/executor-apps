@@ -49,7 +49,7 @@ test("account keeps gog's help and says to always pass it, json keeps gog's help
   const { properties } = plan(command("gmail.search")).inputSchema as { properties: Record<string, { description?: string }> };
   assert.equal(
     properties.account?.description,
-    "Account email, alias, or auto for authenticated Google API commands. Always pass it, as an alias (`av`, `alex`, `ixandru`, `xapids`) or an email: the gateway sets no default account. `auth.alias.list` lists the aliases.",
+    "Account email, alias, or auto for authenticated Google API commands. Always pass it, as an alias or an email: the gateway sets no default account. `auth.alias.list` lists the aliases and their emails.",
   );
   assert.equal(properties.json?.description, "Output JSON to stdout (best for scripting). The app passes --json unless this is false.");
   assert.equal(properties.readonly?.description, undefined);
