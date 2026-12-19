@@ -3,6 +3,7 @@ import { always } from "apps/operations/approval";
 import { liveOpenapiRouter } from "apps/openapi";
 import { icons } from "./icon.js";
 import type { FactoryAccount } from "./factory-api.js";
+import { downloadFileTool, uploadFileTool } from "./files.js";
 import { kinds, methods, securitySchemes } from "./openapi.js";
 import { loadSpec, parseRegion, type Region, refusalFetch, regionOrigin } from "./spec.js";
 import { waitForBuildTool, waitForRunTool, waitForTurnTool, waitUntilReadyTool } from "./waits.js";
@@ -71,10 +72,22 @@ export default defineApp(
             title: "Factory environments",
             description: "Wait for an environment's build to finish.",
           }),
-          computers: router(await accountRouter(accounts, (account) => router({ waitUntilReady: waitUntilReadyTool(factoryAccount(account)) }), { signal }), {
-            title: "Factory computers",
-            description: "Wait for a computer to become ready.",
-          }),
+          computers: router(
+            await accountRouter(
+              accounts,
+              (account) =>
+                withApprovals(
+                  router({
+                    waitUntilReady: waitUntilReadyTool(factoryAccount(account)),
+                    uploadFile: uploadFileTool(factoryAccount(account)),
+                    downloadFile: downloadFileTool(factoryAccount(account)),
+                  }),
+                  (tool) => (tool.kind === "mutation" ? always() : undefined),
+                ),
+              { signal },
+            ),
+            { title: "Factory computers", description: "Wait for a computer to become ready, and move whole files to and from its workspace." },
+          ),
           api: router(
             await accountRouter(
               accounts,
