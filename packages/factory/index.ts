@@ -2,8 +2,10 @@ import { accountRouter, decodeJson, defineApp, defineProvider, object, plain, ro
 import { always } from "apps/operations/approval";
 import { liveOpenapiRouter } from "apps/openapi";
 import { icons } from "./icon.js";
+import type { FactoryAccount } from "./factory-api.js";
 import { kinds, methods, securitySchemes } from "./openapi.js";
 import { loadSpec, parseRegion, type Region, refusalFetch, regionOrigin } from "./spec.js";
+import { waitForTurnTool } from "./waits.js";
 
 /** The account's region, or the error its health check and tools report. */
 const accountRegion = (account: { fields: { region: string } }): Region => {
@@ -11,6 +13,11 @@ const accountRegion = (account: { fields: { region: string } }): Region => {
   if (region === undefined) throw new Error("Enter us or eu as the Region, or leave it blank for US.");
   return region;
 };
+
+const factoryAccount = (account: { fields: { token: string; region: string } }): FactoryAccount => ({
+  token: account.fields.token,
+  region: accountRegion(account),
+});
 
 const Whoami = object({ userId: string(), orgId: string() });
 
@@ -52,6 +59,10 @@ export default defineApp(
     return {
       tools: router(
         {
+          sessions: router(await accountRouter(accounts, (account) => router({ waitForTurn: waitForTurnTool(factoryAccount(account)) }), { signal }), {
+            title: "Factory sessions",
+            description: "Wait for a Droid turn and read Droid's replies.",
+          }),
           api: router(
             await accountRouter(
               accounts,
@@ -88,7 +99,7 @@ export default defineApp(
           description:
             "Run Factory's Droid in the cloud and manage sessions, computers, environments, automations, AutoWiki, agent profiles, service accounts and the organization.",
           instructions:
-            "Start a cloud Droid turn with api.droid.executeDroidTurn. A refusal reads FactoryRefusal (HTTP <status>) with Factory's code and reason; " +
+            "Start a cloud Droid turn with api.droid.executeDroidTurn, then read Droid's answer with sessions.waitForTurn, calling it again while done is false. A refusal reads FactoryRefusal (HTTP <status>) with Factory's code and reason; " +
             "plan and feature gates show this way, since every tool is listed on every plan.",
           icons,
         },

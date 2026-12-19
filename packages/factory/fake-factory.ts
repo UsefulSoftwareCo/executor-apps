@@ -4,6 +4,9 @@
 import assert from "node:assert/strict";
 import { createAppHandler, hostContext, isolatedCacheSession } from "apps/host";
 import type { JsonObject } from "apps";
+import { Effect, Layer } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { FactoryApi } from "./factory-api.ts";
 import { specUrl } from "./spec.ts";
 
 const problemDetails = { $ref: "#/components/schemas/ErrorResponse" };
@@ -157,3 +160,28 @@ export const hostFactory = async ({ region = "us" }: { readonly region?: string 
     },
   };
 };
+
+/**
+ * Provides the real FactoryApi to `program`, over a fake Factory that answers each request with
+ * `answer`. Requests are recorded in `requests`.
+ */
+export const withFakeFactory = (answer: Answer, { region = "us" }: { readonly region?: "us" | "eu" } = {}) => {
+  const requests: Request[] = [];
+  const fetch = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      requests.push(request.clone());
+      return answer(request);
+    },
+    { preconnect: () => {} },
+  );
+  const provide = <A, E>(program: Effect.Effect<A, E, FactoryApi>) =>
+    program.pipe(
+      Effect.provide(FactoryApi.layer({ token: syntheticKey, region }).pipe(Layer.provide(FetchHttpClient.layer))),
+      Effect.provideService(FetchHttpClient.Fetch, fetch),
+    );
+  return { requests, fetch, provide };
+};
+
+/** A Factory problem-details refusal. */
+export const problem = (status: number, detail: string) => Response.json({ detail, status, title: "Refused" }, { status });
