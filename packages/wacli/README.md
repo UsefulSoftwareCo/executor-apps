@@ -33,7 +33,7 @@ Nothing is retried, 429 included.
 
 Up to 8 jobs run at once, a finished job's output stays for an hour, and a gateway restart loses every job. The gateway pauses an account's sync only for one-shot runs, so a background run on `alex`, `av` or `ixandru` fails at once on wacli's store lock. Pairing tests run as jobs with `store` set to a relative folder, which lives in the job's run folder and goes with it.
 
-**Limits:** the gateway allows 120 calls a minute and 4 at once, shared by everyone on the token. Cloudflare cuts a response at 125 s.
+**Limits:** the gateway counts limits per caller, so this app has its own budget: 120 calls a minute with bursts of 20, and 4 calls open at once. Its runner also caps CLI processes at 12 for all callers, jobs included. A 429 `rate_limited` names the limit it hit in `limit` (`per_minute`, `in_flight` or `runner_busy`), and the call didn't run. Cloudflare cuts a response at 125 s.
 
 **Descriptions:** each command tool's description is wacli's help up to `Global Flags:`, then one shared footer (`footer` in `index.ts`) with what the CLI wouldn't tell a person on fleet-2: what to pass, the shared limits, files, stdin and jobs, typical timings, the `sync health` blip after a store write, checking state after a failure, and wacli's own untrusted-content sentence. The router has no instructions.
 

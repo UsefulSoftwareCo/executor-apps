@@ -183,8 +183,10 @@ describe("wacli app", () => {
     assert.equal(host.requests.at(-1)?.url, "https://wacli.xapids.com/v2/jobs/job-1?stdout_offset=0&stderr_offset=0");
   });
 
-  test("given the gateway's JSON refusal, the call fails with GatewayRefused carrying its code, status and text", async () => {
-    host.answerWith(() => Response.json({ request_id: "req-2", error: { code: "rate_limited", message: "4 requests already running" } }, { status: 429 }));
+  test("given the gateway's JSON refusal, the call fails with GatewayRefused carrying its code, status, text and limit", async () => {
+    host.answerWith(() =>
+      Response.json({ request_id: "req-2", error: { code: "rate_limited", message: "over 120 requests a minute for this caller and tool", limit: "per_minute" } }, { status: 429 }),
+    );
 
     const called = await host.call("messages.list", { account: "av", json: true });
 
@@ -194,8 +196,8 @@ describe("wacli app", () => {
       source: "app",
       errorName: "GatewayRefused",
       code: "rate_limited",
-      message: "4 requests already running",
-      fields: { status: 429 },
+      message: "over 120 requests a minute for this caller and tool",
+      fields: { status: 429, limit: "per_minute" },
     });
   });
 

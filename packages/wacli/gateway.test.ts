@@ -83,11 +83,11 @@ test("run sends one POST /v2/run with both Access headers, only through the call
 });
 
 test("given the gateway's 429 rate_limited, run fails with GatewayRefused after one request, with no retry", async () => {
-  const rateLimited = { request_id: "req-2", error: { code: "rate_limited", message: "4 requests already running" } };
+  const rateLimited = { request_id: "req-2", error: { code: "rate_limited", message: "4 requests already open for this caller and tool", limit: "in_flight" } };
 
   const { requests, error } = failureFor(() => Response.json(rateLimited, { status: 429 }));
 
-  assert.deepEqual(await error, new GatewayRefused({ code: "rate_limited", status: 429, message: "4 requests already running" }));
+  assert.deepEqual(await error, new GatewayRefused({ code: "rate_limited", status: 429, message: "4 requests already open for this caller and tool", limit: "in_flight" }));
   assert.equal(requests.length, 1);
 });
 

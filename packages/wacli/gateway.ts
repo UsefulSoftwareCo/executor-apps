@@ -54,13 +54,19 @@ export type JobAck = typeof JobAck.Type;
 const GatewayHealth = Schema.Record(Schema.String, Schema.Json);
 export type GatewayHealth = typeof GatewayHealth.Type;
 
-const GatewayErrorBody = Schema.Struct({ error: Schema.Struct({ code: Schema.String, message: Schema.String }) });
+const GatewayErrorBody = Schema.Struct({
+  error: Schema.Struct({ code: Schema.String, message: Schema.String, limit: Schema.optional(Schema.String) }),
+});
 
-/** The gateway's own JSON refusal. Executor prints code and status; message is the gateway's text. */
+/**
+ * The gateway's own JSON refusal. Executor prints code, status and limit; message is the gateway's
+ * text. A 429 names the limit it hit: `per_minute`, `in_flight` or `runner_busy`.
+ */
 export class GatewayRefused extends Schema.TaggedError<GatewayRefused>()("GatewayRefused", {
   code: Schema.String,
   status: Schema.Number,
   message: Schema.String,
+  limit: Schema.optional(Schema.String),
 }) {}
 
 /** Access refused the service token: a 401, or the gateway's 403 `caller_not_allowed`. */
@@ -113,7 +119,8 @@ export class WacliGateway extends Context.Service<
       if (status === 401) return new GatewayAccessDenied({ status });
       if (Schema.is(GatewayErrorBody)(body)) {
         if (status === 403 && body.error.code === "caller_not_allowed") return new GatewayAccessDenied({ status });
-        return new GatewayRefused({ code: body.error.code, status, message: body.error.message });
+        const { code, message, limit } = body.error;
+        return new GatewayRefused({ code, status, message, ...(limit === undefined ? {} : { limit }) });
       }
       if (status === 504 || status === 524) return new GatewayTimeout({ status });
       return new GatewayUnreachable({ status });
