@@ -2,6 +2,7 @@ import {
   boolean,
   defineApp,
   defineProvider,
+  dynamicSkills,
   header,
   json,
   jsonSchema,
@@ -26,6 +27,7 @@ import { GatewayAccess, type GatewayError, gatewayHost, type GatewayRefused, Gog
 import { icons } from "./icon.js";
 import { argv, description, plan, servers, toolPath } from "./invocation.js";
 import { envelope, jobSnapshot } from "./result.js";
+import { appSkills, github, type Upstream } from "./upstream-skill.js";
 
 type Account = { headers(): Record<string, string> };
 
@@ -82,7 +84,7 @@ const gateway = defineProvider({
   },
 });
 
-const requirements = { user: { accounts: { gateway } }, icons };
+const requirements = { app: { accounts: { github } }, user: { accounts: { gateway } }, icons };
 type Context = QueryContext<typeof requirements>;
 type WriteContext = MutationContext<typeof requirements>;
 
@@ -206,33 +208,41 @@ const routes = (entries: readonly Entry[]): Record<string, RouterChild<Context, 
   );
 const entries = commands.map((command) => ({ path: toolPath(command), command }));
 
+// The router's instructions publish as the generated `tools` skill. The rules live in the app's own
+// skill, so this only points there and lists gog's global flags, which come from commands.ts.
 const instructions = `
-Each tool runs one gog ${gogVersion} command on the gog gateway, where gog is signed in to several Google accounts. The tool path is gog's command path, with hyphens turned into camelCase: \`gog sheets delete-dimension\` is \`sheets.deleteDimension\`. Inputs are gog's own positionals and flags under the same names; \`account\` always means \`--account\`, so a positional or flag of a name already taken gets \`Arg\` or \`Flag\` appended, such as AdSense's \`accountArg\`.
-
-Always pass \`account\`, as an alias or the account's email: the gateway sets no default account, so a Google API command without it fails with gog's exit 2 "missing --account". \`auth.alias.list\` maps each alias to its email, and \`auth.list\` lists every signed-in account with its services and scopes; neither needs \`account\`.
-
-The app adds \`--json\` unless you pass \`json: false\`, and nothing else. gog's own flags are the only guards: pass \`readonly\`, \`dryRun\`, \`force\`, \`gmailNoSend\`, \`enableCommands\` or \`wrapUntrusted\` as you would at a terminal. gog checks many arguments only when it runs; read its usage error and call again.
-
-The 120 commands gog's read-only profile allows run at once. Every other command is a write, auth and config included, and runs only once Executor approves the call; your connection's approval mode decides who approves. A write can finish after its call has failed, such as when the execution times out. So tag what you create with gog's own markers: \`privateProp\` (\`--private-prop\`) on Calendar events, \`custom\` (\`--custom\`) on contacts, \`label\` (\`--label\`) on imported mail, and a unique name on Drive files, which gog can't tag. Before you retry a write that timed out, search for the tag or name.
-
-Every finished run returns \`{ exitCode, result, stderr, files, stdoutTruncated, filesTruncated }\`, whatever the exit code. \`result\` is gog's stdout, parsed when it is JSON, and text when it isn't or was cut off at 4 MiB. Each file gog leaves in the run's folder, except an upload it left unchanged, comes back in \`files\` as \`{ name, size, content }\`, where \`content\` is an image block for PNG, JPEG, GIF and WebP and a resource block at \`gog:///files/<name>\` for anything else, typed from the file's first bytes, then its name. A tool fails only when the gateway refuses the run, such as with status 429 when this app's 120 calls a minute or 4 open calls are used up (the message names which), or 504 when the run passes \`timeoutSeconds\` (default 60). The app sends each call once and never retries.
-
-Three time limits stack: Executor ends a code execution after about 60 seconds and loses every result in it, Cloudflare gives up after 125 seconds, and the gateway kills a run at \`timeoutSeconds\` (at most 300). So pass \`background: true\` to any tool for a run that may take more than about 50 seconds, such as \`drive.du\` on a large Drive; it returns \`{ jobId, startedAt }\` at once. \`mcp\`, \`drive.changes.serve\` and \`gmail.settings.watch.serve\` never exit, so they always start as jobs. Return every job ID from the code execution before doing anything else with it: the gateway can't list jobs, so a lost ID can't be found again, and its job runs on. Read a job's output by byte offset with \`gateway.jobs.read\`, write to its stdin with \`gateway.jobs.stdin\` (start it with \`keepStdinOpen: true\`; \`mcp\` takes one JSON-RPC message per line), and stop and remove it with \`gateway.jobs.stop\`. The two serve commands run on the gateway, but nothing outside it can reach them, so they receive nothing.
-
-Every run gets its own folder on the gateway, gog's working folder, deleted when the run ends. To upload, pass \`files: [{ name, contentBase64 }]\` (at most 20) and give gog that plain name as the path, such as \`drive.upload({ account, localPath: "q4.pdf", files: [{ name: "q4.pdf", contentBase64 }] })\`. To download, always pass \`out: "./"\` (or a relative file name), or \`outDir: "./"\` on the Gmail thread tools: gog's default download folders on the gateway are not writable, so a download without it fails with gog's own write error. \`gmail.drafts.get\` with \`download\` has no such flag, so fetch a draft's attachments with \`gmail.attachment\` instead.
+Before a first call, read this app's skill \`gogcli\`: how each tool runs a gog command, which Google account to pass, how writes, files and long runs work, and gog's own guidance.
 
 gog's global flags, on every tool:
 ${globalFlags.map((flag) => `- \`${flag.name}\`: ${flag.help}`).join("\n")}
 `;
 
-export default defineApp(requirements, {
-  tools: router(
-    { ...routes(entries), gateway: router({ health, jobs }) },
-    {
-      title: "gogcli",
-      description: "gog, the Google Workspace CLI, through the gog gateway: Gmail, Calendar, Drive, Docs, Sheets and more, with gog's own commands, flags and output.",
-      icons,
-      instructions,
-    },
-  ),
-});
+// gog's own skill, from openclaw/gogcli. The cuts are what only applies to a local gog: keyring
+// and OAuth setup, which fleet-2's admins do, and gog's repository.
+const gog: Upstream = {
+  name: "gog",
+  heading: "gog's own guidance",
+  intro:
+    "What follows is gog's own skill, from openclaw/gogcli, without its local setup. Its examples are gog command lines: run each as the matching tool, with `--account` as `account`, every other flag as an input in camelCase (`--wrap-untrusted` is `wrapUntrusted: true`), and a local file such as `--file data.md` passed in `files`. Where it and the sections above differ, the sections above hold.",
+  cuts: {
+    sections: ["Auth"],
+    blocks: ["If `GOG_KEYRING_PASSWORD`", "In headless/service agents", "For shared agent environments"],
+    rest: ["Docs:"],
+  },
+};
+
+const tools = router(
+  { ...routes(entries), gateway: router({ health, jobs }) },
+  {
+    title: "gogcli",
+    description: "gog, the Google Workspace CLI, through the gog gateway: Gmail, Calendar, Drive, Docs, Sheets and more, with gog's own commands, flags and output.",
+    icons,
+    instructions,
+  },
+);
+
+export default defineApp(requirements, async (ctx) => ({
+  tools,
+  skills: [],
+  dynamicSkills: dynamicSkills({ list: () => appSkills(ctx, ctx.app.accounts.github, "gogcli", gog) }),
+}));

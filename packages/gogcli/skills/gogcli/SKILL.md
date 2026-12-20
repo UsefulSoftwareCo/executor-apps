@@ -1,11 +1,11 @@
 ---
 name: gogcli
-description: "Use before calling tools.gogcli: how the app runs gog (the Google Workspace CLI) on the gateway, which Google account to pass, how writes, files and long runs work, and where gog's own usage guidance lives."
+description: "Use before calling tools.gogcli: how the app runs gog (the Google Workspace CLI) on the gateway, which Google account to pass, how writes, files and long runs work, and gog's own safety rules and workflows."
 ---
 
 # gogcli
 
-Each `tools.gogcli.*` tool runs one gog command on the gog gateway, signed in to several Google accounts. The tool path is gog's command path in camelCase: `gog sheets delete-dimension` is `sheets.deleteDimension`. Inputs are gog's own positionals and flags under their gog names. For gog's own commands, flags and workflows, read gog's help in each tool's description, or `/skill:gog`.
+Each `tools.gogcli.*` tool runs one gog command on the gog gateway, signed in to several Google accounts. The tool path is gog's command path in camelCase: `gog sheets delete-dimension` is `sheets.deleteDimension`. Inputs are gog's own positionals and flags under their gog names. Each tool's description is gog's help for that command; gog's own guidance closes this skill.
 
 ## Pick the account
 
@@ -21,7 +21,9 @@ A gog field whose name `account` or another app field already holds gets `Arg` o
 
 ## Read the result
 
-Every finished run returns `{ exitCode, result, stderr, files, stdoutTruncated, filesTruncated }`, whatever gog's exit code. Check `exitCode`: gog's own errors, such as a missing Google scope (exit 6), arrive here, not as a tool error. The app adds `--json` unless you pass `json: false`. A tool error means the gateway refused the run: 429 names the limit hit and carries `retryAfterSeconds`; 504 means the run passed `timeoutSeconds`.
+Every finished run returns `{ exitCode, result, stderr, files, stdoutTruncated, filesTruncated }`, whatever gog's exit code. Check `exitCode`: gog's own errors, such as a missing Google scope (exit 6), arrive here, not as a tool error. `result` is gog's stdout, parsed when it is JSON, and text when it isn't or was cut off at 4 MiB. The app adds `--json` unless you pass `json: false`, and nothing else: gog's own flags (`readonly`, `dryRun`, `force`, `gmailNoSend`, `enableCommands`, `wrapUntrusted`) are the only guards. gog checks many arguments only when it runs; read its usage error and call again.
+
+A tool error means the gateway refused the run: 429 when this app's 120 calls a minute or 4 open calls are used up (the message names which) and carries `retryAfterSeconds`; 504 when the run passed `timeoutSeconds` (default 60, at most 300). The app sends each call once and never retries.
 
 ## Writes
 
@@ -33,11 +35,11 @@ Reads, the commands gog's read-only profile allows, run at once. Every other com
 
 ## Files
 
-Uploads go in `files: [{ name, contentBase64 }]` (at most 20); pass gog the plain name as the path, such as `localPath: "q4.pdf"`. For downloads, always pass `out: "./"` (or a relative file name), or `outDir: "./"` on the Gmail thread tools; the file comes back in `files` as an image or resource block. gog's default download folders on the gateway are not writable.
+Uploads go in `files: [{ name, contentBase64 }]` (at most 20); pass gog the plain name as the path, such as `localPath: "q4.pdf"`. For downloads, always pass `out: "./"` (or a relative file name), or `outDir: "./"` on the Gmail thread tools; the file comes back in `files` as an image block for PNG, JPEG, GIF and WebP, and a resource block at `gog:///files/<name>` for anything else. gog's default download folders on the gateway are not writable. `gmail.drafts.get` with `download` has no such flag, so fetch a draft's attachments with `gmail.attachment`.
 
 ## Long runs
 
-Executor ends a code execution after about 60 seconds and loses its results. Pass `background: true` for anything that may take longer, such as `drive.du` on a large Drive, and return the `jobId` from the execution before doing anything else: the gateway can't list jobs. Then use `gateway.jobs.read` (by byte offset), `gateway.jobs.stdin` (needs `keepStdinOpen: true` at start) and `gateway.jobs.stop` (`kill`, `remove`). `mcp`, `drive.changes.serve` and `gmail.settings.watch.serve` always start as jobs; the two serve commands receive nothing from outside the gateway.
+Executor ends a code execution after about 60 seconds and loses its results, and Cloudflare gives up after 125 seconds. Pass `background: true` for anything that may take more than about 50 seconds, such as `drive.du` on a large Drive, and return the `jobId` from the execution before doing anything else: the gateway can't list jobs. Then use `gateway.jobs.read` (by byte offset), `gateway.jobs.stdin` (needs `keepStdinOpen: true` at start) and `gateway.jobs.stop` (`kill`, `remove`). `mcp`, `drive.changes.serve` and `gmail.settings.watch.serve` always start as jobs; the two serve commands receive nothing from outside the gateway.
 
 ## Check the gateway
 

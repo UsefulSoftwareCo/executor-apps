@@ -40,7 +40,8 @@ const hostApp = async () => {
   assert.ok(declared.ok, "requirements failed");
   const { definition } = declared.value.accounts.user.gateway;
   const account = { id: "acc_test1", provider: definition, method: "serviceToken", generation: 1, fields: serviceToken };
-  const context = hostContext({ app: {}, user: { gateway: account } } as never);
+  const github = { id: "acc_test2", provider: declared.value.accounts.app.github.definition, method: "token", generation: 1, fields: { token: "synthetic-token" } };
+  const context = hostContext({ app: { github }, user: { gateway: account } } as never);
   return {
     requests,
     answerWith: (next: unknown) => {
