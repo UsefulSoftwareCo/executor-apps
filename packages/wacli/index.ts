@@ -114,7 +114,7 @@ const callCommand = Effect.fn("wacli.call")(function* (path: string, own: readon
 
 // What running through the gateway adds that wacli's help doesn't say (TDD D9). The last sentence
 // is wacli's own, from docs/integrations.md.
-const footer = `Through the wacli gateway:
+const footer = `Through the wacli gateway (before a first send, read this app's skill \`wacli\`):
 - Always pass \`account\`, so a send can't come from the wrong number. It takes an account name exactly as \`accounts list\` prints it (alex, av, ixandru); a phone number or a label is refused. Without it, wacli uses the gateway's default store, alex today, which can change.
 - Nothing else is set for you either: pass \`json\`, \`timeout\` (wacli's, default 5m) and \`timeout_s\` (the gateway's, default 60, max 300).
 - This app has its own budget: 120 calls a minute with bursts of 20, and 4 calls open at once. The gateway also runs at most 12 CLI processes for all callers. A 429 \`rate_limited\` names the limit it hit (\`per_minute\`, \`in_flight\` or \`runner_busy\`); the call didn't run, and the app never retries.
