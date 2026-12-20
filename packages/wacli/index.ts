@@ -2,6 +2,7 @@ import {
   boolean,
   defineApp,
   defineProvider,
+  dynamicSkills,
   header,
   json,
   mutation,
@@ -22,6 +23,7 @@ import { commands, wacliVersion } from "./commands.js";
 import { GatewayAccess, type GatewayError, gatewayHost, WacliGateway } from "./gateway.js";
 import { icons } from "./icon.js";
 import { argv, type Field, fields, inputSchema } from "./invocation.js";
+import { appSkills, github, type Upstream } from "./upstream-skill.js";
 
 type Account = { headers(): Record<string, string> };
 
@@ -91,7 +93,7 @@ const gateway = defineProvider({
   },
 });
 
-const requirements = { app: { accounts: { gateway } }, icons };
+const requirements = { app: { accounts: { gateway, github } }, icons };
 type Query = QueryContext<typeof requirements>;
 type Mutation = MutationContext<typeof requirements>;
 type Context = Query | Mutation;
@@ -205,13 +207,37 @@ const jobs = router({
   ),
 });
 
-export default defineApp(requirements, {
-  tools: router(
-    { ...routes(commands.map((command) => ({ path: command[0].split("."), command }))), gateway: router({ health, jobs }) },
-    {
-      title: "wacli",
-      description: "wacli, the WhatsApp CLI, through the wacli gateway: every wacli command with its own flags and output.",
-      icons,
-    },
-  ),
-});
+// wacli's own skill, from openclaw/wacli. The cuts are what only applies to a local wacli: its store
+// paths and SQLite checks, sync's terminal output, and the repository and release work.
+const wacli: Upstream = {
+  name: "wacli",
+  heading: "wacli's own guidance",
+  intro:
+    "What follows is wacli's own skill, from openclaw/wacli, without its local store and repository parts. Its examples are wacli command lines: run each as the matching tool, with flags under their own names (`--read-only` is `\"read-only\": true`) and positionals in `args`. Where it and the sections above differ, the sections above hold.",
+  cuts: {
+    sections: ["Sources", "Repo Workflow", "Release"],
+    blocks: [
+      "Do not write `session.db` directly.",
+      "Do not merge account data",
+      "Watch dirty worktrees",
+      "Use `--account NAME` for normal multi-account work.",
+      "Interactive TTY sync progress",
+    ],
+    rest: ["For DB health"],
+  },
+};
+
+const tools = router(
+  { ...routes(commands.map((command) => ({ path: command[0].split("."), command }))), gateway: router({ health, jobs }) },
+  {
+    title: "wacli",
+    description: "wacli, the WhatsApp CLI, through the wacli gateway: every wacli command with its own flags and output.",
+    icons,
+  },
+);
+
+export default defineApp(requirements, async (ctx) => ({
+  tools,
+  skills: [],
+  dynamicSkills: dynamicSkills({ list: () => appSkills(ctx, ctx.app.accounts.github, "wacli", wacli) }),
+}));

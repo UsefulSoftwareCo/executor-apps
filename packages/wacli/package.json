@@ -7,7 +7,7 @@
     "title": "wacli"
   },
   "dependencies": {
-    "apps": "0.0.1-beta.140",
+    "apps": "0.0.1-beta.153",
     "effect": "4.1.4"
   }
 }
