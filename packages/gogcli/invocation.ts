@@ -143,10 +143,14 @@ const serverGuidance =
 const unreachableGuidance = "It runs on the gateway, but nothing outside the gateway's host can reach it, so it receives nothing.";
 
 /** gog's help and usage word for word, then the app's sentences for servers, writes and downloads. */
+// Agents find the app's skill through the tool they are about to call, as in the wacli app.
+const skillPointer = "(before a first call, read this app's skill `gogcli`)";
+
 export const description = (command: GogCommand) =>
   [
     command.help,
     command.usage,
+    skillPointer,
     ...(servers.has(command.path) ? [serverGuidance] : []),
     ...(servers.has(command.path) && command.path !== "mcp" ? [unreachableGuidance] : []),
     ...(command.read ? [] : [writeGuidance]),
