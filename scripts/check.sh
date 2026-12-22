@@ -14,6 +14,9 @@ case "$name" in
   # 0.0.1-beta.151 keeps a downloaded JSON document's text ASCII: Cloudflare's 30 MB document,
   # with a few hundred non-ASCII characters, otherwise exceeds the 128 MB Worker memory limit.
   cloudflare) apps="0.0.1-beta.151" ;;
+  # 0.0.1-beta.153's githubSkills loads a skill whose frontmatter nests metadata, as the upstream
+  # gog and wacli skills these apps read from agent-environments do.
+  gogcli|wacli) apps="0.0.1-beta.153" ;;
 esac
 jq -e --arg n "@executor.sh/$name" --arg apps "$apps" '.name == $n and (.executor.title | type == "string") and (.dependencies.apps == $apps)' "$dir/package.json" >/dev/null \
   || { echo "$name: package.json needs name @executor.sh/$name, executor.title and apps $apps"; exit 1; }
