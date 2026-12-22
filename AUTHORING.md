@@ -155,7 +155,10 @@ packages besides typecheck and deploy.
 ## Verify
 
 Run `scripts/check.sh <id>`. It typechecks the package, compiles an OpenAPI
-document and reports tool counts, and deploys to the throwaway local Executor.
+document and reports tool counts, and deploys to a throwaway local Executor that
+it starts and deletes itself. It refuses to run while `EXECUTOR_HOST` is set. Never
+test-deploy with `executor apps create` or `executor apps deploy` directly: they use
+the machine's saved sign-in, which can be someone's real organization.
 An OpenAPI package with zero tools, or with many skipped operations you have not
 explained, is not done. Large `multiple_hosts` skips usually mean the spec
 spans several origins; note them in the README.

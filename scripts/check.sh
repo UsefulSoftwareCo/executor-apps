@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks one package: typecheck, OpenAPI compile (when it has openapi.ts), and a deploy
-# to the throwaway local Executor. Usage: scripts/check.sh <package>
+# Checks one package: typecheck, OpenAPI compile (when it has openapi.ts), and a deploy to a
+# throwaway local Executor that deploy.sh starts and deletes. Usage: scripts/check.sh <package>
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 name="$1"
@@ -44,4 +44,4 @@ echo "$name: typecheck ok"
 if [ -f "$dir/openapi.ts" ]; then
   (cd "$root" && node scripts/tools.ts "$name" 2>&1 | grep -v 'extra certs') || exit 1
 fi
-"$root/scripts/deploy.sh" "$name"
+exec "$root/scripts/deploy.sh" "$name"
