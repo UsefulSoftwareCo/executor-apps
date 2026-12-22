@@ -16,8 +16,7 @@ To run your own copy of an app, or a modified one, deploy its directory with the
 executor apps create --name "Resend" --files packages/resend
 ```
 
-`scripts/deploy.sh <id>...` does the same for several packages and updates apps that already
-exist (`EXECUTOR_HOST` selects the Executor; `.local/env` can set it).
+This deploys to the Executor you signed in to last; pass `--host` to choose another.
 
 ## Layout
 
@@ -36,8 +35,12 @@ files, icons and verification. Then:
 
 ```sh
 bun install
-scripts/check.sh <id>    # typecheck, compile the OpenAPI document, deploy to a local Executor
+scripts/check.sh <id>    # typecheck, compile the OpenAPI document, test-deploy to a throwaway Executor
 ```
+
+The test deploy never touches an Executor you use. `scripts/deploy.sh` starts its own on loopback
+with an empty home directory, so your saved sign-in is out of its reach, and deletes it afterwards.
+It refuses to run while `EXECUTOR_HOST` is set. It needs the `executor` CLI, but no sign-in.
 
 ## Catalog feed
 
