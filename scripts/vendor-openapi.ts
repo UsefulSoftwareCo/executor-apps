@@ -13,6 +13,7 @@
 // Usage: node scripts/vendor-openapi.ts <package> [--lodgify-v2 <file>]
 //   tomtom           fetches TomTom's API Explorer documents (YAML, converted with js-yaml via npx).
 //   apple-app-store  fetches Apple's App Store Connect OpenAPI zip and unpacks it with `unzip`.
+//   unifi            fetches Ubiquiti's Site Manager, Network, Protect, InnerSpace and Mobility documents.
 //   lodgify          fetches the v1 document from Lodgify's ReadMe API registry. The v2 document is
 //                    only served to a browser that passed docs.lodgify.com's Cloudflare check: open
 //                    https://docs.lodgify.com/reference/getallpropertiesasync, run
@@ -84,6 +85,12 @@ const saved = (url: string, file: string, uri: string): Fetched => {
 };
 
 const tomtom = (name: string) => `https://docs.tomtom.com/assets/openapi/${name}`;
+// UniFi: pinned versions of Ubiquiti's published documents. packages/unifi/document.ts corrects them
+// when they load, so a bump is a version change here followed by the package's tests.
+const unifi = (api: string, version: string) => ({
+  file: `${api}.json`,
+  parts: [async () => ({ fetched: await json(`https://developer.ui.com/${api}/v${version}/openapi.json`) })],
+});
 const lodgifyV2 = (() => {
   const index = process.argv.indexOf("--lodgify-v2");
   return index === -1 ? undefined : process.argv[index + 1];
@@ -114,6 +121,13 @@ const outputs: Record<string, readonly Output[]> = {
         }),
       ],
     },
+  ],
+  unifi: [
+    unifi("site-manager", "1.0.0"),
+    unifi("network", "11.1.61"),
+    unifi("protect", "7.4.119"),
+    unifi("innerspace", "1.3.23"),
+    unifi("mobility", "1.0.0"),
   ],
   lodgify: [
     { file: "v1.json", parts: [async () => ({ fetched: await json("https://dash.readme.com/api/v1/api-registry/1r3vdmvp00hhj") })] },
