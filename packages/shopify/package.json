@@ -1,6 +1,6 @@
 {
   "name": "@executor.sh/shopify",
-  "description": "Products, orders, customers, inventory, collections, discounts and the rest of Shopify's Admin GraphQL API.",
+  "description": "Products, orders, customers, inventory, collections, discounts and the rest of Shopify's Admin GraphQL API, plus product search across Shopify stores.",
   "private": true,
   "type": "module",
   "executor": {
@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "apps": "0.0.1-beta.140",
-    "graphql": "16.11.0"
+    "graphql": "16.11.0",
+    "effect": "4.1.4"
   }
 }
