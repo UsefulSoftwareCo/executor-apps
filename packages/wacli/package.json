@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/wacli",
+  "description": "wacli, the WhatsApp CLI, through the wacli gateway: every wacli command with its own flags and output.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "wacli"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.153",
+    "effect": "4.1.4"
+  }
+}
