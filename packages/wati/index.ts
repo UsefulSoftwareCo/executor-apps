@@ -274,8 +274,8 @@ const watiMcp = defineProvider({
   name: "Wati MCP",
   hosts: ["mcp.wati.io", "eu-mcp.wati.io"],
   auth: {
-    oauth: oauth2({ discover: mcpUrls.oauth }),
-    oauthEu: oauth2({ discover: mcpUrls.oauthEu }),
+    oauth: oauth2({ label: "Global (mcp.wati.io)", discover: mcpUrls.oauth }),
+    oauthEu: oauth2({ label: "EU (eu-mcp.wati.io)", discover: mcpUrls.oauthEu }),
   },
   health: (check) =>
     mcpHealth(check, {

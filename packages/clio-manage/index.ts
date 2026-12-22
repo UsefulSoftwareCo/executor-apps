@@ -18,8 +18,9 @@ import { options, regions } from "./openapi.js";
 const Me = object({ data: object({ id: number(), name: string() }) });
 
 // Clio apps are registered per region and take no scopes: permissions are set on the app.
-const region = (host: string) =>
+const region = (host: string, label: string) =>
   oauth2({
+    label,
     authorizationUrl: `https://${host}/oauth/authorize`,
     tokenUrl: `https://${host}/oauth/token`,
     tokenEndpointAuthMethod: "client_secret_post",
@@ -30,10 +31,10 @@ const clio = defineProvider({
   name: "Clio Manage",
   hosts: ["app.clio.com", "eu.app.clio.com", "ca.app.clio.com", "au.app.clio.com"],
   auth: {
-    oauth: region("app.clio.com"),
-    oauthEu: region("eu.app.clio.com"),
-    oauthCa: region("ca.app.clio.com"),
-    oauthAu: region("au.app.clio.com"),
+    oauth: region("app.clio.com", "US (app.clio.com)"),
+    oauthEu: region("eu.app.clio.com", "EU (eu.app.clio.com)"),
+    oauthCa: region("ca.app.clio.com", "Canada (ca.app.clio.com)"),
+    oauthAu: region("au.app.clio.com", "Australia (au.app.clio.com)"),
   },
   async health({ account, fetch, signal }) {
     const origin = regions[account.method];

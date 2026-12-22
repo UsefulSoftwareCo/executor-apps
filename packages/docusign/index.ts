@@ -30,6 +30,7 @@ const docusign = defineProvider({
     // Production authorization code grant. DocuSign has no client registration; the connect page
     // asks for an integration key (client ID) and secret.
     oauth: oauth2({
+      label: "OAuth — Production",
       authorizationUrl: "https://account.docusign.com/oauth/auth",
       tokenUrl: "https://account.docusign.com/oauth/token",
       tokenEndpointAuthMethod: "client_secret_basic",
@@ -37,6 +38,7 @@ const docusign = defineProvider({
     }),
     // Developer (demo) environment, a separate identity provider and API host.
     sandbox: oauth2({
+      label: "OAuth — Sandbox (demo)",
       authorizationUrl: "https://account-d.docusign.com/oauth/auth",
       tokenUrl: "https://account-d.docusign.com/oauth/token",
       tokenEndpointAuthMethod: "client_secret_basic",

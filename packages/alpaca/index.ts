@@ -19,8 +19,9 @@ const keyFields = object({ keyId: string({ minLength: 1 }), secretKey: string({ 
 
 // Alpaca's OAuth app registration is manual and its authorization server publishes no metadata.
 // The docs do not state token expiry; no refresh token is issued. `env` pins the token to one account; without it Alpaca asks for both.
-const oauth = (env: Environment) =>
+const oauth = (env: Environment, label: string) =>
   oauth2({
+    label,
     authorizationUrl: "https://app.alpaca.markets/oauth/authorize",
     tokenUrl: "https://api.alpaca.markets/oauth/token",
     tokenEndpointAuthMethod: "client_secret_post",
@@ -34,8 +35,8 @@ const alpaca = defineProvider({
   auth: {
     paperKeys: secrets({ label: "Paper trading API keys", fields: keyFields }),
     liveKeys: secrets({ label: "Live trading API keys", fields: keyFields }),
-    paperOAuth: oauth("paper"),
-    liveOAuth: oauth("live"),
+    paperOAuth: oauth("paper", "Paper trading (OAuth)"),
+    liveOAuth: oauth("live", "Live trading (OAuth)"),
   },
   async health({ account, fetch, signal }) {
     const environment: Environment = account.method.startsWith("paper") ? "paper" : "live";
