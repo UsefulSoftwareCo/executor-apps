@@ -97,9 +97,10 @@ say in the README when a detail could not be confirmed there.
   option from a later version pins that version and is listed in
   `scripts/check.sh`: `linkedin` and `linkedinads` pin `0.0.1-beta.142` for
   `pkce: false`, `cloudflare` pins `0.0.1-beta.151`, which keeps its
-  large OpenAPI document within the Worker memory limit, and `autumn` and
+  large OpenAPI document within the Worker memory limit, `autumn` and
   `twitter` pin `0.0.1-beta.158`, which quotes the message a service states
-  when it refuses a call. The root `apps`
+  when it refuses a call, and `exa` and `linkup` pin `0.0.1-beta.159`, which
+  loads definitions that repeat a plain `id` in their schemas. The root `apps`
   devDependency, which `tsc -p .` checks every package against, is the latest
   version any package pins.
 - `index.ts`: declares the icons beside the accounts,

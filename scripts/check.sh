@@ -17,6 +17,8 @@ case "$name" in
   # 0.0.1-beta.158 quotes the message a service states when it refuses a call with a 403 or an
   # undocumented 4xx. Autumn and X documents declare neither.
   autumn|twitter) apps="0.0.1-beta.158" ;;
+  # 0.0.1-beta.159 loads API definitions that repeat a plain id in their schemas, as both do.
+  exa|linkup) apps="0.0.1-beta.159" ;;
 esac
 jq -e --arg n "@executor.sh/$name" --arg apps "$apps" '.name == $n and (.executor.title | type == "string") and (.dependencies.apps == $apps)' "$dir/package.json" >/dev/null \
   || { echo "$name: package.json needs name @executor.sh/$name, executor.title and apps $apps"; exit 1; }
