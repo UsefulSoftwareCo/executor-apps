@@ -1091,6 +1091,7 @@ test("readMessage, readThread and readDraft skip a blank part and return the tex
     ["blank plain part before another, no HTML", mixed(plainOnly("\n"), plainOnly("second")), "second"],
     ["blank HTML part before another", mixed(htmlOnly("<br>"), html), "example"],
     ["character references that name no character", alternative("\r\n", "<p>&#65;&#x42; &#9999999; &#fa;</p>"), "AB &#9999999; &#fa;"],
+    ["only the first HTML part with text is read", mixed(html, htmlOnly("<p>footer &#9999999;</p>")), "example"],
     ["both parts blank", alternative("\r\n", "<p>&nbsp;</p><br>"), ""],
     ["blank plain part only", plainOnly(" \r\n"), ""],
     ["HTML only", html, "example"],
