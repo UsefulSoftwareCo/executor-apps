@@ -101,7 +101,12 @@ const text = (part: Part | undefined) => (part?.body?.data ? decodeBody(part.bod
 const content = (messageId: string, payload: Part | undefined) => {
   const found = parts(payload);
   const plain = found.plain.map((part) => (text(part) ?? "").trim());
-  const html = () => found.html.map((part) => htmlToText(text(part) ?? "")).find(Boolean);
+  const html = () => {
+    for (const part of found.html) {
+      const shown = htmlToText(text(part) ?? "");
+      if (shown) return shown;
+    }
+  };
   return {
     body: plain[0] || html() || plain.find(Boolean) || "",
     attachments: found.attachments.map((attachment) => ({ messageId, ...attachment })),
