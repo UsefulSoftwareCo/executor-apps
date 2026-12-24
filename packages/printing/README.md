@@ -1,6 +1,6 @@
 # printing
 
-Lets agents print PDFs on Xapids' HP LaserJet Pro 200 color MFP M276nw, follow and cancel their jobs, and read the printer's state and toner, through a print service that runs on a Mac on the printer's network. The app works only with that service, so it is not listed in `catalog/apps.json`.
+Lets agents print PDFs on one HP LaserJet Pro 200 color MFP M276nw, follow and cancel their jobs, and read the printer's state and toner, through a print service that runs on a Mac on the printer's network. The app works only with that service, so it is not listed in `catalog/apps.json`.
 
 ## Interface
 
@@ -18,7 +18,7 @@ The app pins `apps` 0.0.1-beta.158, whose `ResponseStatusError` keeps the messag
 
 ## Auth
 
-One app account, linked once for everyone, with the method **Service token**: the client ID and client secret of a Cloudflare Access service token that the print service's Access policy admits and the service lists in `ACCESS_CLIENTS`. The token's owner keeps it in 1Password and creates it in Cloudflare Zero Trust under Access → Service credentials. The account's health check calls `GET /v1/health`; Cloudflare checks the token there too, so a wrong token fails the check without reaching the printer.
+One app account, linked once for everyone, with the method **Service token**: the client ID and client secret of a Cloudflare Access service token that the print service's Access policy admits and the service lists in `ACCESS_CLIENTS`. The service's owner creates the token in Cloudflare Zero Trust under Access → Service credentials. The account's health check calls `GET /v1/health`; Cloudflare checks the token there too, so a wrong token fails the check without reaching the printer.
 
 ## Tools
 

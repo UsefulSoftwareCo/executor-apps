@@ -1,5 +1,5 @@
 // Runs PrintService over a fake fetch, the way the app's tools call it, and checks what each answer
-// from printing.xapids.com becomes (TDD D10). Run with `bun test packages/printing`.
+// from printing.xapids.com becomes. Run with `bun test packages/printing`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ProviderError } from "apps";
@@ -117,7 +117,7 @@ test("given 429, print answers a rate_limited refusal instead of failing", async
 test("given Cloudflare's 530, print answers a service_offline refusal", async () => {
   const { result } = printAnswered(() => cloudflarePage(530));
 
-  assert.deepEqual(await result, { printed: false, refusal: { code: "service_offline", message: "print service offline: Cloudflare can't reach the print service on Fleet 1" } });
+  assert.deepEqual(await result, { printed: false, refusal: { code: "service_offline", message: "print service offline: Cloudflare can't reach the print service" } });
 });
 
 test("given 504, 502, 524 or no answer, print fails as an unknown outcome that says how to check", async () => {
@@ -176,6 +176,6 @@ test("given 530 or 504, jobs.cancel answers service_offline or fails as an unkno
   const offline = answered(() => cloudflarePage(530), PrintService.use((service) => service.cancelJob(3)));
   const unknown = answered(() => cloudflarePage(504), PrintService.use((service) => service.cancelJob(3)));
 
-  assert.deepEqual(await offline.result, { cancelled: false, refusal: { code: "service_offline", message: "print service offline: Cloudflare can't reach the print service on Fleet 1" } });
+  assert.deepEqual(await offline.result, { cancelled: false, refusal: { code: "service_offline", message: "print service offline: Cloudflare can't reach the print service" } });
   await assert.rejects(unknown.result, (error) => String(error).includes("PrintOutcomeUnknown") && String(error).includes("printing.jobs.get"));
 });

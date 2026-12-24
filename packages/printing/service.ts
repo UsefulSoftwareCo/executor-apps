@@ -18,7 +18,7 @@ const Status = Schema.Struct({
 });
 export type Status = typeof Status.Type;
 
-/** What status answers when Cloudflare finds no running cloudflared on Fleet 1. */
+/** What status answers when Cloudflare finds no running cloudflared for the print service. */
 export type Offline = { readonly state: "print service offline" };
 
 /** The deployed tree and Node version; any other field passes through. */
@@ -60,14 +60,14 @@ export class PrintingFailed extends Schema.TaggedError<PrintingFailed>()("Printi
   message: Schema.String,
 }) {}
 
-/** Cloudflare answered 530: no cloudflared is connected for the print service, so the call never reached Fleet 1. */
+/** Cloudflare answered 530: no cloudflared is connected for the print service, so the call never reached it. */
 export class PrintServiceOffline extends Schema.TaggedError<PrintServiceOffline>()("PrintServiceOffline", {
   message: Schema.String,
 }) {}
 
 /**
  * A print's outcome is unknown: the service may have taken the job. Thrown only then, so
- * Executor's "could not confirm its outcome" is true (TDD D10).
+ * Executor's "could not confirm its outcome" is true.
  */
 export class PrintOutcomeUnknown extends Schema.TaggedError<PrintOutcomeUnknown>()("PrintOutcomeUnknown", {
   message: Schema.String,
@@ -107,7 +107,7 @@ export class PrintService extends Context.Service<
     const refused = (operation: string, response: HttpClientResponse.HttpClientResponse): Effect.Effect<never, PrintError> => {
       const { status } = response;
       if (status === 530) {
-        return Effect.fail(new PrintServiceOffline({ message: "print service offline: Cloudflare can't reach the print service on Fleet 1" }));
+        return Effect.fail(new PrintServiceOffline({ message: "print service offline: Cloudflare can't reach the print service" }));
       }
       return HttpClientResponse.schemaBodyJson(ErrorBody)(response).pipe(
         Effect.match({
@@ -141,7 +141,7 @@ export class PrintService extends Context.Service<
 
       // The PDF goes as the body unchanged: no JSON wrapping, no decoding, and a raw string body,
       // since bodyText would encode a second, byte copy of it. The Worker shares Executor's memory,
-      // so each copy of a 27 MB string counts (TDD D11).
+      // so each copy of a 27 MB string counts.
       const request = HttpClientRequest.post(`${base}/print`).pipe(
         HttpClientRequest.setUrlParams({
           name: input.file.name,

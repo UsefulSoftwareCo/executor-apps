@@ -10,9 +10,9 @@ const gateway = defineProvider({
     serviceToken: secrets({
       label: "Service token",
       guide: `
-        A Cloudflare Access service token that the print service at ${serviceHost} admits. Copy its
-        client ID and client secret from the 1Password item that holds the printing gateway's
-        service token (vault Executor).
+        A Cloudflare Access service token that the print service at ${serviceHost} admits. Its
+        owner creates it in Cloudflare Zero Trust under Access, Service credentials, and gives you
+        its client ID and client secret.
       `,
       fields: object({
         clientId: string({ minLength: 1, title: "Client ID", description: "The token's CF-Access-Client-Id value, ending in `.access`." }),
@@ -40,8 +40,8 @@ const status = query(
     description: `
       The printer's state (\`ready\`, \`printing\`, \`out of paper\`, \`stopped\` or \`unreachable\`), the
       printer's reasons for it, toner levels in percent, how many jobs the printer holds, and when
-      the service read all this. \`print service offline\` means the service on Fleet 1 can't be
-      reached at all.
+      the service read all this. \`print service offline\` means Cloudflare can't reach the print
+      service at all.
     `,
     input: object({}),
     output: json(),
@@ -58,8 +58,8 @@ const health = query(
   (ctx: Context) => forAccount(ctx, PrintService.use((service) => service.health)),
 );
 
-// A write with no approval: Xapids asked for none, and Executor approves on its own in Amp's
-// Automatic mode anyway (TDD D10).
+// A write with no approval: the printer's owner asked for none, and clients that approve
+// automatically, such as Amp in Automatic mode, would approve each print on their own anyway.
 const print = mutation(
   {
     description: `
@@ -135,7 +135,7 @@ const tools = router(
   { status, health, print, jobs: router({ list, get, cancel }) },
   {
     title: "printing",
-    description: "Print on Xapids' HP LaserJet Pro M276nw through the print service on Fleet 1.",
+    description: "Print on an HP LaserJet Pro M276nw through its self-hosted print service.",
     icons,
     instructions,
   },
