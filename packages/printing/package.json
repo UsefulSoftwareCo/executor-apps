@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/printing",
+  "description": "Print PDFs on Xapids' HP LaserJet Pro M276nw through the print service at printing.xapids.com, and read the printer's state and jobs.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "printing"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.158",
+    "effect": "4.2.1"
+  }
+}
