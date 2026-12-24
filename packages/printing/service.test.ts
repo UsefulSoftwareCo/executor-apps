@@ -141,3 +141,41 @@ test("given any other status, print fails with the service's message", async () 
 
   await assert.rejects(result, (error) => String(error).includes("PrintingFailed") && String(error).includes("internal: the print service failed; see its log"));
 });
+
+test("jobs.list sends limit and before in the query and returns the jobs as the service wrote them", async () => {
+  const jobs = { jobs: [{ id: 3, state: "completed" }, { id: 2, state: "aborted", reasons: ["aborted-by-system"] }] };
+  const { requests, result } = answered(() => Response.json(jobs), PrintService.use((service) => service.listJobs({ limit: 2, before: 4 })));
+
+  assert.deepEqual(await result, jobs);
+  assert.equal(requests[0]?.url, "https://printing.xapids.com/v1/jobs?limit=2&before=4");
+});
+
+test("given Cloudflare's 530, jobs.list fails as print service offline rather than answering", async () => {
+  const { result } = answered(() => cloudflarePage(530), PrintService.use((service) => service.listJobs({})));
+
+  await assert.rejects(result, (error) => String(error).includes("PrintServiceOffline"));
+});
+
+test("given 404 job_not_found, jobs.get fails with the service's message", async () => {
+  const { requests, result } = answered(() => serviceError(404, "job_not_found", "there is no job 99"), PrintService.use((service) => service.getJob(99)));
+
+  await assert.rejects(result, (error) => String(error).includes("job_not_found: there is no job 99"));
+  assert.equal(requests[0]?.url, "https://printing.xapids.com/v1/jobs/99");
+});
+
+test("jobs.cancel posts to the job's cancel route and returns a refusal as the answer", async () => {
+  const refused = { cancelled: false, refusal: { code: "job_finished", message: "job 3 has already ended: completed" } };
+  const { requests, result } = answered(() => Response.json(refused), PrintService.use((service) => service.cancelJob(3)));
+
+  assert.deepEqual(await result, refused);
+  assert.equal(requests[0]?.method, "POST");
+  assert.equal(requests[0]?.url, "https://printing.xapids.com/v1/jobs/3/cancel");
+});
+
+test("given 530 or 504, jobs.cancel answers service_offline or fails as an unknown outcome", async () => {
+  const offline = answered(() => cloudflarePage(530), PrintService.use((service) => service.cancelJob(3)));
+  const unknown = answered(() => cloudflarePage(504), PrintService.use((service) => service.cancelJob(3)));
+
+  assert.deepEqual(await offline.result, { cancelled: false, refusal: { code: "service_offline", message: "print service offline: Cloudflare can't reach the print service on Fleet 1" } });
+  await assert.rejects(unknown.result, (error) => String(error).includes("PrintOutcomeUnknown") && String(error).includes("printing.jobs.get"));
+});

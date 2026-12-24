@@ -88,6 +88,43 @@ const print = mutation(
   (ctx: WriteContext, input) => forAccount(ctx, PrintService.use((service) => service.print(input))),
 );
 
+const jobId = number({ description: "The job's id, as print or jobs.list returned it." });
+
+const list = query(
+  {
+    description: `
+      This service's jobs, newest first: each with its id, file name, copies, colour, requestedBy,
+      state (queued, processing, waiting for paper, completed, cancelled, aborted, failed or
+      unknown), the printer's reasons, sheets printed and the service's own times. Unfinished jobs
+      are read from the printer first.
+    `,
+    input: object({
+      limit: number({ description: "How many jobs, at most 500; 50 by default." }).optional(),
+      before: number({ description: "Only jobs with an id below this, for the next page." }).optional(),
+    }),
+    output: json(),
+  },
+  (ctx: Context, input) => forAccount(ctx, PrintService.use((service) => service.listJobs(input))),
+);
+
+const get = query(
+  { description: "One job, read from the printer first when it is unfinished.", input: object({ id: jobId }), output: json() },
+  (ctx: Context, input) => forAccount(ctx, PrintService.use((service) => service.getJob(input.id))),
+);
+
+const cancel = mutation(
+  {
+    description: `
+      Cancels a job that is queued, being sent or at the printer. Answers \`{ cancelled: true, job }\`, or
+      \`{ cancelled: false, refusal }\` with code job_not_found, job_finished, rate_limited or
+      service_offline.
+    `,
+    input: object({ id: jobId }),
+    output: json(),
+  },
+  (ctx: WriteContext, input) => forAccount(ctx, PrintService.use((service) => service.cancelJob(input.id))),
+);
+
 const instructions = `
 Pass the PDF to printing.print as an argument of a direct tool call. Never paste its base64 into an execute program: a program's source is capped at 65,536 characters.
 
@@ -95,7 +132,7 @@ A print takes 1 to 15 s, and up to about 50 s when the printer has to wake up or
 `;
 
 const tools = router(
-  { status, health, print },
+  { status, health, print, jobs: router({ list, get, cancel }) },
   {
     title: "printing",
     description: "Print on Xapids' HP LaserJet Pro M276nw through the print service on Fleet 1.",

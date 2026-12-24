@@ -38,6 +38,16 @@ export interface PrintInput {
   readonly check?: boolean | undefined;
 }
 
+/** Job records pass through as the service wrote them. */
+const JobRecord = Schema.Record(Schema.String, Schema.Json);
+
+const JobList = Schema.Struct({ jobs: Schema.Array(JobRecord) });
+export type JobList = typeof JobList.Type;
+
+/** A cancel's answer: `cancelled` is checked; the job or refusal pass through. */
+const CancelAnswer = Schema.StructWithRest(Schema.Struct({ cancelled: Schema.Boolean }), [Schema.Record(Schema.String, Schema.Json)]);
+export type CancelAnswer = typeof CancelAnswer.Type;
+
 const ErrorBody = Schema.Struct({ error: Schema.Struct({ code: Schema.String, message: Schema.String }) });
 
 /**
@@ -81,6 +91,11 @@ export class PrintService extends Context.Service<
     readonly health: Effect.Effect<Health, PrintError>;
     /** Prints, or with `check` runs every check; refusals come back as answers, not errors. */
     readonly print: (input: PrintInput) => Effect.Effect<PrintAnswer, PrintError>;
+    /** The service's jobs, newest first. */
+    readonly listJobs: (input: { readonly limit?: number | undefined; readonly before?: number | undefined }) => Effect.Effect<JobList, PrintError>;
+    readonly getJob: (id: number) => Effect.Effect<Schema.Json, PrintError>;
+    /** Cancels a job; refusals come back as answers. */
+    readonly cancelJob: (id: number) => Effect.Effect<CancelAnswer, PrintError>;
   }
 >()("@executor.sh/printing/PrintService", {
   make: Effect.gen(function* () {
@@ -158,8 +173,43 @@ export class PrintService extends Context.Service<
       );
     });
 
+    const listJobs = Effect.fn("print_service.list_jobs")(function* (input: { readonly limit?: number | undefined; readonly before?: number | undefined }) {
+      const request = HttpClientRequest.get(`${base}/jobs`).pipe(
+        HttpClientRequest.setUrlParams({
+          limit: input.limit === undefined ? undefined : String(input.limit),
+          before: input.before === undefined ? undefined : String(input.before),
+        }),
+      );
+
+      return yield* send("jobs.list", request, JobList);
+    });
+
+    const getJob = Effect.fn("print_service.get_job")(function* (id: number) {
+      return yield* send("jobs.get", HttpClientRequest.get(`${base}/jobs/${id}`), JobRecord);
+    });
+
+    const cancelJob = Effect.fn("print_service.cancel_job")(function* (id: number) {
+      return yield* send("jobs.cancel", HttpClientRequest.post(`${base}/jobs/${id}/cancel`), CancelAnswer).pipe(
+        Effect.catchTag("PrintServiceOffline", (offline) => Effect.succeed({ cancelled: false, refusal: { code: "service_offline", message: offline.message } })),
+        Effect.catchTag("PrintingFailed", (failed): Effect.Effect<CancelAnswer, PrintingFailed | PrintOutcomeUnknown> => {
+          if (failed.status === 429) {
+            return Effect.succeed({ cancelled: false, refusal: { code: "rate_limited", message: failed.message } });
+          }
+
+          if (failed.status === undefined || outcomeUnknownStatuses.has(failed.status)) {
+            return Effect.fail(new PrintOutcomeUnknown({ message: `${failed.message}. The cancel may have happened; check the job with printing.jobs.get` }));
+          }
+
+          return Effect.fail(failed);
+        }),
+      );
+    });
+
     return {
       print,
+      listJobs,
+      getJob,
+      cancelJob,
       status: send("status", HttpClientRequest.get(`${base}/status`), Status).pipe(
         Effect.catchTag("PrintServiceOffline", (): Effect.Effect<Offline> => Effect.succeed({ state: "print service offline" })),
         Effect.withSpan("print_service.status"),
