@@ -239,8 +239,11 @@ export const htmlToText = (html: string) =>
     )
     .replace(/<[^>]+>/g, "")
     .replace(/&(#x?[0-9a-f]+|\w+);/gi, (match, code: string) => {
-      if (code.startsWith("#x") || code.startsWith("#X")) return String.fromCodePoint(parseInt(code.slice(2), 16));
-      if (code.startsWith("#")) return String.fromCodePoint(parseInt(code.slice(1), 10));
+      if (code.startsWith("#")) {
+        const point = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+        // Not a character (past the last code point, or no number): keep it as written.
+        return point <= 0x10ffff ? String.fromCodePoint(point) : match;
+      }
       return entities[code.toLowerCase()] ?? match;
     })
     .replace(/[ \t]+\n/g, "\n")

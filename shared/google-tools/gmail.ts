@@ -94,15 +94,21 @@ const parts = (payload: Part | undefined) => {
 const text = (part: Part | undefined) => (part?.body?.data ? decodeBody(part.body.data, charset(part)) : undefined);
 
 /**
- * The message text: its first text/plain part, else its HTML part as text. Attachments are listed, not
- * read; each names its message, so it can be passed to the attachment tool as it is.
+ * The message text: its first text/plain part, unless that is blank, else its HTML as text, else any
+ * later text/plain part (often only a list footer, so HTML goes first). Attachments are listed, not read;
+ * each names its message, so it can be passed to the attachment tool as it is.
  */
 const content = (messageId: string, payload: Part | undefined) => {
   const found = parts(payload);
-  const plain = text(found.plain[0]);
-  const html = text(found.html[0]);
+  const plain = found.plain.map((part) => (text(part) ?? "").trim());
+  const html = () => {
+    for (const part of found.html) {
+      const shown = htmlToText(text(part) ?? "");
+      if (shown) return shown;
+    }
+  };
   return {
-    body: (plain ?? (html === undefined ? "" : htmlToText(html))).trim(),
+    body: plain[0] || html() || plain.find(Boolean) || "",
     attachments: found.attachments.map((attachment) => ({ messageId, ...attachment })),
   };
 };
