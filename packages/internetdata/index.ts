@@ -20,7 +20,7 @@ const internetdata = defineProvider({
   auth: {
     apiKey: secrets({
       label: "API key",
-      guide: "Create a key in the InternetData console at https://app.internetdata.io. A free key answers the basics; a paid plan answers every field.",
+      guide: "Create a key in the InternetData console at https://app.internetdata.io. A free key answers the basics; a paid plan answers more.",
       fields: object({ token: string({ minLength: 1 }) }),
     }),
   },
