@@ -1075,3 +1075,35 @@ test("updateDraft says when a new subject may take a reply draft out of its thre
   assert.match(mimeOf(calls[1]!), /^In-Reply-To: <orig-1@example\.com>\r\n/m);
   assert.match(result.warning, /subject no longer matches the thread's \("Re: Plan"\), so Gmail may show this draft as a new conversation/);
 });
+
+test("readMessage, readThread and readDraft skip a blank part and return the text the message has", async () => {
+  const alternativeOf = (...parts: Piece[]) => ({ type: "multipart/alternative", parts });
+  const mixed = (...parts: Piece[]) => ({ type: "multipart/mixed", parts });
+  const html = htmlOnly("<p>example</p>");
+  const cases: readonly (readonly [string, Piece, string])[] = [
+    ["empty plain part", alternative("", "<p>example</p>"), "example"],
+    ["CRLF plain part", alternative("\r\n", "<p>example</p>"), "example"],
+    ["spaces, tabs and no-break spaces", alternative(" \t\u00a0\r\n ", "<p>example</p>"), "example"],
+    ["plain part with text is still preferred", alternative(" plain \n", "<p>example</p>"), "plain"],
+    ["nested containers", mixed(alternativeOf(plainOnly("\r\n"), { type: "multipart/related", parts: [html] }), pdf), "example"],
+    ["a list footer does not replace the HTML body", mixed(alternative("\r\n", "<p>example</p>"), plainOnly("list footer")), "example"],
+    ["blank plain part before a nested body", mixed(plainOnly("\n"), alternative("example", "<p>example</p>")), "example"],
+    ["blank plain part before another, no HTML", mixed(plainOnly("\n"), plainOnly("second")), "second"],
+    ["blank HTML part before another", mixed(htmlOnly("<br>"), html), "example"],
+    ["both parts blank", alternative("\r\n", "<p>&nbsp;</p><br>"), ""],
+    ["blank plain part only", plainOnly(" \r\n"), ""],
+    ["HTML only", html, "example"],
+  ];
+  for (const [name, top, body] of cases) {
+    const draft = fakeDraft("blank", addressed(), top);
+    const { ctx } = google({
+      "GET /gmail/v1/users/me/labels": () => ({ labels: [] }),
+      "GET /gmail/v1/users/me/messages/m1": () => draft.message,
+      "GET /gmail/v1/users/me/threads/t1": () => ({ messages: [draft.message] }),
+      "GET /gmail/v1/users/me/drafts/d9": draft,
+    });
+    assert.equal((await run(gmailTools.readMessage, ctx, { messageId: "m1" })).body, body, `readMessage: ${name}`);
+    assert.equal((await run(gmailTools.readThread, ctx, { threadId: "t1" })).messages[0].body, body, `readThread: ${name}`);
+    assert.equal((await run(gmailTools.readDraft, ctx, { draftId: "d9" })).body, body, `readDraft: ${name}`);
+  }
+});
