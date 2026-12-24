@@ -3,22 +3,30 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ProviderError } from "apps";
-import { PrintService, runForAccount } from "./service.ts";
+import { type Effect } from "effect";
+import { type PrintError, type PrintInput, PrintService, runForAccount } from "./service.ts";
 
 const account = { headers: () => ({ "cf-access-client-id": "synthetic-id.access", "cf-access-client-secret": "synthetic-secret" }) };
 
-/** Calls `status` through runForAccount with printing.xapids.com answering `response`. */
-const statusAnswered = (response: Response) => {
+/** Runs \`program\` through runForAccount with printing.xapids.com answering \`respond()\`. */
+const answered = <A>(respond: () => Response | Promise<Response>, program: Effect.Effect<A, PrintError, PrintService>) => {
   const requests: Request[] = [];
   const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     requests.push(new Request(input, init));
-    return response;
+    return respond();
   };
   const fetch = Object.assign(fakeFetch, { preconnect: () => {} });
-  const result = runForAccount(account, fetch, new AbortController().signal, PrintService.use((service) => service.status));
+  const result = runForAccount(account, fetch, new AbortController().signal, program);
 
   return { requests, result };
 };
+
+const statusAnswered = (response: Response) => answered(() => response, PrintService.use((service) => service.status));
+
+const printInput: PrintInput = { file: { name: "invoice.pdf", base64: "JVBERi0xLjcK" }, requestedBy: "T-test invoices", copies: 2, colour: "monochrome" };
+
+const printAnswered = (respond: () => Response | Promise<Response>, input: PrintInput = printInput) =>
+  answered(respond, PrintService.use((service) => service.print(input)));
 
 const ready = { state: "ready", reasons: [], toner: [{ colour: "black", percent: 60 }], queuedJobs: 0, readAt: "2026-12-24T21:00:00.000Z" };
 const cloudflarePage = (status: number) => new Response("<!DOCTYPE html><title>Error 1033</title>", { status, headers: { "content-type": "text/html" } });
@@ -75,4 +83,61 @@ test("given a 200 whose body isn't API v1, the call rejects instead of returning
   const { result } = statusAnswered(Response.json({ state: "on fire" }));
 
   await assert.rejects(result, (error) => String(error).includes("isn't API v1"));
+});
+
+test("print sends the base64 unchanged as a text/plain body, with the options in the query", async () => {
+  const job = { printed: true, job: { id: 7, state: "processing" } };
+  const { requests, result } = printAnswered(() => Response.json(job));
+
+  assert.deepEqual(await result, job);
+
+  const request = requests[0];
+  const url = new URL(request?.url ?? "");
+
+  assert.equal(request?.method, "POST");
+  assert.equal(url.pathname, "/v1/print");
+  assert.deepEqual(Object.fromEntries(url.searchParams), { name: "invoice.pdf", requested_by: "T-test invoices", copies: "2", colour: "monochrome" });
+  assert.equal(request?.headers.get("content-type"), "text/plain");
+  assert.equal(await request?.text(), "JVBERi0xLjcK");
+});
+
+test("given the service's refusal, print returns it as the answer", async () => {
+  const refused = { printed: false, refusal: { code: "out_of_paper", message: "the printer is out of paper: load A4 paper in tray 1" }, printer: { state: "out of paper" } };
+  const { result } = printAnswered(() => Response.json(refused));
+
+  assert.deepEqual(await result, refused);
+});
+
+test("given 429, print answers a rate_limited refusal instead of failing", async () => {
+  const { result } = printAnswered(() => Response.json({ error: { code: "rate_limited", message: "more than 60 calls a minute" } }, { status: 429 }));
+
+  assert.deepEqual(await result, { printed: false, refusal: { code: "rate_limited", message: "print service print: rate_limited: more than 60 calls a minute" } });
+});
+
+test("given Cloudflare's 530, print answers a service_offline refusal", async () => {
+  const { result } = printAnswered(() => cloudflarePage(530));
+
+  assert.deepEqual(await result, { printed: false, refusal: { code: "service_offline", message: "print service offline: Cloudflare can't reach the print service on Fleet 1" } });
+});
+
+test("given 504, 502, 524 or no answer, print fails as an unknown outcome that says how to check", async () => {
+  const answers = [() => serviceError(504, "outcome_unknown", "the printer did not answer"), () => cloudflarePage(502), () => cloudflarePage(524), () => Promise.reject(new TypeError("fetch failed"))];
+
+  for (const respond of answers) {
+    const { result } = printAnswered(respond);
+
+    await assert.rejects(result, (error) => String(error).includes("PrintOutcomeUnknown") && String(error).includes("printing.jobs.list"));
+  }
+});
+
+test("given 504 for a check, print fails without claiming a job may exist", async () => {
+  const { result } = printAnswered(() => cloudflarePage(504), { ...printInput, check: true });
+
+  await assert.rejects(result, (error) => String(error).includes("PrintingFailed") && !String(error).includes("printing.jobs.list"));
+});
+
+test("given any other status, print fails with the service's message", async () => {
+  const { result } = printAnswered(() => serviceError(500, "internal", "the print service failed; see its log"));
+
+  await assert.rejects(result, (error) => String(error).includes("PrintingFailed") && String(error).includes("internal: the print service failed; see its log"));
 });

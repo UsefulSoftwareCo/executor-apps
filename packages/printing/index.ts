@@ -1,4 +1,4 @@
-import { defineApp, defineProvider, header, json, object, query, type QueryContext, router, secrets, string } from "apps";
+import { boolean, defineApp, defineProvider, header, json, mutation, type MutationContext, number, object, query, type QueryContext, router, secrets, string } from "apps";
 import type { Effect } from "effect";
 import { icons } from "./icon.js";
 import { type PrintError, PrintService, runForAccount, serviceHost } from "./service.js";
@@ -30,17 +30,18 @@ const gateway = defineProvider({
 // One account, linked once for everyone who uses the app.
 const requirements = { app: { accounts: { gateway } }, icons };
 type Context = QueryContext<typeof requirements>;
+type WriteContext = MutationContext<typeof requirements>;
 
-const forAccount = <A>(ctx: Context, program: Effect.Effect<A, PrintError, PrintService>) =>
+const forAccount = <A>(ctx: Context | WriteContext, program: Effect.Effect<A, PrintError, PrintService>) =>
   runForAccount(ctx.app.accounts.gateway, ctx.fetch, ctx.signal, program);
 
 const status = query(
   {
     description: `
       The printer's state (\`ready\`, \`printing\`, \`out of paper\`, \`stopped\` or \`unreachable\`), the
-      printer's reasons for it, toner levels in percent, how many prints wait in the service's
-      queue, and when the service read all this. \`print service offline\` means the service on
-      Fleet 1 can't be reached at all.
+      printer's reasons for it, toner levels in percent, how many jobs the printer holds, and when
+      the service read all this. \`print service offline\` means the service on Fleet 1 can't be
+      reached at all.
     `,
     input: object({}),
     output: json(),
@@ -57,12 +58,49 @@ const health = query(
   (ctx: Context) => forAccount(ctx, PrintService.use((service) => service.health)),
 );
 
+// A write with no approval: Xapids asked for none, and Executor approves on its own in Amp's
+// Automatic mode anyway (TDD D10).
+const print = mutation(
+  {
+    description: `
+      Prints a PDF on A4, one-sided. Answers \`{ printed: true, job }\` once the printer has the job, or
+      while it waits its turn. When nothing was sent it answers \`{ printed: false, refusal: { code,
+      message } }\`, often with the printer's state: too_large, not_pdf, bad_options, out_of_paper,
+      printer_stopped, printer_unreachable, printer_busy, rate_limited or service_offline. With
+      \`check: true\` it runs every check, the printer's included, prints nothing, and answers
+      \`{ printed: false, checked: true, printer }\`.
+    `,
+    input: object({
+      file: object({
+        name: string({ minLength: 1, description: "The file's name, shown in the job list and on the printer." }),
+        base64: string({ minLength: 1, description: "The PDF, base64-encoded; at most 20 MiB before encoding." }),
+      }),
+      requestedBy: string({
+        minLength: 1,
+        description: "Who asked for the print, such as your thread URL and a few words. Every agent shares one account, so this is the only way to tell prints apart.",
+      }),
+      copies: number({ description: "1 to 10; 1 by default." }).optional(),
+      colour: string({ description: "auto (the default), colour or monochrome." }).optional(),
+      check: boolean({ description: "Run every check and print nothing." }).optional(),
+    }),
+    output: json(),
+  },
+  (ctx: WriteContext, input) => forAccount(ctx, PrintService.use((service) => service.print(input))),
+);
+
+const instructions = `
+Pass the PDF to printing.print as an argument of a direct tool call. Never paste its base64 into an execute program: a program's source is capped at 65,536 characters.
+
+A print takes 1 to 15 s, and up to about 50 s when the printer has to wake up or another job is printing. A refusal is a normal answer, not an error; the call throws only when the print service may have taken the job without confirming it.
+`;
+
 const tools = router(
-  { status, health },
+  { status, health, print },
   {
     title: "printing",
     description: "Print on Xapids' HP LaserJet Pro M276nw through the print service on Fleet 1.",
     icons,
+    instructions,
   },
 );
 
