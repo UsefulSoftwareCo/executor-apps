@@ -156,7 +156,12 @@ list is kept per account for five minutes. After that it is used while a new one
 is fetched, for up to a day. The exception is a sign-in method whose secret is
 part of the server's URL, as in `packages/eodhdapis`: leave `cache` out there.
 Lists are kept per URL, and an app sees a secret field as a new value on every
-call, so a kept list would never be found again. `scripts/check.sh` checks both.
+call, so a kept list would never be found again.
+
+The app also keeps the server's session open between calls, per URL and headers.
+Send a secret in a header as it is, such as `Bearer ${token}`. A package that has
+to encode it, such as in base64 for Basic, stays on `0.0.1-beta.140` like
+`clickhouse`. `scripts/check.sh` checks all three.
 
 Probe first: `node scripts/mcp-probe.ts <url>`. `oauth` means declare
 `oauth2({ discover: url })` and trust the server's metadata. It connects in one

@@ -20,6 +20,8 @@ esac
 # A package that connects to an MCP server pins 0.0.1-beta.164 or later: an app built with it keeps
 # the server's session open between calls.
 mcp=164
+connects=""
+if grep -rqE --include='*.ts' "[\"']apps/mcp[\"'/]" "$dir"; then connects=1; fi
 case "$name" in
   # OneUp takes its API key in the server's URL, ClickHouse in a base64 header. The app sees either
   # as a new value on every call, so a session kept for the next call would not be found and would
@@ -27,7 +29,7 @@ case "$name" in
   # words apps does not recognize, so it would not connect again.
   oneup|clickhouse|aws-marketplace) mcp="" ;;
 esac
-if [ -n "$mcp" ] && grep -rqE --include='*.ts' "[\"']apps/mcp[\"'/]" "$dir"; then
+if [ -n "$mcp" ] && [ -n "$connects" ]; then
   apps="0.0.1-beta.$mcp"
   pinned="$(jq -r '.dependencies.apps // ""' "$dir/package.json")"
   if [[ "$pinned" =~ ^0\.0\.1-beta\.([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -ge "$mcp" ]; then apps="$pinned"; fi
@@ -55,8 +57,12 @@ if ! errors="$("$root/node_modules/.bin/tsc" -p "$config" 2>&1)"; then
   echo "$name: TYPECHECK FAILED"; exit 1
 fi
 echo "$name: typecheck ok"
-# `cache` goes to every mcpRouter, except where the server's URL holds a secret field.
-if grep -rqF --include='*.ts' 'mcpRouter(' "$dir"; then
+# `cache` goes to every mcpRouter, except where the server's URL holds a secret field, such as
+# OneUp's API key: every call would keep one more copy of the tool list, and none would be used again.
+# 0.0.1-beta.140 also keeps each list a server has replaced for a day, 0.0.1-beta.164 only the last
+# one. The three packages above still pass `cache` for their other sign-ins: their lists are short or
+# stay the same from one fetch to the next.
+if [ -n "$connects" ]; then
   bun "$root/scripts/mcp-cache.ts" "$name" 2>&1 | grep -v 'extra certs'
   [ "${PIPESTATUS[0]}" -eq 0 ] || exit 1
 fi
