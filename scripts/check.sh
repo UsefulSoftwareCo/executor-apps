@@ -11,15 +11,26 @@ apps="0.0.1-beta.140"
 case "$name" in
   # pkce: false, first in 0.0.1-beta.142: LinkedIn refuses a token request carrying code_verifier.
   linkedin|linkedinads) apps="0.0.1-beta.142" ;;
-  # 0.0.1-beta.151 keeps a downloaded JSON document's text ASCII: Cloudflare's 30 MB document,
-  # with a few hundred non-ASCII characters, otherwise exceeds the 128 MB Worker memory limit.
-  cloudflare) apps="0.0.1-beta.151" ;;
   # 0.0.1-beta.158 quotes the message a service states when it refuses a call with a 403 or an
   # undocumented 4xx. Autumn and X documents declare neither.
   autumn|twitter) apps="0.0.1-beta.158" ;;
   # 0.0.1-beta.159 loads API definitions that repeat a plain id in their schemas, as both do.
   exa|linkup) apps="0.0.1-beta.159" ;;
 esac
+# A package that connects to an MCP server pins 0.0.1-beta.164 or later: an app built with it keeps
+# the server's session open between calls.
+mcp=164
+case "$name" in
+  # OneUp takes its API key in the server's URL, ClickHouse in a base64 header. The app sees either
+  # as a new value on every call, so a session kept for the next call would not be found and would
+  # stay open on the server.
+  oneup|clickhouse) mcp="" ;;
+esac
+if [ -n "$mcp" ] && grep -rqE --include='*.ts' "[\"']apps/mcp[\"'/]" "$dir"; then
+  apps="0.0.1-beta.$mcp"
+  pinned="$(jq -r '.dependencies.apps // ""' "$dir/package.json")"
+  if [[ "$pinned" =~ ^0\.0\.1-beta\.([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -ge "$mcp" ]; then apps="$pinned"; fi
+fi
 jq -e --arg n "@executor.sh/$name" --arg apps "$apps" '.name == $n and (.executor.title | type == "string") and (.dependencies.apps == $apps)' "$dir/package.json" >/dev/null \
   || { echo "$name: package.json needs name @executor.sh/$name, executor.title and apps $apps"; exit 1; }
 # defineApp rejects more than 8 icons or more than 32 KiB of them when the package loads.
