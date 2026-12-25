@@ -169,7 +169,6 @@
   {"id": "canny", "category": "product management"},
   {"id": "customerio", "category": "marketing automation"},
   {"id": "google-maps", "category": "developer tools"},
-  {"id": "google-maps", "category": "developer tools"},
   {"id": "plain", "category": "customer support"},
   {"id": "basin", "category": "forms & surveys"},
   {"id": "openrouter", "category": "artificial intelligence"},
@@ -1844,8 +1843,6 @@
   {"id": "zenefits"},
   {"id": "zero"},
   {"id": "zuora"},
-  {"id": "azure-blob-storage"},
   {"id": "google-apps-script"},
-  {"id": "sap-s4hana-cloud"},
   {"id": "simplescraper"}
 ]
