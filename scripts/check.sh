@@ -15,8 +15,9 @@ case "$name" in
   # with a few hundred non-ASCII characters, otherwise exceeds the 128 MB Worker memory limit.
   cloudflare) apps="0.0.1-beta.151" ;;
   # 0.0.1-beta.158 quotes the message a service states when it refuses a call with a 403 or an
-  # undocumented 4xx. Autumn and X documents declare neither.
-  autumn|twitter) apps="0.0.1-beta.158" ;;
+  # undocumented 4xx. Autumn and X documents declare neither; the print service's refusals carry
+  # their reason only in that message.
+  autumn|twitter|printing) apps="0.0.1-beta.158" ;;
   # 0.0.1-beta.159 loads API definitions that repeat a plain id in their schemas, as both do.
   exa|linkup) apps="0.0.1-beta.159" ;;
 esac
