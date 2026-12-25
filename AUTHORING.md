@@ -99,12 +99,12 @@ say in the README when a detail could not be confirmed there.
 - `package.json`: `"name": "@executor.sh/<id>"`, `description`,
   `"private": true`, `"type": "module"`, `"executor": { "title": "<Product name>" }`,
   `dependencies.apps` exactly `0.0.1-beta.140` (plus `graphql` `16.11.0` or
-  `@modelcontextprotocol/sdk` `1.32.1` when used). A package that needs an
-  option from a later version pins that version and is listed in
-  `scripts/check.sh`: `linkedin` and `linkedinads` pin `0.0.1-beta.142` for
-  `pkce: false`, `cloudflare` pins `0.0.1-beta.151`, which keeps its
-  large OpenAPI document within the Worker memory limit, `autumn` and
-  `twitter` pin `0.0.1-beta.158`, which quotes the message a service states
+  `@modelcontextprotocol/sdk` `1.32.1` when used). A package that imports
+  `apps/mcp` pins `0.0.1-beta.164` or later instead, except `oneup`,
+  `clickhouse` and `aws-marketplace`; `scripts/check.sh` says why. A package that needs an option from
+  a later version pins that version and is listed in `scripts/check.sh`:
+  `linkedin` and `linkedinads` pin `0.0.1-beta.142` for `pkce: false`, `autumn`
+  and `twitter` pin `0.0.1-beta.158`, which quotes the message a service states
   when it refuses a call, and `exa` and `linkup` pin `0.0.1-beta.159`, which
   loads definitions that repeat a plain `id` in their schemas. The root `apps`
   devDependency, which `tsc -p .` checks every package against, is the latest
