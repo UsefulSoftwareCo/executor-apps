@@ -488,6 +488,7 @@
   {"id": "cdr-platform", "category": "developer tools"},
   {"id": "chatfai", "category": "ai chatbots"},
   {"id": "docupost", "category": "documents"},
+  {"id": "mailmanapi", "category": "documents"},
   {"id": "hackerrank-work", "category": "developer tools"},
   {"id": "htmltoimage", "category": "images & design"},
   {"id": "humanitix", "category": "event management"},
