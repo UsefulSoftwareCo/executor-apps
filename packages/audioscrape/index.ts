@@ -61,12 +61,12 @@ const audioscrape = defineProvider({
 
 export default defineApp(
   { user: { accounts: { audioscrape: audioscrape.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.audioscrape ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }), (tool, name) =>
+          withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (tool, name) =>
             knownReadTools.has(name.split(".").pop() ?? name) && toolAnnotations(tool)?.readOnlyHint === true
               ? undefined
               : always(),

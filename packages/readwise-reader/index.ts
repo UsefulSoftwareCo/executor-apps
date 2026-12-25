@@ -179,7 +179,7 @@ const readerTools = (account: Account, signal: AbortSignal) =>
     ),
   });
 
-export default defineApp({ user: { accounts: { readwise: readwise.many() } }, icons }, async ({ user, signal }) => ({
+export default defineApp({ user: { accounts: { readwise: readwise.many() } }, icons }, async ({ user, cache, signal }) => ({
   tools: router(
     await accountRouter(
       user?.accounts.readwise ?? [],
@@ -190,6 +190,7 @@ export default defineApp({ user: { accounts: { readwise: readwise.many() } }, ic
                 url: mcpUrl,
                 account,
                 headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                cache,
                 signal,
               }),
               (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

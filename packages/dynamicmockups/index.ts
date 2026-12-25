@@ -75,7 +75,7 @@ const dynamicmockups = defineProvider({
 
 export default defineApp(
   { user: { accounts: { dynamicmockups: dynamicmockups.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.dynamicmockups ?? [],
@@ -85,6 +85,7 @@ export default defineApp(
               url: mcpUrl,
               account,
               headers: { "x-api-key": account.fields.apiKey },
+              cache,
               signal,
             }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

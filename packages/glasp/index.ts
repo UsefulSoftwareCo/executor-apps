@@ -211,7 +211,7 @@ function build(token: string, fetcher: typeof fetch, signal: AbortSignal | undef
 
 export default defineApp(
   { user: { accounts: { glasp: glasp.many(), glaspMcp: glaspMcp.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       {
         api: router(
@@ -238,6 +238,7 @@ export default defineApp(
                   url: mcpUrl,
                   account,
                   headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                  cache,
                   signal,
                 }),
                 (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

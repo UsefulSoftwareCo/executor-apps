@@ -51,12 +51,12 @@ const typeform = defineProvider({
 
 export default defineApp(
   { user: { accounts: { typeform: typeform.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.typeform ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }), (tool) =>
+          withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (tool) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           ),
         { signal },

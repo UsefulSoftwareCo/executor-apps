@@ -18,7 +18,7 @@ const salesloft = defineProvider({
 
 export default defineApp(
   { user: { accounts: { salesloft: salesloft.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.salesloft ?? [],
@@ -28,6 +28,7 @@ export default defineApp(
               url,
               account,
               headers: { Authorization: `Bearer ${account.fields.access_token}` },
+              cache,
               signal,
             }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

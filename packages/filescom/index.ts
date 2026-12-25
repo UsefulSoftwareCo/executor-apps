@@ -45,13 +45,13 @@ const filescom = defineProvider({
 
 export default defineApp(
   { user: { accounts: { filescom: filescom.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.filescom ?? [],
         async (account) =>
           withApprovals(
-            await mcpRouter({ url: mcpUrl(account.fields), account, headers: headers(account), signal }),
+            await mcpRouter({ url: mcpUrl(account.fields), account, headers: headers(account), cache, signal }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           ),
         { signal },

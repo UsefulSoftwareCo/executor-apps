@@ -147,14 +147,14 @@ function build(call: Call) {
 
 export default defineApp(
   { user: { accounts: { resourceplanner: resourceplanner.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.resourceplanner ?? [],
         async (account) =>
           account.method === "mcpKey"
             ? router({
-                mcp: withApprovals(await mcpRouter({ url: mcpUrl, account, headers: headers(account), signal }), (tool) =>
+                mcp: withApprovals(await mcpRouter({ url: mcpUrl, account, headers: headers(account), cache, signal }), (tool) =>
                   toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
                 ),
               })

@@ -54,7 +54,7 @@ export default defineApp(
               v2: openapi(v2Options),
               v1: openapi(v1Options),
               // The public MCP server answers without credentials.
-              mcp: withApprovals(await mcpRouter({ url: mcpUrl, account, signal }), (tool) =>
+              mcp: withApprovals(await mcpRouter({ url: mcpUrl, account, cache, signal }), (tool) =>
                 toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
               ),
             },

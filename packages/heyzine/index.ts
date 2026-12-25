@@ -57,12 +57,12 @@ const heyzine = defineProvider({
 
 export default defineApp(
   { user: { accounts: { heyzine: heyzine.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.heyzine ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }, kinds), (tool, name) =>
+          withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }, kinds), (tool, name) =>
             !mutations.includes(name) && toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           ),
         { signal },

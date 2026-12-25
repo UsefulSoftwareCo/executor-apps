@@ -37,14 +37,14 @@ const onlysocial = defineProvider({
 
 export default defineApp(
   { user: { accounts: { onlysocial: onlysocial.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.onlysocial ?? [],
         async (account) => {
           const token = account.method === "oauth" ? account.fields.access_token : account.fields.token;
           return withApprovals(
-            await mcpRouter({ url, account, headers: { Authorization: `Bearer ${token}` }, signal }),
+            await mcpRouter({ url, account, headers: { Authorization: `Bearer ${token}` }, cache, signal }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           );
         },

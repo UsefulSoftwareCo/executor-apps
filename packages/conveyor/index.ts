@@ -37,7 +37,7 @@ const conveyor = defineProvider({
 
 export default defineApp(
   { user: { accounts: { conveyor: conveyor.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.conveyor ?? [],
@@ -48,6 +48,7 @@ export default defineApp(
               url: mcpUrl,
               account,
               headers: { Authorization: `Bearer ${token}` },
+              cache,
               signal,
             }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

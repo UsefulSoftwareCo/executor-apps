@@ -128,7 +128,7 @@ function restRouter(token: string, fetcher: Fetch, signal: AbortSignal | undefin
 
 export default defineApp(
   { user: { accounts: { gocardless: gocardless.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.gocardless ?? [],
@@ -140,6 +140,7 @@ export default defineApp(
                   url: mcpUrl,
                   account,
                   headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                  cache,
                   signal,
                 }),
                 (t) => (toolAnnotations(t)?.readOnlyHint === true ? undefined : always()),

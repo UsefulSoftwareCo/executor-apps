@@ -144,6 +144,14 @@ import { mcpHealth, mcpRouter } from "apps/mcp";
 import { always } from "apps/operations/approval";
 ```
 
+Pass `cache` from the `defineApp` factory to `mcpRouter`, beside `signal`, so the
+app does not ask the server for its tool list again before every tool call. The
+list is kept per account for five minutes. After that it is used while a new one
+is fetched, for up to a day. The exception is a sign-in method whose secret is
+part of the server's URL, as in `packages/eodhdapis`: leave `cache` out there.
+Lists are kept per URL, and an app sees a secret field as a new value on every
+call, so a kept list would never be found again. `scripts/check.sh` checks both.
+
 Probe first: `node scripts/mcp-probe.ts <url>`. `oauth` means declare
 `oauth2({ discover: url })` and trust the server's metadata. It connects in one
 click only when `registration_endpoint` or

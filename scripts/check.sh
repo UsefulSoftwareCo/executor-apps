@@ -43,6 +43,11 @@ if ! errors="$("$root/node_modules/.bin/tsc" -p "$config" 2>&1)"; then
   echo "$name: TYPECHECK FAILED"; exit 1
 fi
 echo "$name: typecheck ok"
+# `cache` goes to every mcpRouter, except where the server's URL holds a secret field.
+if grep -rqF --include='*.ts' 'mcpRouter(' "$dir"; then
+  bun "$root/scripts/mcp-cache.ts" "$name" 2>&1 | grep -v 'extra certs'
+  [ "${PIPESTATUS[0]}" -eq 0 ] || exit 1
+fi
 if [ -f "$dir/openapi.ts" ]; then
   (cd "$root" && node scripts/tools.ts "$name" 2>&1 | grep -v 'extra certs') || exit 1
 fi

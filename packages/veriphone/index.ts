@@ -222,7 +222,7 @@ const veriphoneTools = (account: Account, signal: AbortSignal) =>
 
 export default defineApp(
   { user: { accounts: { veriphone: veriphone.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.veriphone ?? [],
@@ -234,6 +234,7 @@ export default defineApp(
                 url: mcpUrl,
                 account,
                 headers: { Authorization: `Bearer ${account.fields.token}` },
+                cache,
                 signal,
               }),
               // verify_phone and verify_phones spend credits.

@@ -74,7 +74,15 @@ export default defineApp(
         user?.accounts.oneup ?? [],
         async (account) =>
           withApprovals(
-            await mcpRouter({ url: endpoint(account), account, headers: headers(account), cache, signal }),
+            await mcpRouter({
+              url: endpoint(account),
+              account,
+              headers: headers(account),
+              // A tool list is kept per server URL, and with an API key the URL holds the key, which
+              // the app sees as a new value on every call.
+              ...(account.method === "oauth" ? { cache } : {}),
+              signal,
+            }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           ),
         { signal },

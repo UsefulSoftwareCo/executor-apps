@@ -42,7 +42,7 @@ const apiverve = defineProvider({
 
 export default defineApp(
   { user: { accounts: { apiverve: apiverve.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.apiverve ?? [],
@@ -55,6 +55,7 @@ export default defineApp(
                 account.method === "oauth"
                   ? { Authorization: `Bearer ${account.fields.access_token}` }
                   : { "x-api-key": account.fields.token },
+              cache,
               signal,
             }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
