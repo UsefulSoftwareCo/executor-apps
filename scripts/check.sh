@@ -23,8 +23,9 @@ mcp=164
 case "$name" in
   # OneUp takes its API key in the server's URL, ClickHouse in a base64 header. The app sees either
   # as a new value on every call, so a session kept for the next call would not be found and would
-  # stay open on the server.
-  oneup|clickhouse) mcp="" ;;
+  # stay open on the server. AWS Marketplace answers a session it does not know with a 400 whose
+  # words apps does not recognize, so it would not connect again.
+  oneup|clickhouse|aws-marketplace) mcp="" ;;
 esac
 if [ -n "$mcp" ] && grep -rqE --include='*.ts' "[\"']apps/mcp[\"'/]" "$dir"; then
   apps="0.0.1-beta.$mcp"
