@@ -17,9 +17,9 @@ case "$name" in
   # 0.0.1-beta.159 loads API definitions that repeat a plain id in their schemas, as both do.
   exa|linkup) apps="0.0.1-beta.159" ;;
 esac
-# A package that connects to an MCP server pins 0.0.1-beta.164 or later: an app built with it keeps
-# the server's session open between calls.
-mcp=164
+# A package that connects to an MCP server pins 0.0.1-beta.165 or later: an app built with it keeps
+# the server's session open between calls, and sends a call again only when that session is gone.
+mcp=165
 connects=""
 if grep -rqE --include='*.ts' "[\"']apps/mcp[\"'/]" "$dir"; then connects=1; fi
 case "$name" in
