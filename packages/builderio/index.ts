@@ -127,7 +127,7 @@ const approve = (tool: Parameters<typeof toolAnnotations>[0]) =>
 
 export default defineApp(
   { user: { accounts: { cms: cms.many(), code: code.many(), rest: rest.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       {
         cms: router(
@@ -139,6 +139,7 @@ export default defineApp(
                   url: cmsUrl,
                   account,
                   headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                  cache,
                   signal,
                 }),
                 approve,
@@ -156,6 +157,7 @@ export default defineApp(
                   url: codeUrl,
                   account,
                   headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                  cache,
                   signal,
                 }),
                 approve,

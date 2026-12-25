@@ -57,7 +57,7 @@ const filters = record(json());
 
 export default defineApp(
   { user: { accounts: { aleads: aleads.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.aleads ?? [],
@@ -69,6 +69,7 @@ export default defineApp(
                   url: MCP_URL,
                   account,
                   headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                  cache,
                   signal,
                 }),
                 (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

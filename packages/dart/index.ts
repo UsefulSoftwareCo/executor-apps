@@ -43,12 +43,12 @@ function authorization(
 
 export default defineApp(
   { user: { accounts: { dart: dart.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.dart ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url: mcpUrl, account, headers: authorization(account), signal }), (tool) =>
+          withApprovals(await mcpRouter({ url: mcpUrl, account, headers: authorization(account), cache, signal }), (tool) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           ),
         { signal },

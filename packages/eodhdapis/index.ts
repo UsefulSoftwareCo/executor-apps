@@ -72,13 +72,21 @@ const eodhd = defineProvider({
 
 export default defineApp(
   { user: { accounts: { eodhd: eodhd.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.eodhd ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ ...connection(account), account, signal }), (tool) =>
-            toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
+          withApprovals(
+            await mcpRouter({
+              ...connection(account),
+              account,
+              // A tool list is kept per server URL, and the v1 URL holds the API key, which the app
+              // sees as a new value on every call.
+              ...(account.method === "oauth" ? { cache } : {}),
+              signal,
+            }),
+            (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           ),
         { signal },
       ),

@@ -41,7 +41,7 @@ const mrscraper = defineProvider({
 
 export default defineApp(
   { user: { accounts: { mrscraper: mrscraper.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.mrscraper ?? [],
@@ -49,7 +49,7 @@ export default defineApp(
           withApprovals(
             // The tool list needs credentials, so the server's read-only hints are unverified.
             // scrape saves scraper configs and rerun consumes quota: force both to mutations.
-            await mcpRouter({ url, account, headers: headers(account), signal }, { scrape: "mutation", rerun: "mutation" }),
+            await mcpRouter({ url, account, headers: headers(account), cache, signal }, { scrape: "mutation", rerun: "mutation" }),
             (tool) => (tool.kind !== "mutation" && toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           ),
         { signal },

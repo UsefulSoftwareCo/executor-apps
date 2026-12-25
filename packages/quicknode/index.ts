@@ -61,6 +61,7 @@ export default defineApp(
                 url,
                 account,
                 headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                cache,
                 signal,
               }),
               (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

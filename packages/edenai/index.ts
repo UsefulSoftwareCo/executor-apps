@@ -70,6 +70,7 @@ export default defineApp(
                     url: mcpUrl,
                     account,
                     headers: { Authorization: `Bearer ${account.fields.token}` },
+                    cache,
                     signal,
                   }),
                   (name) => (duplicatedMcpTools.has(name) ? undefined : name),

@@ -33,12 +33,12 @@ const ipregistry = defineProvider({
 
 export default defineApp(
   { user: { accounts: { ipregistry: ipregistry.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.ipregistry ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }), (tool) =>
+          withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (tool) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           ),
         { signal },

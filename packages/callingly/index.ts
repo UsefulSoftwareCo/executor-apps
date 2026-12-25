@@ -416,7 +416,7 @@ const callinglyTools = (account: Account, signal: AbortSignal) => {
   });
 };
 
-export default defineApp({ user: { accounts: { callingly: callingly.many() } }, icons }, async ({ user, signal }) => ({
+export default defineApp({ user: { accounts: { callingly: callingly.many() } }, icons }, async ({ user, cache, signal }) => ({
   tools: router(
     await accountRouter(
       user?.accounts.callingly ?? [],
@@ -424,7 +424,7 @@ export default defineApp({ user: { accounts: { callingly: callingly.many() } }, 
         const mcpHeaders = {
           Authorization: `Bearer ${account.method === "oauth" ? account.fields.access_token : account.fields.token}`,
         };
-        const mcp = withApprovals(await mcpRouter({ url: mcpUrl, account, headers: mcpHeaders, signal }), (tool) =>
+        const mcp = withApprovals(await mcpRouter({ url: mcpUrl, account, headers: mcpHeaders, cache, signal }), (tool) =>
           toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
         );
         // The REST API is documented for API keys only.

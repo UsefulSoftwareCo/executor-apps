@@ -87,7 +87,7 @@ export default defineApp(
             user?.accounts.neonMcp ?? [],
             async (account) =>
               withApprovals(
-                await mcpRouter({ url: mcpUrl, account, headers: mcpHeaders(account), signal }),
+                await mcpRouter({ url: mcpUrl, account, headers: mcpHeaders(account), cache, signal }),
                 (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
               ),
             { signal },

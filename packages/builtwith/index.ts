@@ -71,12 +71,12 @@ const builtwith = defineProvider({
 
 export default defineApp(
   { user: { accounts: { builtwith: builtwith.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.builtwith ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }), (tool) =>
+          withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (tool) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           ),
         { signal },

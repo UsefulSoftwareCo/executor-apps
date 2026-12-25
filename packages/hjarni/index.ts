@@ -68,6 +68,7 @@ export default defineApp(
                 url: mcpUrl,
                 account,
                 headers: { Authorization: `Bearer ${bearer(account)}` },
+                cache,
                 signal,
               }),
               (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

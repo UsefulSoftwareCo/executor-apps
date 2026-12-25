@@ -43,7 +43,7 @@ const check = defineProvider({
 
 export default defineApp(
   { user: { accounts: { check: check.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.check ?? [],
@@ -55,6 +55,7 @@ export default defineApp(
               headers: {
                 Authorization: `Bearer ${account.method === "oauth" ? account.fields.access_token : account.fields.apiKey}`,
               },
+              cache,
               signal,
             }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

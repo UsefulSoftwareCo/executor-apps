@@ -63,7 +63,7 @@ const moz = defineProvider({
 
 export default defineApp(
   { user: { accounts: { moz: moz.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.moz ?? [],
@@ -72,8 +72,8 @@ export default defineApp(
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always();
           const headers = bearer(account);
           return router({
-            data: withApprovals(await mcpRouter({ url: dataUrl, account, headers, signal }), approve),
-            local: withApprovals(await mcpRouter({ url: localUrl, account, headers, signal }), approve),
+            data: withApprovals(await mcpRouter({ url: dataUrl, account, headers, cache, signal }), approve),
+            local: withApprovals(await mcpRouter({ url: localUrl, account, headers, cache, signal }), approve),
           });
         },
         { signal },

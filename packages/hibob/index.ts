@@ -123,7 +123,7 @@ function restTools(fields: ServiceFields, fetcher: typeof fetch, signal: AbortSi
 
 export default defineApp(
   { user: { accounts: { hibob: hibob.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.hibob ?? [],
@@ -134,7 +134,7 @@ export default defineApp(
             );
           }
           return withApprovals(
-            await mcpRouter({ url, account, headers: headers(account.fields as OAuthFields), signal }),
+            await mcpRouter({ url, account, headers: headers(account.fields as OAuthFields), cache, signal }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           );
         },
