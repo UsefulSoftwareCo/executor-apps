@@ -85,6 +85,9 @@ say in the README when a detail could not be confirmed there.
 - Mark a field that is not secret, such as a region, an environment or a server's
   host, with `plain(...)`. The app gets every other string field as an opaque
   value: it can send it, but not compare it or build a host name from it.
+  Do it when the app is first written: the mark is part of the provider's
+  identity, like its label, so adding it to a published app makes people
+  connect their accounts again.
 - Give the provider a `health` check on a read-only current-user/account
   endpoint, decoding only fields that are always present (the schema builders
   have no optional or nullable). For MCP providers use `mcpHealth`.
