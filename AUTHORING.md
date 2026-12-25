@@ -82,6 +82,9 @@ say in the README when a detail could not be confirmed there.
   labels on existing apps. `scripts/check.sh` lists the existing packages whose long labels stay
   as they are.
 - Declare `hosts` with every host credentials go to.
+- Mark a field that is not secret, such as a region, an environment or a server's
+  host, with `plain(...)`. The app gets every other string field as an opaque
+  value: it can send it, but not compare it or build a host name from it.
 - Give the provider a `health` check on a read-only current-user/account
   endpoint, decoding only fields that are always present (the schema builders
   have no optional or nullable). For MCP providers use `mcpHealth`.
