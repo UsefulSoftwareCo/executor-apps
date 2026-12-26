@@ -1,0 +1,12 @@
+{
+  "name": "@executor.sh/publora",
+  "description": "Create, schedule and publish social posts, manage media and read analytics across LinkedIn, X, Instagram, Threads, TikTok, YouTube, Facebook, Bluesky, Mastodon and Telegram with Publora.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "Publora"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.140"
+  }
+}
