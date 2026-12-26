@@ -15,6 +15,13 @@ Quotes and address checks run without approval: they are POST calls that only co
 
 API key, sent as `Authorization: Bearer`. Sign in at https://mailmanapi.com/account/keys (Google, or email and password) and make one. A test key prints nothing and costs nothing. A live key pays from the account's prepaid balance; it can send without a person's approval only after the owner turns that on for the key. There is no OAuth.
 
+## What is sent to MailmanAPI
+
+- Drafting sends the sender's and recipient's names and addresses and the full letter or postcard to MailmanAPI, even if the draft is never paid for. An address check sends the name and address. `notify_email`, if given, sends that address and gets an email with the approval link.
+- For live drafts and address checks, MailmanAPI passes the recipient's name and address to its print partner, Click2Mail, which also gets the letter once it is approved. An automated check reads the letter before printing, and staff may read it if it is held for review. Card payments go through Stripe.
+- It keeps the letter and addresses for 2 years unless asked to delete them sooner, and the print partner keeps files for at least a year. See the [privacy policy](https://mailmanapi.com/privacy).
+- Anyone with a draft's `approval_url` or `mail_url` can read it, and pay for or cancel it, so share those links only with the sender.
+
 ## Known gaps
 
 - The MCP server also accepts an API key. Its three tools that need one (`list_mail`, `get_balance`, `approve_mail`) are left out of `mcp`, because `api` covers them.

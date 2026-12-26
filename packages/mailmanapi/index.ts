@@ -86,7 +86,7 @@ export default defineApp(
         description:
           "Print and mail real letters, Certified Mail and postcards by USPS in the U.S.: draft, price, send, track, and get the signed return receipt.",
         instructions:
-          "With an API key account, use the api tools. Without one, use the mcp tools: send_mail makes a free draft, and the person checks it and pays at its approval_url. Give them that whole link. Nothing is printed, mailed or charged before that.",
+          "With an API key account, use the api tools. Without one, use the mcp tools: send_mail makes a free draft, and the person checks it and pays at its approval_url. Give them that whole link. Nothing is printed, mailed or charged before that. Even an unpaid draft stores the names, addresses and letter contents at MailmanAPI.",
         icons,
       },
     ),
