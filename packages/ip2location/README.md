@@ -4,7 +4,7 @@ IP2Location.io and IP2WHOIS: geolocate IPv4/IPv6 addresses (country, city, coord
 
 ## Interface
 
-Hand-written tools over the vendor's documented HTTP APIs (https://www.ip2location.io/ip2location-documentation, `/ip2location-bulk-documentation`, `/ip2whois-documentation`, `/ip2whois-domains-documentation`). The vendor's official OpenAPI repo (https://github.com/ip2location/ip2location-io-openapi) has only the single-IP and bulk operations, so it would lose the WHOIS and hosted-domain APIs; four tools cover all of them: `lookup`, `bulkLookup`, `whois`, `hostedDomains`. All are read-only queries.
+Hand-written tools over the vendor's documented HTTP APIs (https://www.ip2location.io/ip2location-documentation, `/ip2location-bulk-documentation`, `/ip2whois-documentation`, `/ip2whois-domains-documentation`). The vendor's official OpenAPI specification is hosted at https://www.ip2location.io/openapi.json (YAML: https://www.ip2location.io/openapi.yaml). It is OpenAPI 3.2.0 and covers all four APIs (single-IP, bulk, WHOIS and hosted-domain). The old GitHub repository (ip2location/ip2location-io-openapi) is deprecated and archived. Four tools cover all of the operations: `lookup`, `bulkLookup`, `whois`, `hostedDomains`. All are read-only queries.
 
 ## Auth
 
@@ -16,5 +16,5 @@ API key only (IP2Location.io has no OAuth). Sign up at https://www.ip2location.i
 - XML and CSV output formats are not exposed; tools return JSON.
 - The legacy `api.ip2location.com` and IP2Proxy APIs (older credit-based products) are not included.
 - The integrations.sh record also lists a local MCP server and a CLI; both run locally, so they cannot be used as a remote MCP source.
-- APIs.guru conversions of the legacy and WHOIS specs were rejected because they are unofficial.
+- APIs.guru conversions of the legacy and WHOIS specs were rejected because they are unofficial; the official hosted spec above is the source of truth.
 - No account or credit-balance endpoint exists in the public API.
