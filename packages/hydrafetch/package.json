@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/hydrafetch",
+  "description": "Read the public web through Hydrafetch's official MCP server and REST API: scrape, search, news, map, crawl, schema extraction, screenshots, brands, companies, investors, jobs and page monitors.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "Hydrafetch"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.140",
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}
