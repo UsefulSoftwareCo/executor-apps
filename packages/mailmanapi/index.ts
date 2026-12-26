@@ -42,9 +42,9 @@ const mailmanapi = defineProvider({
   },
 });
 
-// A price and an address check only compute an answer: neither makes a draft, mails or charges
-// anything. They run without approval although they are POST calls.
-const computeOnly = new Set(["prices.createQuote", "addresses.verifyAddress", "verify_address"]);
+// A quote only computes a price, so it runs without approval although it is a POST call. An address
+// check asks first: it passes a name and address on to the print partner.
+const computeOnly = new Set(["prices.createQuote"]);
 
 // These MCP tools work only with an API key. An account gets the same through the REST API.
 const needsKey = new Set(["list_mail", "get_balance", "approve_mail"]);
@@ -57,12 +57,15 @@ export default defineApp(
         mcp: router(
           withApprovals(
             renameTools(await mcpRouter({ url: mcpUrl, cache, signal }), (name) => (needsKey.has(name) ? undefined : name)),
-            (tool, name) => (toolAnnotations(tool)?.readOnlyHint === true || computeOnly.has(name) ? undefined : always()),
+            (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           ),
           {
             title: "MailmanAPI without an account",
             description:
               "MailmanAPI's MCP server, used without an account: prices, address checks and free drafts of letters and postcards. A person checks each draft and pays by card at its approval_url.",
+            // Replaces the server's own instructions, which name tools left out here.
+            instructions:
+              "send_mail makes a free draft. Give the person its whole approval_url: they check the draft and pay there. Never open, approve or pay at that link for them. For several drafts, bundle_approvals makes one link to pay once. Keep the mail_url to read or cancel a piece with get_mail and cancel_mail.",
           },
         ),
         api: router(
