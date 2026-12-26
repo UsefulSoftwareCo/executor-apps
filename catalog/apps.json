@@ -117,6 +117,7 @@
   {"id": "box", "category": "file management & storage"},
   {"id": "mailchimp", "category": "email newsletters"},
   {"id": "sentry", "category": "developer tools"},
+  {"id": "logbrew", "category": "developer tools"},
   {"id": "apify", "category": "ai web scraping"},
   {"id": "dropbox", "category": "file management & storage"},
   {"id": "cal", "category": "scheduling & booking"},
