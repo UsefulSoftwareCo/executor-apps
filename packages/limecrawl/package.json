@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/limecrawl",
+  "description": "Read public data with Limecrawl: posts, comments, profiles, transcripts, ads and shop listings from TikTok, Instagram, YouTube, Reddit, X, Facebook, Threads and more.",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "apps": "0.0.1-beta.165"
+  },
+  "executor": {
+    "title": "Limecrawl"
+  }
+}
