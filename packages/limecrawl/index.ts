@@ -2,6 +2,7 @@ import {
   accountRouter,
   defineApp,
   defineProvider,
+  dynamicSkills,
   oauth2,
   object,
   router,
@@ -13,6 +14,7 @@ import {
 import { mcpHealth, mcpRouter } from "apps/mcp";
 import { always } from "apps/operations/approval";
 import { liveOpenapiRouter } from "apps/openapi";
+import { githubSkills } from "apps/skills";
 import { icons } from "./icon.js";
 import { options } from "./openapi.js";
 
@@ -58,6 +60,9 @@ export default defineApp(
   async ({ user, cache, fetch, signal }) => {
     const accounts = user?.accounts.limecrawl ?? [];
     return {
+      dynamicSkills: dynamicSkills({
+        list: () => githubSkills({ repo: "limecrawl/social-data-skills", path: "skills", fetch, signal, cache }),
+      }),
       tools: router(
         {
           mcp: router(

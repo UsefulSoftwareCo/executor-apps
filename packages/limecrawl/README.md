@@ -1,6 +1,6 @@
 # Limecrawl
 
-Reads public data with [Limecrawl](https://limecrawl.com): posts, comments, profiles, transcripts, ads and shop listings from TikTok, Instagram, YouTube, Reddit, X, Facebook, Threads, Pinterest and more. Limecrawl's MCP server is mounted under `mcp` for OAuth accounts, and its REST API under `api` for API-key accounts.
+Reads public data with [Limecrawl](https://limecrawl.com): posts, comments, profiles, transcripts, ads and shop listings from TikTok, Instagram, YouTube, Reddit, X, Facebook, Threads, Pinterest and more. Limecrawl's MCP server is mounted under `mcp` for OAuth accounts, and its REST API under `api` for API-key accounts. Bundles Limecrawl's [agent skills](https://github.com/limecrawl/social-data-skills): research recipes such as finding viral outliers, vetting a creator or reading a brand's ads.
 
 **Interface:** Limecrawl's official remote MCP server at https://api.limecrawl.com/mcp ([docs](https://limecrawl.com/mcp)), with tools listed live, and Limecrawl's official OpenAPI document at https://limecrawl.com/documentation/openapi.json (REST API at https://api.limecrawl.com). The MCP server has a few general tools that find, describe and call any data endpoint; the REST API gives one typed tool per endpoint. Every operation is a read of public data except cancelling a running request, which asks for approval. The MCP tool `call_endpoint` is not marked `readOnlyHint`, because a call spends credits; it only reads, so it runs without approval, like the same reads in the REST API.
 
