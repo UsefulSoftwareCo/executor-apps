@@ -147,6 +147,7 @@
   {"id": "toggl", "category": "time tracking software"},
   {"id": "whatsapp", "category": "phone & sms"},
   {"id": "calendly", "category": "scheduling & booking"},
+  {"id": "goony", "category": "scheduling & booking"},
   {"id": "harvest", "category": "time tracking software"},
   {"id": "dropboxsign", "category": "signatures"},
   {"id": "zohobigin", "category": "crm"},
