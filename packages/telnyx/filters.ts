@@ -30,9 +30,9 @@ export const bracketedFilters =
 /** Telnyx reads this one as JSON text. */
 const jsonText = "filter[metadata]";
 
-/** The list or object that `apps` wrote as JSON text in a bracketed field. */
+/** The list or object that `apps` wrote as JSON text in a filter. */
 const nestedValue = (name: string, value: string): object | undefined => {
-  if (!name.includes("[") || name === jsonText || !/^[[{]/.test(value)) return undefined;
+  if (!/^filters?\[/.test(name) || name === jsonText || !/^[[{]/.test(value)) return undefined;
   try {
     const parsed: unknown = JSON.parse(value);
     // Text that only looks like JSON is rarely spelled exactly as `apps` writes it.
