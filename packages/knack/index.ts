@@ -130,14 +130,14 @@ function records(fields: ApiKeyFields, fetcher: typeof fetch, signal: AbortSigna
 
 export default defineApp(
   { user: { accounts: { knack: knack.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.knack ?? [],
         async (account) => {
           if (account.method === "apiKey") return records(account.fields, fetch, signal);
           return withApprovals(
-            await mcpRouter({ url: mcpUrl, account, headers: { Authorization: `Bearer ${account.fields.access_token}` }, signal }),
+            await mcpRouter({ url: mcpUrl, account, headers: { Authorization: `Bearer ${account.fields.access_token}` }, cache, signal }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           );
         },

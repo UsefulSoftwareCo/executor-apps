@@ -41,7 +41,7 @@ const scrapfly = defineProvider({
 
 export default defineApp(
   { user: { accounts: { scrapfly: scrapfly.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.scrapfly ?? [],
@@ -55,6 +55,7 @@ export default defineApp(
                   account.method === "oauth" ? account.fields.access_token : account.fields.token
                 }`,
               },
+              cache,
               signal,
             }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

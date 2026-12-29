@@ -36,7 +36,7 @@ const salesforce = defineProvider({
 
 export default defineApp(
   { user: { accounts: { salesforce: salesforce.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.salesforce ?? [],
@@ -44,7 +44,7 @@ export default defineApp(
           const approve = (tool: Parameters<typeof toolAnnotations>[0]) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always();
           const mount = async (url: string) =>
-            withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }), approve);
+            withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), approve);
           return router({
             records: await mount(servers.records),
             actions: await mount(servers.actions),

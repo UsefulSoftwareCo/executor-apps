@@ -58,7 +58,7 @@ export default defineApp(
           return router(
             {
               mcp: withApprovals(
-                await mcpRouter({ url: mcpUrl, account, headers: mcpHeaders(account.fields.token), signal }),
+                await mcpRouter({ url: mcpUrl, account, headers: mcpHeaders(account.fields.token), cache, signal }),
                 (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
               ),
               maps: mount(mapsOptions), routing: mount(routingOptions),

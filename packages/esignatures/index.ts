@@ -338,14 +338,14 @@ const esignaturesTools = (account: RestAccount, signal: AbortSignal) => {
   });
 };
 
-export default defineApp({ user: { accounts: { esignatures: esignatures.many() } }, icons }, async ({ user, signal }) => ({
+export default defineApp({ user: { accounts: { esignatures: esignatures.many() } }, icons }, async ({ user, cache, signal }) => ({
   tools: router(
     await accountRouter(
       user?.accounts.esignatures ?? [],
       async (account) =>
         account.method === "oauth"
           ? withApprovals(
-              await mcpRouter({ url: mcpUrl, account, headers: mcpHeaders(account), signal }),
+              await mcpRouter({ url: mcpUrl, account, headers: mcpHeaders(account), cache, signal }),
               (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
             )
           : esignaturesTools(account, signal),

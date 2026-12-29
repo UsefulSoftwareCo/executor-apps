@@ -98,7 +98,7 @@ function restRouter(token: string, fetcher: typeof fetch, signal: AbortSignal | 
 
 export default defineApp(
   { user: { accounts: { docsbotai: docsbotai.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.docsbotai ?? [],
@@ -109,6 +109,7 @@ export default defineApp(
                   url,
                   account,
                   headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                  cache,
                   signal,
                 }),
                 (t) => (toolAnnotations(t)?.readOnlyHint === true ? undefined : always()),

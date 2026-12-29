@@ -43,7 +43,7 @@ const jam = defineProvider({
 
 export default defineApp(
   { user: { accounts: { jam: jam.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.jam ?? [],
@@ -53,6 +53,7 @@ export default defineApp(
               url,
               account,
               headers: headers(account),
+              cache,
               signal,
             }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

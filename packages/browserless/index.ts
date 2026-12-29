@@ -58,7 +58,7 @@ export default defineApp(
         user?.accounts.browserless ?? [],
         async (account) =>
           account.method === "oauth"
-            ? withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }), (tool) =>
+            ? withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (tool) =>
                 toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
               )
             : withApprovals(liveOpenapiRouter({ ...options, cache, fetch, signal, account }), (tool) =>

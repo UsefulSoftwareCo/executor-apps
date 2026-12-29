@@ -424,7 +424,7 @@ function buildV4(c: ClientV4) {
 
 export default defineApp(
   { user: { accounts: { semrush: semrush.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.semrush ?? [],
@@ -435,6 +435,7 @@ export default defineApp(
                 url: mcpUrl,
                 account,
                 headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                cache,
                 signal,
               }),
               (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

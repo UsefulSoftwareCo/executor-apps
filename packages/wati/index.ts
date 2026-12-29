@@ -286,7 +286,7 @@ const watiMcp = defineProvider({
 
 export default defineApp(
   { user: { accounts: { wati: wati.many(), watiMcp: watiMcp.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       {
         mcp: router(
@@ -298,6 +298,7 @@ export default defineApp(
                   url: mcpUrls[account.method],
                   account,
                   headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                  cache,
                   signal,
                 }),
                 (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

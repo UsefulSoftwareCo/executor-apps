@@ -100,7 +100,7 @@ function rest(token: string, fetcher: Fetch, signal: AbortSignal | undefined) {
 
 export default defineApp(
   { user: { accounts: { certifier: certifier.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.certifier ?? [],
@@ -111,6 +111,7 @@ export default defineApp(
                   url,
                   account,
                   headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                  cache,
                   signal,
                 }),
                 (t) => (toolAnnotations(t)?.readOnlyHint === true ? undefined : always()),

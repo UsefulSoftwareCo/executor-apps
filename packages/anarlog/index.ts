@@ -21,13 +21,13 @@ const anarlog = defineProvider({
 
 export default defineApp(
   { user: { accounts: { anarlog: anarlog.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.anarlog ?? [],
         async (account) =>
           withApprovals(
-            await mcpRouter({ url, account, headers: headers(account.fields.access_token), signal }),
+            await mcpRouter({ url, account, headers: headers(account.fields.access_token), cache, signal }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           ),
         { signal },

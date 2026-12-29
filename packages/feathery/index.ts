@@ -36,7 +36,7 @@ const feathery = defineProvider({
 
 export default defineApp(
   { user: { accounts: { feathery: feathery.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.feathery ?? [],
@@ -46,6 +46,7 @@ export default defineApp(
               url: url(account.fields.region),
               account,
               headers: { Authorization: `Token ${account.fields.token}` },
+              cache,
               signal,
             }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

@@ -47,6 +47,8 @@ export default defineApp(
     tools: router(
       await accountRouter(
         user?.accounts.scrapingbee ?? [],
+        // No `cache`: a tool list is kept per server URL, and this one holds the key, which the app
+        // sees as a new value on every call.
         async (account) =>
           withApprovals(await mcpRouter({ url: serverUrl(account), account, signal }), (tool) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),

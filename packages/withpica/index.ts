@@ -84,7 +84,7 @@ const withpica = defineProvider({
 
 export default defineApp(
   { user: { accounts: { withpica: withpica.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.withpica ?? [],
@@ -94,6 +94,7 @@ export default defineApp(
               url: toolsUrl,
               account,
               headers: headers(account),
+              cache,
               signal,
             }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

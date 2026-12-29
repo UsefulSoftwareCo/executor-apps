@@ -52,12 +52,12 @@ const sanityMcp = defineProvider({
 
 export default defineApp(
   { user: { accounts: { sanityMcp: sanityMcp.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.sanityMcp ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }, kinds), (tool) =>
+          withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }, kinds), (tool) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           ),
         { signal },

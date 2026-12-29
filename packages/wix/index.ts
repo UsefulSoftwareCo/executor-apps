@@ -42,12 +42,12 @@ const wix = defineProvider({
 
 export default defineApp(
   { user: { accounts: { wix: wix.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.wix ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account as Account), signal }), (tool) =>
+          withApprovals(await mcpRouter({ url, account, headers: headers(account as Account), cache, signal }), (tool) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           ),
         { signal },

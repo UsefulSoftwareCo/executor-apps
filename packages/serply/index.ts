@@ -30,13 +30,13 @@ const serply = defineProvider({
 
 export default defineApp(
   { user: { accounts: { serply: serply.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.serply ?? [],
         async (account) =>
           withApprovals(
-            await mcpRouter({ url: mcpUrl, account, headers: { "X-Api-Key": account.fields.token }, signal }),
+            await mcpRouter({ url: mcpUrl, account, headers: { "X-Api-Key": account.fields.token }, cache, signal }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           ),
         { signal },

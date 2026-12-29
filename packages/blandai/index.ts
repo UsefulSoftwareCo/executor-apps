@@ -36,12 +36,12 @@ const blandai = defineProvider({
 
 export default defineApp(
   { user: { accounts: { blandai: blandai.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.blandai ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }), (tool, name) =>
+          withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (tool, name) =>
             // submit_feedback is tagged Read but sends a report to Bland's docs team using the org key, so it always asks.
             name !== "submit_feedback" && toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           ),

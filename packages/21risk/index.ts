@@ -29,12 +29,12 @@ const risk21 = defineProvider({
 
 export default defineApp(
   { user: { accounts: { risk21: risk21.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.risk21 ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }), (tool) =>
+          withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (tool) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           ),
         { signal },

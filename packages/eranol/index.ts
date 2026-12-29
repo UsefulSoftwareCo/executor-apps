@@ -30,13 +30,13 @@ const eranol = defineProvider({
 
 export default defineApp(
   { user: { accounts: { eranol: eranol.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.eranol ?? [],
         async (account) =>
           withApprovals(
-            await mcpRouter({ url, account, headers: { "x-api-key": account.fields.token }, signal }),
+            await mcpRouter({ url, account, headers: { "x-api-key": account.fields.token }, cache, signal }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           ),
         { signal },

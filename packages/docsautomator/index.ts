@@ -54,7 +54,7 @@ export default defineApp(
         async (account) => {
           const token = account.method === "oauth" ? account.fields.access_token : account.fields.token;
           const mcp = withApprovals(
-            await mcpRouter({ url: mcpUrl, account, headers: { Authorization: `Bearer ${token}` }, signal }),
+            await mcpRouter({ url: mcpUrl, account, headers: { Authorization: `Bearer ${token}` }, cache, signal }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           );
           if (account.method === "oauth") return router({ mcp });

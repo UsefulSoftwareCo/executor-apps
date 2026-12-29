@@ -39,14 +39,14 @@ const bolna = defineProvider({
 
 export default defineApp(
   { user: { accounts: { bolna: bolna.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.bolna ?? [],
         async (account) => {
           const token = account.method === "oauth" ? account.fields.access_token : account.fields.token;
           return withApprovals(
-            await mcpRouter({ url: mcpUrl, account, headers: { Authorization: `Bearer ${token}` }, signal }),
+            await mcpRouter({ url: mcpUrl, account, headers: { Authorization: `Bearer ${token}` }, cache, signal }),
             (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           );
         },

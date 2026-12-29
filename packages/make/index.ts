@@ -80,7 +80,7 @@ export default defineApp(
       await accountRouter(
         user?.accounts.make ?? [],
         async (account) => {
-          const mcp = withApprovals(await mcpRouter({ ...connection(account), account, signal }), (tool) =>
+          const mcp = withApprovals(await mcpRouter({ ...connection(account), account, cache, signal }), (tool) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           );
           // The REST API accepts API tokens (and approved OAuth clients, which this app does not offer).

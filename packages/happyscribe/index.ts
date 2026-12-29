@@ -465,7 +465,7 @@ const happyscribeTools = (account: Account, signal: AbortSignal) =>
     }),
   });
 
-export default defineApp({ user: { accounts: { happyscribe: happyscribe.many() } }, icons }, async ({ user, signal }) => ({
+export default defineApp({ user: { accounts: { happyscribe: happyscribe.many() } }, icons }, async ({ user, cache, signal }) => ({
   tools: router(
     await accountRouter(
       user?.accounts.happyscribe ?? [],
@@ -477,6 +477,7 @@ export default defineApp({ user: { accounts: { happyscribe: happyscribe.many() }
                   url: mcpUrl,
                   account,
                   headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                  cache,
                   signal,
                 }),
                 (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),

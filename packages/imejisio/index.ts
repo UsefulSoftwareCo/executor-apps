@@ -54,7 +54,7 @@ const imejisio = defineProvider({
 
 export default defineApp(
   { user: { accounts: { imejisio: imejisio.many() } }, icons },
-  async ({ user, fetch, signal }) => ({
+  async ({ user, cache, fetch, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.imejisio ?? [],
@@ -65,6 +65,7 @@ export default defineApp(
                 url,
                 account,
                 headers: { Authorization: `Bearer ${account.fields.access_token}` },
+                cache,
                 signal,
               }),
               (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
