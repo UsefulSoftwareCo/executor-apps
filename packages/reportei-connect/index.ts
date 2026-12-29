@@ -54,7 +54,7 @@ const reporteiConnect = defineProvider({
     }),
     apiKey: secrets({
       label: "API key",
-      guide: "Create an account and copy its API key from the [API key screen](https://app.connect.reportei.com/api-keys).",
+      guide: "Create an account and copy its API key from the [API key screen](https://app.connect.reportei.com/api-keys). An API key gives full access to the account; signing in with OAuth is more limited.",
       fields: object({ token: string({ minLength: 1 }) }),
     }),
   },
