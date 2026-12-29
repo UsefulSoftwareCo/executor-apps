@@ -32,6 +32,18 @@ if [ -n "$mcp" ] && grep -rqE --include='*.ts' "[\"']apps/mcp[\"'/]" "$dir"; the
   pinned="$(jq -r '.dependencies.apps // ""' "$dir/package.json")"
   if [[ "$pinned" =~ ^0\.0\.1-beta\.([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -ge "$mcp" ]; then apps="$pinned"; fi
 fi
+# A package made from an OpenAPI document may pin 0.0.1-beta.170 or later. From .168, `apps` sends the
+# lists of a `deepObject` query as `name[]`, which not every service reads.
+if [ -f "$dir/openapi.ts" ]; then
+  pinned="$(jq -r '.dependencies.apps // ""' "$dir/package.json")"
+  if [[ "$pinned" =~ ^0\.0\.1-beta\.([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -ge 170 ]; then
+    case "$name" in
+      # These take such lists, and no document or client of theirs shows which form they read.
+      telnyx|airwallex|circleso|freepik) echo "$name: confirm how it reads query lists before pinning $pinned"; exit 1 ;;
+    esac
+    apps="$pinned"
+  fi
+fi
 jq -e --arg n "@executor.sh/$name" --arg apps "$apps" '.name == $n and (.executor.title | type == "string") and (.dependencies.apps == $apps)' "$dir/package.json" >/dev/null \
   || { echo "$name: package.json needs name @executor.sh/$name, executor.title and apps $apps"; exit 1; }
 # defineApp rejects more than 8 icons or more than 32 KiB of them when the package loads.

@@ -106,7 +106,13 @@ say in the README when a detail could not be confirmed there.
   `linkedin` and `linkedinads` pin `0.0.1-beta.142` for `pkce: false`, `autumn`
   and `twitter` pin `0.0.1-beta.158`, which quotes the message a service states
   when it refuses a call, and `exa` and `linkup` pin `0.0.1-beta.159`, which
-  loads definitions that repeat a plain `id` in their schemas. The root `apps`
+  loads definitions that repeat a plain `id` in their schemas. A package made
+  from an OpenAPI document may pin `0.0.1-beta.170` or later, which sends form
+  text exactly and nested values in brackets, does not ask for fields that only
+  the service can fill in, and explains broken replies and bot protection. From
+  `0.0.1-beta.168` a list in a `deepObject` query is sent as `name[]`: a service
+  that documents another form needs its own `lists.ts`, as `webflow`, `maxio`,
+  `quo` and `triggerdev` have. The root `apps`
   devDependency, which `tsc -p .` checks every package against, is the latest
   version any package pins.
 - `index.ts`: declares the icons beside the accounts,
