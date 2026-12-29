@@ -5,7 +5,7 @@ Connect your clients' social media, ads and analytics accounts, then read metric
 ## Auth
 
 - OAuth (`oauth2`): discovered from the server's metadata, with dynamic client registration and PKCE. No OAuth app of your own is needed.
-- API key (`secrets`): create an account at https://app.connect.reportei.com and copy its API key at https://app.connect.reportei.com/api-keys. Sent as `Authorization: Bearer <key>`.
+- API key (`secrets`): create an account at https://app.connect.reportei.com and copy its API key at https://app.connect.reportei.com/api-keys. Sent as `Authorization: Bearer <key>`. An API key gives full access to the account. Only OAuth is limited: it leaves out the `credentials:reveal` permission, which can hand out the API key and customer tokens.
 
 ## Gaps
 
