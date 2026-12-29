@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/supabird",
+  "description": "SupaBird is your social media growth agent: ideas, writing, scheduling and analytics across social platforms. A paid app with a free trial.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "SupaBird"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.164",
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}
