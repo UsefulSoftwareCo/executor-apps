@@ -1,7 +1,7 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
 
-// Only the api.logo.dev JSON operations are exposed. allowedOrigin skips the img.logo.dev image
-// CDN operations (publishable key, image responses) as multiple_hosts.
+// Only the api.logo.dev JSON operations are exposed. The img.logo.dev image CDN operations take a
+// publishable key and return images; no sign-in method here supplies that key, so they are skipped.
 export const options = {
   source: { url: "https://www.logo.dev/docs/openapi.json" },
   allowedOrigin: "https://api.logo.dev",

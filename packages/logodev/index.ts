@@ -28,7 +28,7 @@ const logodev = defineProvider({
       signal,
       headers: { Authorization: `Bearer ${account.fields.token}` },
     });
-    await decodeJson(response, object({}));
+    await decodeJson(response, object({ data: object({}) }));
   },
 });
 

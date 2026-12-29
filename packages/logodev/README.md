@@ -6,4 +6,4 @@ Brand lookups for Logo.dev: fetch a brand profile, logo or brandmark as JSON by 
 
 **Auth:** API key (secret). Create a secret key (`sk_...`) at https://www.logo.dev/dashboard/api-keys. It is sent as `Authorization: Bearer`. The JSON API has no OAuth. The health check calls `GET /v2/account`, which is not billed.
 
-**Known gaps:** the image CDN operations (`img.logo.dev`, publishable `pk_` key in a query parameter, image responses) are on another host and are skipped as `multiple_hosts`. Image URLs can still be built from the `logo_url` fields the JSON API returns.
+**Known gaps:** the image CDN operations (`img.logo.dev`, publishable `pk_` key in a query parameter, image responses) are on another host, need a different key and are skipped. Image URLs can still be built from the `logo_url` fields the JSON API returns.
