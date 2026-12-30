@@ -16,7 +16,8 @@ case "$name" in
   linkedin|linkedinads) apps="0.0.1-beta.142" ;;
   # 0.0.1-beta.158 quotes the message a service states when it refuses a call with a 403 or an
   # undocumented 4xx. Autumn and X documents declare neither.
-  autumn|twitter) apps="0.0.1-beta.158" ;;
+  # Gmail states what Google's own Gmail server cannot do in the same way.
+  autumn|twitter|gmail) apps="0.0.1-beta.158" ;;
   # 0.0.1-beta.159 loads API definitions that repeat a plain id in their schemas, as both do.
   exa|linkup) apps="0.0.1-beta.159" ;;
 esac
