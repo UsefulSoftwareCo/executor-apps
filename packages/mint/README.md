@@ -13,6 +13,7 @@ OAuth 2.1, one click. The server's protected-resource metadata names the authori
 ## Known gaps
 
 - Probed without an account only. No tool has been run with a connected account inside Executor yet.
+- Mint's server also searches the free models without a sign-in. This app needs a connected Mint account for every tool.
 - Generation runs asynchronously: a start tool returns an operation, and the agent polls it until the result is ready. A new account has no Credits.
 - Mint's REST API (https://api.mint.gg/openapi.json) uses its own API keys and is not wrapped here.
 - Some tools open a model in an MCP Apps viewer. In clients without that support they still return links.
