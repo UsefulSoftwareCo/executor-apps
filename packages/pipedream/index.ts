@@ -5,10 +5,7 @@ import {
   defineProvider,
   json,
   oauth2,
-  object,
   router,
-  secrets,
-  string,
   withApprovals,
 } from "apps";
 import { always } from "apps/operations/approval";
@@ -20,31 +17,27 @@ const pipedream = defineProvider({
   name: "Pipedream",
   hosts: ["api.pipedream.com"],
   auth: {
-    // A user API key from https://pipedream.com/user; Pipedream supports it on a limited set of endpoints.
-    apiKey: secrets({
-      label: "User API key",
-      fields: object({ token: string({ minLength: 1 }) }),
-    }),
-    // The client id and secret of an OAuth client in Pipedream workspace settings > API.
     oauth: oauth2({
       grant: "client_credentials",
       tokenUrl: "https://api.pipedream.com/v1/oauth/token",
       tokenEndpointAuthMethod: "client_secret_post",
       tokenRequestFormat: "json",
-      scopes: ["*"],
+      // Without a scope the token gets every scope the client has.
+      scopes: [],
+      clientGuide: `
+        In Pipedream's [API settings](https://connect.pipedream.com/settings/api), click **New API client**,
+        choose **Client secret** under **Authentication**, and select the scopes your tools need.
+        For an existing client, **Rotate secret** gives you a new secret.
+      `,
     }),
   },
   async health({ account, fetch, signal }) {
-    const token = account.method === "oauth" ? account.fields.access_token : account.fields.token;
-    const url =
-      account.method === "oauth"
-        ? "https://api.pipedream.com/v1/connect/projects"
-        : "https://api.pipedream.com/v1/users/me";
-    const response = await fetch(url, {
+    const response = await fetch("https://api.pipedream.com/v1/connect/projects", {
       signal,
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: { Authorization: `Bearer ${account.fields.access_token}`, Accept: "application/json" },
     });
-    await decodeJson(response, json());
+    // Pipedream issued the token, so the client is valid. A 403 only means it wasn't given connect:projects:read.
+    if (response.status !== 403) await decodeJson(response, json());
     return { accountInfo: { externalId: "pipedream", displayName: "Pipedream workspace" } };
   },
 });
