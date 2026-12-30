@@ -7,18 +7,9 @@
 // index.json: { version: 1, apps: [{ id, package, name, description, auth, category?,
 //   icons: [{ src, mimeType?, theme? }], source }] }, with `src` and `source` relative to
 //   index.json. apps/<id>.json: { package, files: [{ path, content }] }.
-// updates/<id>.json: { version: 1, package, digest, releasedAt, follows, holds }: the digest of
-//   those files, when main got them, and the digests of earlier versions whose untouched copies may,
-//   or may not, move to them. Without a record for exactly these files (release/record.ts) both lists
-//   are empty and nothing moves.
-// updates.json: the signed list of those files (release/sign.ts), written when CATALOG_UPDATES_KEY is
-//   set. Executor moves no installed app without it.
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { digestOf, readRecord } from "./release/record.ts";
-import { sha256, signList } from "./release/sign.ts";
 
 const root = new URL("..", import.meta.url).pathname;
 const args = process.argv.slice(2);
@@ -106,23 +97,7 @@ const auth = (app: unknown): Entry["auth"] => {
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "apps"), { recursive: true });
 mkdirSync(join(out, "icons"), { recursive: true });
-mkdirSync(join(out, "updates"), { recursive: true });
 
-/** The last commit on this branch that changed each package. A shallow clone knows only its newest. */
-const changedAt = new Map<string, number>();
-try {
-  let at = 0;
-  for (const line of execFileSync("git", ["-C", root, "log", "--first-parent", "-m", "--format=@%ct", "--name-only", "--", "packages"], { encoding: "utf8", maxBuffer: 1024 * 1024 * 1024 }).split("\n")) {
-    if (line.startsWith("@")) at = Number(line.slice(1)) * 1000;
-    const name = /^packages\/([^/]+)\//u.exec(line)?.[1];
-    if (name !== undefined && !changedAt.has(name)) changedAt.set(name, at);
-  }
-} catch {
-  // Outside a Git checkout every version counts as new, so nothing moves before its waiting time.
-}
-const releasedAt = (id: string) => changedAt.get(id) ?? Date.now();
-
-const updateFiles: Record<string, string> = {};
 const entries: Entry[] = [];
 const skipped: string[] = [];
 for (const { id, category } of listings) {
@@ -147,19 +122,6 @@ for (const { id, category } of listings) {
     const { icons } = (await import(join(dir, "icon.ts"))) as { icons: readonly Icon[] };
     const source = `apps/${id}.json`;
     writeFileSync(join(out, source), JSON.stringify({ package: manifest.name, files: sources }));
-    const digest = digestOf(sources);
-    const record = readRecord(id);
-    const current = record?.digest === digest ? record : undefined;
-    const updates = JSON.stringify({
-      version: 1,
-      package: manifest.name,
-      digest,
-      releasedAt: releasedAt(id),
-      follows: current?.follows ?? [],
-      holds: Object.keys(current?.holds ?? {}),
-    });
-    writeFileSync(join(out, `updates/${id}.json`), updates);
-    updateFiles[id] = sha256(updates);
     entries.push({
       id,
       package: manifest.name,
@@ -175,7 +137,6 @@ for (const { id, category } of listings) {
   }
 }
 writeFileSync(join(out, "index.json"), JSON.stringify({ version: 1, apps: entries }));
-if (process.env.CATALOG_UPDATES_KEY) writeFileSync(join(out, "updates.json"), JSON.stringify(signList(updateFiles, process.env.CATALOG_UPDATES_KEY)));
 for (const line of skipped) console.error(`skipped ${line}`);
 console.log(`${entries.length} apps written to ${out}${skipped.length > 0 ? `, ${skipped.length} skipped` : ""}`);
 // A published feed must not silently drop finished packages.

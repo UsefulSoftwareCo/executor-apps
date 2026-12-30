@@ -84,8 +84,9 @@ is held, with the reason. The pull request workflow compares again what a record
 a record the new version is published as usual, and installed apps stay on theirs. Fields that take
 one of a few words, such as a region, get theirs from `scripts/release/fields.json`.
 
-The feed publishes the records as `updates/<id>.json` and lists them in `updates.json`, signed with a
-key that only the publish job on `main` can read. The list expires after seven days and is signed
+`scripts/release/updates.ts` adds the records to the built feed as `updates/<id>.json` and lists them
+in `updates.json`, signed with a key that only the publish job on `main` can read. No package's code
+runs in that job. The list expires after seven days and is signed
 again every day. `scripts/release/sign.ts` says how to replace the key and what to do if it leaks.
 
 ## Microsoft Graph slices
