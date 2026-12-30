@@ -3,7 +3,8 @@
   "follows": [],
   "holds": {
     "047c6aa3ea41ae8882e770dd25233df8f56859cca53c790f7f0f242d70010ef6": [
-      "agentql: apiKey: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
+      "agentql: apiKey: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "agentql: apiKey, two accounts: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }

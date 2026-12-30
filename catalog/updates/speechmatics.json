@@ -3,7 +3,8 @@
   "follows": [],
   "holds": {
     "08607aa0b37cedc2bbcd9b43a8821233b0859460c3bbb8ce355a9d96db111087": [
-      "speechmatics: apiKey: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be one of: eu1, eu2, us1, us2, au1.\"})"
+      "speechmatics: apiKey: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be one of: eu1, eu2, us1, us2, au1.\"})",
+      "speechmatics: apiKey, two accounts: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be one of: eu1, eu2, us1, us2, au1.\"})"
     ]
   }
 }

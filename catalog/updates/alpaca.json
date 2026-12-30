@@ -6,7 +6,8 @@
       "alpaca: paperKeys: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
       "alpaca: liveKeys: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
       "alpaca: paperOAuth: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
-      "alpaca: liveOAuth: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})"
+      "alpaca: liveOAuth: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
+      "alpaca: paperKeys, two accounts: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})"
     ]
   }
 }

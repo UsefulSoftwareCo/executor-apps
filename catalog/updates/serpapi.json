@@ -6,13 +6,17 @@
       "serpapi: apiKey: search takes or returns something else",
       "serpapi: apiKey: locations takes or returns something else",
       "serpapi: apiKey: searchArchive.get takes or returns something else",
-      "serpapi: apiKey: searchArchive.list takes or returns something else"
+      "serpapi: apiKey: searchArchive.list takes or returns something else",
+      "serpapi: apiKey, two accounts: search takes or returns something else",
+      "and 3 more"
     ],
     "9d6bfca115d5ab9ae14370be60ee14fdd64e96a9f9dee2209feb13097d26b4d7": [
       "serpapi: apiKey: search takes or returns something else",
       "serpapi: apiKey: locations takes or returns something else",
       "serpapi: apiKey: searchArchive.get takes or returns something else",
-      "serpapi: apiKey: searchArchive.list takes or returns something else"
+      "serpapi: apiKey: searchArchive.list takes or returns something else",
+      "serpapi: apiKey, two accounts: search takes or returns something else",
+      "and 3 more"
     ]
   }
 }

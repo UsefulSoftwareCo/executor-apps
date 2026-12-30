@@ -8,7 +8,7 @@
       "slack: token: chat.postMessage takes or returns something else",
       "slack: token: chat.scheduleMessage takes or returns something else",
       "slack: token: chat.unfurl takes or returns something else",
-      "and 26 more"
+      "and 40 more"
     ],
     "8e6ab81129a266b040c121363cc70b4278ef27178c2f8cf2a1077323c5d85f81": [
       "slack: token: chat.delete takes or returns something else",
@@ -16,7 +16,7 @@
       "slack: token: chat.postMessage takes or returns something else",
       "slack: token: chat.scheduleMessage takes or returns something else",
       "slack: token: chat.unfurl takes or returns something else",
-      "and 26 more"
+      "and 40 more"
     ]
   }
 }

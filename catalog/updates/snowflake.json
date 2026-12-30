@@ -3,7 +3,8 @@
   "follows": [],
   "holds": {
     "c3c94a86581963f8afe0e4621e91e3747a3c2bbe5303865b937da0404d3c1d20": [
-      "snowflake: token: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter your Snowflake account hostname, for example myorg-myaccount.snowflakecomputing.com (region-form locators are not supported).\"})"
+      "snowflake: token: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter your Snowflake account hostname, for example myorg-myaccount.snowflakecomputing.com (region-form locators are not supported).\"})",
+      "snowflake: token, two accounts: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter your Snowflake account hostname, for example myorg-myaccount.snowflakecomputing.com (region-form locators are not supported).\"})"
     ]
   }
 }

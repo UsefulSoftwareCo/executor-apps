@@ -11,7 +11,7 @@
       "gocardless: apiKey: customers.create takes or returns something else",
       "gocardless: apiKey: customers.update takes or returns something else",
       "gocardless: apiKey: customers.remove takes or returns something else",
-      "and 50 more"
+      "and 105 more"
     ],
     "f069673e38f5bba3a48978d228e502ecf162d193a0ea6138ac443b5a98b795b4": [
       "not compared"

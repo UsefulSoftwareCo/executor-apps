@@ -1,7 +1,14 @@
 {
   "digest": "3c39cfde9b7356006e3353576015ddfc40df954a5bdbb53e4f1518500a9e0a94",
-  "follows": [
-    "5cba5ab4b403a5240071d99fffc60da6599d7f25ccaa2881c2cb0ee4ef205de7"
-  ],
-  "holds": {}
+  "follows": [],
+  "holds": {
+    "5cba5ab4b403a5240071d99fffc60da6599d7f25ccaa2881c2cb0ee4ef205de7": [
+      "lemlist: apiKey: new tool contacts.postContacts may make changes without asking",
+      "lemlist: apiKey: new tool companies.postCompanies may make changes without asking",
+      "lemlist: apiKey: new tool deliverabilityAlerts.postDeliverabilityAlerts may make changes without asking",
+      "lemlist: apiKey: new tool deliverabilityAlerts.patchDeliverabilityAlerts may make changes without asking",
+      "lemlist: apiKey, two accounts: new tool contacts.postContacts may make changes without asking",
+      "and 3 more"
+    ]
+  }
 }

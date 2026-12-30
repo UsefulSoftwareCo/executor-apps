@@ -1,12 +1,8 @@
 {
   "digest": "d1c6d982fccc3b1c6d571c675f5dc2ad751286cd37cc8c1814be4074261aaff1",
-  "follows": [],
-  "holds": {
-    "1b9752c8b613f1580a3d176c02ebe47f68990f5e2e2eb0fdf443e70f3a6f84c7": [
-      "its code decides about approvals differently"
-    ],
-    "a7a68a2dd7c2677559de9f91f3f3e4fe60ce4c855add032ab3e10d2e209fc943": [
-      "its code decides about approvals differently"
-    ]
-  }
+  "follows": [
+    "1b9752c8b613f1580a3d176c02ebe47f68990f5e2e2eb0fdf443e70f3a6f84c7",
+    "a7a68a2dd7c2677559de9f91f3f3e4fe60ce4c855add032ab3e10d2e209fc943"
+  ],
+  "holds": {}
 }

@@ -8,7 +8,7 @@
       "jira: token: projects.getRecent takes or returns something else",
       "jira: token: projects.searchProjects takes or returns something else",
       "jira: token: projects.getProject takes or returns something else",
-      "and 9 more"
+      "and 16 more"
     ]
   }
 }

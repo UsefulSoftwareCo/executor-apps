@@ -12,7 +12,7 @@
       "google: oauth: api.gmail.users.gmailUsersDraftsCreate takes or returns something else",
       "google: oauth: api.gmail.users.gmailUsersDraftsSend takes or returns something else",
       "google: oauth: api.gmail.users.gmailUsersDraftsGet takes or returns something else",
-      "and 96 more"
+      "and 210 more"
     ],
     "7d32548958fed54b7accc35790a70bd8f706dbdb02ce63634b6140ab4a4ccd4d": [
       "not compared"
@@ -25,11 +25,13 @@
     ],
     "ce7fc8bf419f5f220d43ebec3324c29068775e4d28864a7ded32ced08f7198a0": [
       "google: oauth: gmail.attachment takes or returns something else",
-      "its code decides about approvals differently"
+      "google: oauth, two accounts: gmail.attachment takes or returns something else",
+      "its approval rules cannot be judged, or changed"
     ],
     "d40100929139c9bcee01a91d10f8fca96a0442f93f44879f8b5c918dae3b6f87": [
       "google: oauth: gmail.attachment takes or returns something else",
-      "its code decides about approvals differently"
+      "google: oauth, two accounts: gmail.attachment takes or returns something else",
+      "its approval rules cannot be judged, or changed"
     ],
     "e02fd94b833e15187c9f392df549b5283082dfbfe5f5d95228c82f68560e6b29": [
       "not compared"

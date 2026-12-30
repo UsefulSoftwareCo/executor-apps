@@ -3,7 +3,8 @@
   "follows": [],
   "holds": {
     "37752eaa7e76831b65a40141c24a0e68b4669d0d6a27d1467321dbbd01aea139": [
-      "brandfetch: apiKey: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
+      "brandfetch: apiKey: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "brandfetch: apiKey, two accounts: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }

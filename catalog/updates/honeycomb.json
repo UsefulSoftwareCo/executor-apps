@@ -9,9 +9,9 @@
       "not compared"
     ],
     "fdd03faa381005e0a7cd1bbd917efd397f33e3828b27e689d4ea862e0229b49c": [
-      "honeycomb: configurationKey: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be \\\"us\\\" or \\\"eu\\\".\"})",
-      "honeycomb: managementKey: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be \\\"us\\\" or \\\"eu\\\".\"})",
-      "honeycombMcp: oauth: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be \\\"us\\\" or \\\"eu\\\".\"})"
+      "honeycomb: configurationKey, honeycombMcp: oauth: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be \\\"us\\\" or \\\"eu\\\".\"})",
+      "honeycomb: managementKey, honeycombMcp: oauth: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be \\\"us\\\" or \\\"eu\\\".\"})",
+      "honeycomb: configurationKey, honeycombMcp: oauth, two accounts: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be \\\"us\\\" or \\\"eu\\\".\"})"
     ]
   }
 }

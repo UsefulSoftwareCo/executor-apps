@@ -3,7 +3,8 @@
   "follows": [],
   "holds": {
     "4809ec0cffc00b202a97e84684653016fc920963cf8c910d0045da9d10d51d42": [
-      "fireflies: apiKey: its tools could not all be listed ({\"_tag\":\"ProviderError\",\"reason\":\"unauthorized\",\"status\":401,\"accountId\":\"acc_fixture\",\"phase\":\"discover\"})"
+      "fireflies: apiKey: its tools could not all be listed ({\"_tag\":\"ProviderError\",\"reason\":\"unauthorized\",\"status\":401,\"accountId\":\"acc_fixture\",\"phase\":\"discover\"})",
+      "fireflies: apiKey, two accounts: its tools could not all be listed ({\"_tag\":\"ProviderError\",\"reason\":\"unauthorized\",\"status\":401,\"accountId\":\"acc_fixture\",\"phase\":\"discover\"})"
     ]
   }
 }

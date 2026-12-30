@@ -1,7 +1,14 @@
 {
   "digest": "a09c346a10ea6a125c2a745651f535c976709afce6e4fcc37b827605d5f4a92a",
-  "follows": [
-    "27848ce9d7dbd2986ea39e1d528e43a89072bf1fa19a94501ba5a3953f667c90"
-  ],
-  "holds": {}
+  "follows": [],
+  "holds": {
+    "27848ce9d7dbd2986ea39e1d528e43a89072bf1fa19a94501ba5a3953f667c90": [
+      "render: apiKey: new tool api.blueprints.updateBlueprint may make changes without asking",
+      "render: apiKey: new tool api.disks.addDisk may make changes without asking",
+      "render: apiKey: new tool api.disks.updateDisk may make changes without asking",
+      "render: apiKey: new tool api.disks.restoreSnapshot may make changes without asking",
+      "render: apiKey: new tool api.notificationSettings.patchOwnerNotificationSettings may make changes without asking",
+      "and 91 more"
+    ]
+  }
 }

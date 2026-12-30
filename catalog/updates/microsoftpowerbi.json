@@ -11,7 +11,7 @@
       "powerbi: oauth: pushDatasets.datasetsPostRowsInGroup no longer asks for approval",
       "powerbi: oauth: datasets.executeQueriesInGroup no longer asks for approval",
       "powerbi: oauth: dataflows.saveDataflowGenOneAsDataflowGenTwo no longer asks for approval",
-      "and 14 more"
+      "and 33 more"
     ]
   }
 }

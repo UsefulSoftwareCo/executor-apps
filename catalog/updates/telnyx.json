@@ -1,12 +1,13 @@
 {
   "digest": "2d75431e2dac80ef2c524c6296bc6a13f02da0589e4ab6958fb37c95d69ec8ea",
-  "follows": [],
+  "follows": [
+    "935623acdea04ff9a0e8e67a3be2d52941c2e0a34d2f85629f00f9f70e249066"
+  ],
   "holds": {
-    "935623acdea04ff9a0e8e67a3be2d52941c2e0a34d2f85629f00f9f70e249066": [
-      "its code decides about approvals differently"
-    ],
     "ca374fcefe64fdff4ac5972b30a32dbc9ebe1c3db37ebb172d79c3e6aaf9978c": [
-      "its code decides about approvals differently"
+      "telnyx: apiKey: new tool anthropicMessages.createAnthropicMessage may make changes without asking",
+      "telnyx: oauth: new tool anthropicMessages.createAnthropicMessage may make changes without asking",
+      "telnyx: apiKey, two accounts: new tool anthropicMessages.createAnthropicMessage may make changes without asking"
     ]
   }
 }

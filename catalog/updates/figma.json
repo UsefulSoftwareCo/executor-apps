@@ -6,10 +6,12 @@
       "not compared"
     ],
     "5e00a50998ae8660473e3b8171adaa0084e62a436571ba4211a985c165ade64c": [
-      "its sign-in, service addresses or account setup differ"
+      "its sign-in, service addresses or account setup differ",
+      "figma: oauth: its tools could not all be listed (earlier version: it offers no tools at all)"
     ],
     "831a9247980ab0d1a41ad9a2f0d6035780dce7d7bd0845da6ef5f9eb4d24c4bd": [
-      "its sign-in, service addresses or account setup differ"
+      "its sign-in, service addresses or account setup differ",
+      "figma: oauth: its tools could not all be listed (earlier version: it offers no tools at all)"
     ]
   }
 }

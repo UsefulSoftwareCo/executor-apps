@@ -9,12 +9,12 @@
       "not compared"
     ],
     "e8928dadad0153c03006a02230ba33ad16bafa739bdf3a65e18c6fc1d6da3f99": [
+      "it talks to other addresses ( instead of description from https://raw.githubusercontent.com)",
       "lodgify: apiKey: properties.listProperties is gone",
       "lodgify: apiKey: properties.getProperty is gone",
       "lodgify: apiKey: properties.listPropertyRooms is gone",
       "lodgify: apiKey: availability.getPropertyAvailability is gone",
-      "lodgify: apiKey: ratesQuotes.getDailyRates is gone",
-      "and 18 more"
+      "and 66 more"
     ]
   }
 }

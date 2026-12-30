@@ -3,7 +3,8 @@
   "follows": [],
   "holds": {
     "d9b474a781669d5e833b92d45d622bb7dbeb7da76155dc3a3435bfde466ffbe7": [
-      "zoominfo: oauth: its tools could not all be listed (verticalDatasets: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"OpenapiCompileError\",\"code\":\"no_operations\",\"message\":\"This API does not contain any operations.\"})"
+      "zoominfo: oauth: its tools could not all be listed (verticalDatasets: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"OpenapiCompileError\",\"code\":\"no_operations\",\"message\":\"This API does not contain any operations.\"})",
+      "zoominfo: oauth, two accounts: its tools could not all be listed (verticalDatasets: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"OpenapiCompileError\",\"code\":\"no_operations\",\"message\":\"This API does not contain any operations.\"})"
     ]
   }
 }

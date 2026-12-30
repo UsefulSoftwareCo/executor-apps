@@ -8,7 +8,7 @@
       "vercel: apiKey: perimeters.rollbackPerimeter is gone",
       "vercel: apiKey: perimeters.renamePerimeter is gone",
       "vercel: apiKey: perimeters.getPerimeter is gone",
-      "and 550 more"
+      "and 1507 more"
     ],
     "d7eed1acc8ed370c850dc4f656a3f5f6ac7c14e6e613c9485c0875c8e638c5ce": [
       "vercel: apiKey: perimeters.listPerimeters is gone",
@@ -16,7 +16,7 @@
       "vercel: apiKey: perimeters.rollbackPerimeter is gone",
       "vercel: apiKey: perimeters.renamePerimeter is gone",
       "vercel: apiKey: perimeters.getPerimeter is gone",
-      "and 550 more"
+      "and 1507 more"
     ]
   }
 }

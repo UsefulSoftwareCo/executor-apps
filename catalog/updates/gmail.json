@@ -4,11 +4,11 @@
   "holds": {
     "0af15785c6ddbc6aff2f3373b23a183eccae3948d43aca8e74d43e7dcdc42179": [
       "its sign-in, service addresses or account setup differ",
+      "it talks to other addresses ( instead of description from https://api.apis.guru)",
       "gmail: oauth: search takes or returns something else",
       "gmail: oauth: readThread takes or returns something else",
       "gmail: oauth: readMessage takes or returns something else",
-      "gmail: oauth: labels takes or returns something else",
-      "and 84 more"
+      "and 182 more"
     ],
     "10fb675e3b25ecc5d67f41104c029b9bcbdea3b3029fdcfc06fafcc1f53f57d7": [
       "its sign-in, service addresses or account setup differ",
@@ -16,7 +16,7 @@
       "gmail: oauth: readThread takes or returns something else",
       "gmail: oauth: readMessage takes or returns something else",
       "gmail: oauth: labels takes or returns something else",
-      "and 5 more"
+      "and 13 more"
     ],
     "55858e65919b126aa0af48992b12dac361e52beccb0afb93a176fba46acdd666": [
       "its sign-in, service addresses or account setup differ",
@@ -24,7 +24,7 @@
       "gmail: oauth: readThread takes or returns something else",
       "gmail: oauth: readMessage takes or returns something else",
       "gmail: oauth: labels takes or returns something else",
-      "and 9 more"
+      "and 20 more"
     ],
     "5691c0e7175b617ca10c2ec739630e509e7358e76e2e4e46bc220004100a7231": [
       "not compared"
@@ -35,7 +35,7 @@
       "gmail: oauth: readThread takes or returns something else",
       "gmail: oauth: readMessage takes or returns something else",
       "gmail: oauth: labels takes or returns something else",
-      "and 9 more"
+      "and 20 more"
     ],
     "98d1c70210009bb75538cd3256421a9fe90f98d747906b6a15772eb1b1245c43": [
       "not compared"
@@ -46,7 +46,7 @@
       "gmail: oauth: readThread takes or returns something else",
       "gmail: oauth: readMessage takes or returns something else",
       "gmail: oauth: labels takes or returns something else",
-      "and 5 more"
+      "and 13 more"
     ],
     "a1f796915e551af10d2de38a03758bd99366dc18c8423587837c8b5c167cb379": [
       "its sign-in, service addresses or account setup differ",
@@ -54,7 +54,7 @@
       "gmail: oauth: readThread takes or returns something else",
       "gmail: oauth: readMessage takes or returns something else",
       "gmail: oauth: labels takes or returns something else",
-      "and 9 more"
+      "and 20 more"
     ]
   }
 }

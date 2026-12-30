@@ -10,7 +10,7 @@
       "github: oauth (unmarked): api.repos.getContent may ask differently for approval",
       "github: token: api.repos.getContent may ask differently for approval",
       "github: token (writes): api.repos.getContent may ask differently for approval",
-      "and 1 more"
+      "and 4 more"
     ],
     "75ba5cc35f1a3ca956134e7d9b9a87d4f8ff78f02c9d91e9d94617be7b09e087": [
       "github: oauth: api.repos.getContent may ask differently for approval",
@@ -18,7 +18,7 @@
       "github: oauth (unmarked): api.repos.getContent may ask differently for approval",
       "github: token: api.repos.getContent may ask differently for approval",
       "github: token (writes): api.repos.getContent may ask differently for approval",
-      "and 1 more"
+      "and 4 more"
     ],
     "f594c61949bc4f68ea6de09ff1ba04fa26e9921ec581abaa6c6e3d0d11455c2f": [
       "github: oauth: api.repos.getContent may ask differently for approval",
@@ -26,7 +26,7 @@
       "github: oauth (unmarked): api.repos.getContent may ask differently for approval",
       "github: token: api.repos.getContent may ask differently for approval",
       "github: token (writes): api.repos.getContent may ask differently for approval",
-      "and 1 more"
+      "and 4 more"
     ]
   }
 }

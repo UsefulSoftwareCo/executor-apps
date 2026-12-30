@@ -6,7 +6,9 @@
       "zernio: apiKey: crm.searchCrmContacts takes or returns something else",
       "zernio: apiKey: crm.getCrmContact takes or returns something else",
       "zernio: apiKey: crm.listCrmDeals takes or returns something else",
-      "zernio: apiKey: crm.getCrmDeal takes or returns something else"
+      "zernio: apiKey: crm.getCrmDeal takes or returns something else",
+      "zernio: apiKey, two accounts: crm.searchCrmContacts takes or returns something else",
+      "and 3 more"
     ]
   }
 }

@@ -7,7 +7,8 @@
       "readwise: apiKey: list takes or returns something else",
       "readwise: apiKey: update takes or returns something else",
       "readwise: apiKey: bulkUpdate takes or returns something else",
-      "readwise: apiKey: listTags takes or returns something else"
+      "readwise: apiKey: listTags takes or returns something else",
+      "and 5 more"
     ],
     "60503de9f7a9e7facb0a363328acb4c185fabb7effdb046b384f4779b42cef6a": [
       "not compared"
@@ -17,7 +18,8 @@
       "readwise: apiKey: list takes or returns something else",
       "readwise: apiKey: update takes or returns something else",
       "readwise: apiKey: bulkUpdate takes or returns something else",
-      "readwise: apiKey: listTags takes or returns something else"
+      "readwise: apiKey: listTags takes or returns something else",
+      "and 5 more"
     ]
   }
 }

@@ -3,7 +3,8 @@
   "follows": [],
   "holds": {
     "d70720d0b49d4c0206627df07ec58e6939062dbbd7ef6489a32aac2d70aec7c9": [
-      "shopify: accessToken: its tools could not all be listed ({\"_tag\":\"ProviderError\",\"reason\":\"unauthorized\",\"status\":401,\"accountId\":\"acc_fixture\",\"phase\":\"discover\"})"
+      "shopify: accessToken: its tools could not all be listed ({\"_tag\":\"ProviderError\",\"reason\":\"unauthorized\",\"status\":401,\"accountId\":\"acc_fixture\",\"phase\":\"discover\"})",
+      "shopify: accessToken, two accounts: its tools could not all be listed ({\"_tag\":\"ProviderError\",\"reason\":\"unauthorized\",\"status\":401,\"accountId\":\"acc_fixture\",\"phase\":\"discover\"})"
     ]
   }
 }

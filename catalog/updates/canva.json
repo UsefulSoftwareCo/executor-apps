@@ -5,19 +5,19 @@
   ],
   "holds": {
     "0514cf651272ca6b637ae8d1e40f91e91640dca13a74507308e927c43546afc2": [
-      "canva: oauth: api.apiSpecification.getApiSpecification takes or returns something else",
-      "canva: oauth (writes): api.apiSpecification.getApiSpecification takes or returns something else",
-      "canva: oauth (unmarked): api.apiSpecification.getApiSpecification takes or returns something else",
-      "canvaMcp: oauth: api.apiSpecification.getApiSpecification takes or returns something else",
-      "canvaMcp: oauth (writes): api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth: api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth (writes): api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth (unmarked): api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth, two accounts: api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth, two accounts (writes): api.apiSpecification.getApiSpecification takes or returns something else",
       "and 1 more"
     ],
     "89219a8308245d68c64c288d409e10c1c852749f32884a0e9146d21dad6f5a38": [
-      "canva: oauth: api.apiSpecification.getApiSpecification takes or returns something else",
-      "canva: oauth (writes): api.apiSpecification.getApiSpecification takes or returns something else",
-      "canva: oauth (unmarked): api.apiSpecification.getApiSpecification takes or returns something else",
-      "canvaMcp: oauth: api.apiSpecification.getApiSpecification takes or returns something else",
-      "canvaMcp: oauth (writes): api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth: api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth (writes): api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth (unmarked): api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth, two accounts: api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth, two accounts (writes): api.apiSpecification.getApiSpecification takes or returns something else",
       "and 1 more"
     ]
   }

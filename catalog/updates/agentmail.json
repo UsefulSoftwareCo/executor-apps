@@ -8,7 +8,7 @@
       "agentmail: apiKey: inboxes.create may ask differently for approval",
       "agentmail: apiKey: inboxes.search takes or returns something else",
       "agentmail: apiKey: inboxes.get takes or returns something else",
-      "and 142 more"
+      "and 287 more"
     ],
     "7098e385fc24b51900a8021dacc13f3cae477beb13f722e3a4c9523dd55a788d": [
       "agentmail: apiKey: agent.verify may ask differently for approval",
@@ -16,7 +16,7 @@
       "agentmail: apiKey: inboxes.create may ask differently for approval",
       "agentmail: apiKey: inboxes.search takes or returns something else",
       "agentmail: apiKey: inboxes.get takes or returns something else",
-      "and 142 more"
+      "and 287 more"
     ]
   }
 }

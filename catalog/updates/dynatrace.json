@@ -3,7 +3,8 @@
   "follows": [],
   "holds": {
     "c16873ef598fa3fb40bde73092164ad89785914907e7714792be4d61125ab0bc": [
-      "dynatrace: apiToken: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter only the environment ID, for example abc12345 (no URL).\"})"
+      "dynatrace: apiToken: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter only the environment ID, for example abc12345 (no URL).\"})",
+      "dynatrace: apiToken, two accounts: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter only the environment ID, for example abc12345 (no URL).\"})"
     ]
   }
 }
