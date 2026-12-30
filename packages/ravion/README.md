@@ -1,6 +1,6 @@
 # Ravion
 
-Projects, environments, CI/CD pipelines, deployments, Terraform stacks, modules, sandboxes, GitHub Actions runners, logs, metrics, and organization settings on [Ravion](https://www.ravion.com). 469 tools, 216 of them mutations (each requires approval).
+Projects, environments, CI/CD pipelines, deployments, Terraform stacks, modules, sandboxes, GitHub Actions runners, logs, metrics, and organization settings on [Ravion](https://www.ravion.com). 521 tools, 247 of them mutations (each requires approval).
 
 ## Interface
 
