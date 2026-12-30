@@ -1013,6 +1013,7 @@
   {"id": "sevenio", "category": "phone & sms"},
   {"id": "strale", "category": "developer tools"},
   {"id": "supermemory", "category": "artificial intelligence"},
+  {"id": "claude-mem", "category": "artificial intelligence"},
   {"id": "vectorshift", "category": "developer tools"},
   {"id": "videodb", "category": "video & audio"},
   {"id": "vlmrun", "category": "ai document extraction"},
