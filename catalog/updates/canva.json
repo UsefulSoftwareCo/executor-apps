@@ -1,0 +1,24 @@
+{
+  "digest": "216d2eaa383018f2f4b753adb11b3a15f77e7d17983b7caa738432498f1e9a1d",
+  "follows": [
+    "79d6b9da69477691963e0948e3b0c62879d432febb8e2815c3cf1a7420e5b146"
+  ],
+  "holds": {
+    "0514cf651272ca6b637ae8d1e40f91e91640dca13a74507308e927c43546afc2": [
+      "canva: oauth, canvaMcp: oauth: api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth (writes): api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth (unmarked): api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth, two accounts: api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth, two accounts (writes): api.apiSpecification.getApiSpecification takes or returns something else",
+      "and 1 more"
+    ],
+    "89219a8308245d68c64c288d409e10c1c852749f32884a0e9146d21dad6f5a38": [
+      "canva: oauth, canvaMcp: oauth: api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth (writes): api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth (unmarked): api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth, two accounts: api.apiSpecification.getApiSpecification takes or returns something else",
+      "canva: oauth, canvaMcp: oauth, two accounts (writes): api.apiSpecification.getApiSpecification takes or returns something else",
+      "and 1 more"
+    ]
+  }
+}

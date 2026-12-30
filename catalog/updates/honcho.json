@@ -1,0 +1,14 @@
+{
+  "digest": "5b5575cf9c544fccc8ad5c116b6387402af5181b9ce2a4ee040d7f77323c241f",
+  "follows": [],
+  "holds": {
+    "e6c46483f3d8ed17140a9cac74a175aa251832aaf2a930e3c3352fa9da42968c": [
+      "honcho: apiKey: new tool workspaces.chatV3WorkspacesWorkspaceIdChatPost may make changes without asking",
+      "honcho: apiKey: new tool peers.chatV3WorkspacesWorkspaceIdPeersPeerIdChatPost may make changes without asking",
+      "honcho: oauth: new tool workspaces.chatV3WorkspacesWorkspaceIdChatPost may make changes without asking",
+      "honcho: oauth: new tool peers.chatV3WorkspacesWorkspaceIdPeersPeerIdChatPost may make changes without asking",
+      "honcho: apiKey, two accounts: new tool workspaces.chatV3WorkspacesWorkspaceIdChatPost may make changes without asking",
+      "and 1 more"
+    ]
+  }
+}

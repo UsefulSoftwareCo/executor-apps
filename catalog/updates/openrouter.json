@@ -1,0 +1,14 @@
+{
+  "digest": "88e53b41b214ae11c9cce5449140c7d46e0407edcc1682505d01338881661b19",
+  "follows": [],
+  "holds": {
+    "9b1875baadf224ff7d4013b065783f20e29dcedd3f989f02f7361d02078e43cb": [
+      "openrouter: apiKey: new tool api.chat.sendChatCompletionRequest may make changes without asking",
+      "openrouter: apiKey: new tool api.embeddings.createEmbeddings may make changes without asking",
+      "openrouter: apiKey: new tool api.images.createImages may make changes without asking",
+      "openrouter: apiKey: new tool api.anthropicMessages.createMessages may make changes without asking",
+      "openrouter: apiKey: new tool api.rerank.createRerank may make changes without asking",
+      "and 7 more"
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "digest": "b9ed334235ddc552d43310abd7a1d8f64b8b6d4e20aa116ee21ffe9404c21a2c",
+  "follows": [],
+  "holds": {
+    "25f02b58f7ec411fef14a57bb16e5bb10ec96930a80c453005dee2e8755e22c7": [
+      "slack: token: chat.delete takes or returns something else",
+      "slack: token: chat.postEphemeral takes or returns something else",
+      "slack: token: chat.postMessage takes or returns something else",
+      "slack: token: chat.scheduleMessage takes or returns something else",
+      "slack: token: chat.unfurl takes or returns something else",
+      "and 40 more"
+    ],
+    "8e6ab81129a266b040c121363cc70b4278ef27178c2f8cf2a1077323c5d85f81": [
+      "slack: token: chat.delete takes or returns something else",
+      "slack: token: chat.postEphemeral takes or returns something else",
+      "slack: token: chat.postMessage takes or returns something else",
+      "slack: token: chat.scheduleMessage takes or returns something else",
+      "slack: token: chat.unfurl takes or returns something else",
+      "and 40 more"
+    ]
+  }
+}

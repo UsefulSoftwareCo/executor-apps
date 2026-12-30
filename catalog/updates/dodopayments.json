@@ -1,0 +1,18 @@
+{
+  "digest": "07444778b5f771e8969aaa2fd7a4e82c037a9be7b5698e79aa9ba3fa3b282666",
+  "follows": [],
+  "holds": {
+    "4df17db318d4c688f098b0eaaf2e39e0fed841ea4aaa4ae46860ec4503846912": [
+      "not compared"
+    ],
+    "572c1539f1d7b1aa1e4394cbacf9cd8a2ae442323a162f2f32cf02316589a1fd": [
+      "not compared"
+    ],
+    "754059bd84517974954cdd116378bc1c4fd9ef9573e186fcd6332da95fc5a3ae": [
+      "its sign-in, service addresses or account setup differ"
+    ],
+    "cf1acd35e423072ea3663d9d75ad7067401d91a99b048ee6afb47daf984a609e": [
+      "not compared"
+    ]
+  }
+}

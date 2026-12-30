@@ -1,0 +1,24 @@
+{
+  "digest": "90991e5c18d2e6c45f41bdb04ab7ec04dad7beaafa85d7d8f50d794c252e41af",
+  "follows": [
+    "461ab6144a10c6015b14a612d7bd4b9f84ac9608342ab57bd1c8a962ecb403bf",
+    "8466737a8319ef300ec1376a243f88b2a732002b7e24b13647961fbccaace06f",
+    "8e325f1c9e6c9d5dea163538138c78a1245ff078b201d1e037b6d71e35b4bf7a"
+  ],
+  "holds": {
+    "2b27040d6ca9732763956e2f71111ade76d3ffb15206c93e0e98cf4cd6e524b5": [
+      "not compared"
+    ],
+    "8e09a9d93f204bc740765f143f77913497fce999ee42caf96946f45911d6389a": [
+      "not compared"
+    ],
+    "c97f20b6b5fa8d26d5d1a47f94488bc2a73b69a00a77fa028944337a6f0090af": [
+      "drive: oauth: api.files.driveFilesExport takes or returns something else",
+      "drive: oauth: api.files.driveRepliesGet takes or returns something else",
+      "drive: oauth: api.files.driveRepliesUpdate takes or returns something else",
+      "drive: oauth: api.files.driveRepliesDelete takes or returns something else",
+      "drive: oauth: api.files.driveRepliesCreate takes or returns something else",
+      "and 39 more"
+    ]
+  }
+}

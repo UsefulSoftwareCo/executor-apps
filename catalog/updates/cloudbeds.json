@@ -1,0 +1,14 @@
+{
+  "digest": "19befbfa4a77a4704a407db60f55479f26dfccd64c4509f6637c30496e4acc6c",
+  "follows": [],
+  "holds": {
+    "ecdcc91df5dac49723e36ccec1d2e896fc345666222a428e85be39188bb240dc": [
+      "cloudbeds: apiKey: new tool pmsV2.marketSegmentation.groupControllerUpdate may make changes without asking",
+      "cloudbeds: apiKey: new tool pmsV2.marketSegmentation.segmentControllerUpdate may make changes without asking",
+      "cloudbeds: apiKey: new tool pmsV2.ratePlans.ratePlanControllerUpdate may make changes without asking",
+      "cloudbeds: apiKey: new tool pmsV2.smartPolicyExceptions.policyExceptionControllerUpdate may make changes without asking",
+      "cloudbeds: apiKey: new tool pmsV2.smartPolicyExceptions.policyExceptionControllerPartialUpdate may make changes without asking",
+      "and 10 more"
+    ]
+  }
+}

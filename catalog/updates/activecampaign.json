@@ -1,0 +1,10 @@
+{
+  "digest": "67a4f8702a3f4e81bbb09320b2aa656d9528b2abd22d4408006bb8d05ef4f530",
+  "follows": [],
+  "holds": {
+    "4a8dc28902c3775e6f599b03d87fd933f16f6a3a743dbe3a16c15c905d5d3209": [
+      "activecampaign: apiKey: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter your ActiveCampaign API URL host from Settings > Developer, for example myaccount.api-us1.com. Only *.api-us1.com and *.activehosted.com hosts are supported; other Developer-tab hosts are not supported yet.\"})",
+      "activecampaign: apiKey, two accounts: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter your ActiveCampaign API URL host from Settings > Developer, for example myaccount.api-us1.com. Only *.api-us1.com and *.activehosted.com hosts are supported; other Developer-tab hosts are not supported yet.\"})"
+    ]
+  }
+}
