@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/health-vietnam",
+  "description": "Health articles, calculators, and a directory of clinics and jobs in Vietnam, in Vietnamese and English, from healthvietnam.com. For information only, not medical advice.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "Health Vietnam"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.165",
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}
