@@ -2,7 +2,7 @@
 
 Schedule and publish social media posts on LinkedIn, X, Instagram, Threads, TikTok, YouTube, Facebook, Bluesky, Mastodon and Telegram with [Publora](https://publora.com): posts and threads, media uploads, connected channels and platform limits, post and profile statistics, LinkedIn comments, reactions, reshares and mentions, webhooks, post logs, and Agency workspaces with approvals. Publora's MCP server is mounted under `mcp` for every account, and its REST API under `api` for API-key accounts.
 
-**Interface:** Publora's official remote MCP server at https://mcp.publora.com/mcp ([docs](https://docs.publora.com/mcp/client-setup)), with tools listed live (73 at the time of writing, 29 marked `readOnlyHint`), and Publora's official OpenAPI document at https://docs.publora.com/openapi.json (REST API at https://api.publora.com/api/v1). MCP tools without `readOnlyHint` ask for approval, and so does every REST mutation.
+**Interface:** Publora's official remote MCP server at https://mcp.publora.com/mcp ([docs](https://docs.publora.com/mcp/client-setup)), with tools listed live (77 at the time of writing, 31 marked `readOnlyHint`), and Publora's official OpenAPI document at https://docs.publora.com/openapi.json (REST API at https://api.publora.com/api/v1). MCP tools without `readOnlyHint` ask for approval, and so does every REST mutation.
 
 ## Auth
 

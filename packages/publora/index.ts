@@ -102,7 +102,7 @@ export default defineApp(
           description:
             "Schedule and publish social media posts on LinkedIn, X, Instagram, Threads, TikTok, YouTube, Facebook, Bluesky, Mastodon and Telegram, and read their analytics, through Publora's MCP server (mcp, OAuth or API key) or its REST API (api, API key).",
           instructions:
-            "Call account_context (getAccountContext in api) before a batch of posts and after a quota or feature error, then list connections and copy each platformId exactly. Times are ISO 8601 in UTC. Instagram, TikTok and YouTube posts need media before scheduling. Read-only tools run without approval; everything else asks.",
+            "Call account_context (getAccountContext in api) before a batch of posts and after a quota or feature error, then list connections and copy each platformId exactly. Times are ISO 8601 in UTC. Instagram, TikTok and YouTube posts need media before scheduling.",
           icons,
         },
       ),
