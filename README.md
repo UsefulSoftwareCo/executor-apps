@@ -6,7 +6,7 @@ Executor to third-party services. Each directory under `packages/` is one app, p
 
 ## Using these apps
 
-You don't need this repository to use them. In Executor, open **Add app**, pick a service and sign in.
+You don't need this repository to use them. In Executor, open **Add app**, choose a service and sign in.
 Executor's Add app page reads its catalog from this repo. Each app's `README.md` says what it
 covers, how to get its API key or set up OAuth, and its known gaps.
 
