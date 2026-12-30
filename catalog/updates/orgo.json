@@ -1,0 +1,10 @@
+{
+  "digest": "798555054f2a5f9d6235f10c23cce633d7c33f9ac7113b918b486de280bab97c",
+  "follows": [],
+  "holds": {
+    "a720a63734a5b2c5f7bf7ba44a69dfbf69eb84b9e51cb035be14cb80ea3dd659": [
+      "orgo: apiKey: new tool chat.createChatCompletion may make changes without asking",
+      "orgo: apiKey, two accounts: new tool chat.createChatCompletion may make changes without asking"
+    ]
+  }
+}

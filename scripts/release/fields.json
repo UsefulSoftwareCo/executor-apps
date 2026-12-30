@@ -1,0 +1,14 @@
+{
+  "abstract": { "product": "email-reputation" },
+  "algolia": { "applicationId": "ERBSOWZO32" },
+  "bitwarden": { "region": "us" },
+  "canvas": { "domain": "example.instructure.com" },
+  "datadog": { "site": "datadoghq.com" },
+  "dodopayments": { "environment": "test" },
+  "grafana": { "domain": "example.grafana.net" },
+  "intercom": { "region": "us" },
+  "langfuse": { "region": "eu" },
+  "make": { "zone": "eu2.make.com" },
+  "plaid": { "environment": "sandbox" },
+  "sentry": { "region": "us" }
+}

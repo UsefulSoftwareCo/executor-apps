@@ -1,0 +1,10 @@
+{
+  "digest": "ba751505f84d49e9d8b6710f1b5b1151e7a8a3b8a11c86a1ee8d7f44985c863b",
+  "follows": [],
+  "holds": {
+    "21ba4984561317abdebf589dbb6fe4537c14e36e4796ab60d1648a121366bdfc": [
+      "whautomate: apiKey: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be one of: global, india.\"})",
+      "whautomate: apiKey, two accounts: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be one of: global, india.\"})"
+    ]
+  }
+}

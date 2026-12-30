@@ -1,0 +1,11 @@
+{
+  "digest": "a1b9d1c6261cf8a47b767e83f0b9dd78bc9e374464888a100848b7fa8163ca4c",
+  "follows": [],
+  "holds": {
+    "44b6f6a782cdce11b7b03c768433b8218e2d42d1293f312033335f4563a19ba9": [
+      "whop: apiKey: experiments.evaluateExperimentExposures takes or returns something else",
+      "whop: oauth: experiments.evaluateExperimentExposures takes or returns something else",
+      "whop: apiKey, two accounts: experiments.evaluateExperimentExposures takes or returns something else"
+    ]
+  }
+}

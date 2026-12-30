@@ -1,0 +1,12 @@
+{
+  "digest": "e443f28940fde4b0a68b5769280bbe81810937ffd78a68e9fdb7fc9509f8ca08",
+  "follows": [],
+  "holds": {
+    "0f83e51784d86b4679623a44aa2ceb5f8a866df356c85033809f0fa4634d4b85": [
+      "docusign: token: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter the base URI from /oauth/userinfo, such as https://na3.docusign.net.\"})",
+      "docusign: oauth: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"DocuSign userinfo failed with status 401.\"})",
+      "docusign: sandbox: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"DocuSign userinfo failed with status 401.\"})",
+      "docusign: token, two accounts: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter the base URI from /oauth/userinfo, such as https://na3.docusign.net.\"})"
+    ]
+  }
+}

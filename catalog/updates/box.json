@@ -1,0 +1,14 @@
+{
+  "digest": "dcc0899d07fbba86639c63d1009027aadaa67a488519e8a60b4ee71cb68aef67",
+  "follows": [],
+  "holds": {
+    "ba301f5434593a2b3d16715a84021b991b0da9859373601bee8209216c3294f2": [
+      "box: token: new tool sharedLinksFiles.putFilesIdAddSharedLink may make changes without asking",
+      "box: token: new tool sharedLinksFiles.putFilesIdUpdateSharedLink may make changes without asking",
+      "box: token: new tool sharedLinksFiles.putFilesIdRemoveSharedLink may make changes without asking",
+      "box: token: new tool sharedLinksFolders.putFoldersIdAddSharedLink may make changes without asking",
+      "box: token: new tool sharedLinksFolders.putFoldersIdUpdateSharedLink may make changes without asking",
+      "and 22 more"
+    ]
+  }
+}

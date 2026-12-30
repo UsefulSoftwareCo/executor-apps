@@ -1,0 +1,28 @@
+{
+  "digest": "977095635e06627326edb264faa3b41bac6d18269cb1e73bbb37f2d85d08844c",
+  "follows": [],
+  "holds": {
+    "392791350d00d3b8d8b44d230920cd958bcdae0e621da86200992820b17d46e9": [
+      "it talks to other addresses ( instead of description from https://raw.githubusercontent.com)",
+      "appleAppStore: apiKey: ageRatingDeclarations.updateInstance takes or returns something else",
+      "appleAppStore: apiKey: appClips.getInstance takes or returns something else",
+      "appleAppStore: apiKey: appCustomProductPages.createInstance takes or returns something else",
+      "appleAppStore: apiKey: appCustomProductPages.getInstance takes or returns something else",
+      "and 248 more"
+    ],
+    "48ad082ef838bb53fdf23d9f657b884c60cc2cb215fcf2187f8a38480a3b56ce": [
+      "it talks to other addresses ( instead of description from https://raw.githubusercontent.com)",
+      "appleAppStore: apiKey: ageRatingDeclarations.updateInstance takes or returns something else",
+      "appleAppStore: apiKey: appClips.getInstance takes or returns something else",
+      "appleAppStore: apiKey: appCustomProductPages.createInstance takes or returns something else",
+      "appleAppStore: apiKey: appCustomProductPages.getInstance takes or returns something else",
+      "and 248 more"
+    ],
+    "54ea89bf49ea07752a4de8df73d2855904eb64435174e8d1c9fccb8f7d644dad": [
+      "not compared"
+    ],
+    "e958382a6faf384335a3498e94e7ed147d2f725c3064a6a969287d6b80fdcae9": [
+      "not compared"
+    ]
+  }
+}

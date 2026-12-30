@@ -44,11 +44,13 @@ It refuses to run while `EXECUTOR_HOST` is set. It needs the `executor` CLI, but
 
 ## Merging
 
-Merging to `main` publishes to everyone, so `main` requires two results on the exact commit:
+Merging to `main` publishes to everyone, so `main` requires three results on the exact commit:
 
 - `gate`: the pull request workflow. It builds the feed, runs the script tests, and checks and
   test-deploys every package the change touches. A package that fails the same way on `main`,
   such as one whose service is down, is reported but does not block.
+- `key-guard`: the workflows of the pull request, judged by the check that is on `main` (see
+  "Automatic updates").
 - `review`: someone who did not write the change has reviewed it. A maintainer records it:
 
   ```sh
@@ -67,6 +69,30 @@ Merging to `main` publishes to everyone, so `main` requires two results on the e
 builds it and `scripts/publish.ts` syncs it to the bucket served at `https://catalog.executor.sh`.
 It uploads changed files first, then `index.json`, then deletes objects the new index no longer
 names.
+
+## Automatic updates
+
+Executor Cloud can move an installed app to a newer version of its package, if nobody edited the
+app. `catalog/updates/<package>.json` says which earlier versions may move to the current one.
+After you change a package, and before review, write its record and commit it:
+
+```sh
+git fetch origin && bun scripts/release/record.ts <package>
+```
+
+It loads both versions with a stand-in account and compares the sign-in, the service addresses, and
+every tool with its input and whether it asks for approval. A version that differs in any of these
+is held, with the reason. The pull request workflow compares again what a record lets move. Without
+a record the new version is published as usual, and installed apps stay on theirs. Fields that take
+one of a few words, such as a region, get theirs from `scripts/release/fields.json`.
+
+`scripts/release/updates.ts` adds the records to the built feed as `updates/<id>.json` and lists them
+in `updates.json`, signed with a key that only the publish job on `main` can read. No package's code
+runs in that job. `key-guard`, which `main` requires, judges the workflows of every pull request with
+the check that is on `main`, so no change can open the key, or the token that writes the catalog, to
+another workflow. It takes `publish.yml` only as `main` already agreed to it: to change that file,
+first add its new hash to `scripts/guard/workflows.ts` in a pull request of its own. The list expires
+after seven days and is signed again every day. `scripts/release/sign.ts` says how to replace the key and what to do if it leaks.
 
 ## Microsoft Graph slices
 

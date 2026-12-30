@@ -1,0 +1,17 @@
+{
+  "digest": "2c7bc2254581a3d6166b6b7bd709672667eaa25f559099245f7cf7f71fc24947",
+  "follows": [],
+  "holds": {
+    "75296a38ddd6a5f68156c0cb7e7f3b3d9d5fd2ea67884179c09fe8b6114d79b3": [
+      "not compared"
+    ],
+    "c8dccf0397f991c5c13125bbe81fc9d7a9cd84a19aee8376085bf5793c1debe9": [
+      "not compared"
+    ],
+    "fdd03faa381005e0a7cd1bbd917efd397f33e3828b27e689d4ea862e0229b49c": [
+      "honeycomb: configurationKey, honeycombMcp: oauth: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be \\\"us\\\" or \\\"eu\\\".\"})",
+      "honeycomb: managementKey, honeycombMcp: oauth: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be \\\"us\\\" or \\\"eu\\\".\"})",
+      "honeycomb: configurationKey, honeycombMcp: oauth, two accounts: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Region must be \\\"us\\\" or \\\"eu\\\".\"})"
+    ]
+  }
+}

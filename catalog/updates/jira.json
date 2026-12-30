@@ -1,0 +1,14 @@
+{
+  "digest": "f2a4a78f6df07a68bf0d6d49edcbff7480d6d188e46bbc5cd04f5296b73ca48a",
+  "follows": [],
+  "holds": {
+    "29810012020b8c96a5029fb15df94267720650a4bb404c4679364e2c8cd05db9": [
+      "jira: token: issues.getIssue takes or returns something else",
+      "jira: token: projects.getAllProjects takes or returns something else",
+      "jira: token: projects.getRecent takes or returns something else",
+      "jira: token: projects.searchProjects takes or returns something else",
+      "jira: token: projects.getProject takes or returns something else",
+      "and 16 more"
+    ]
+  }
+}
