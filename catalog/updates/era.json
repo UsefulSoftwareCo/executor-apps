@@ -1,0 +1,12 @@
+{
+  "digest": "152ba2cc83fd8ccf803c981b7ccbdb01dc25457505cd0d69c719c0770a5913a1",
+  "follows": [
+    "457a66f484dfe48ec97fba9d141ae64c6f0fe5f94d723e7e10e039b060cddea8",
+    "6df011733d75404175d4a94a7fe225d6865e5130ba9786658ca0d81280a472c4"
+  ],
+  "holds": {
+    "7417c0784c00238a031b5f708b5851a89af7d58ea357d77fa201da37b172322d": [
+      "not compared"
+    ]
+  }
+}

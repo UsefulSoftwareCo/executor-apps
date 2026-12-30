@@ -1,0 +1,14 @@
+{
+  "digest": "7c65e255d783c69f6c8ad58e291a8ee48199726192bcde39c938a4ace9893304",
+  "follows": [],
+  "holds": {
+    "e806a718d02df9e777b9804b026ddebe8d7ed2e1ab704425503904103c8c2762": [
+      "its sign-in, service addresses or account setup differ",
+      "zoom: oauth: its tools could not all be listed (earlier version: meetings: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"}; users: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"}; accounts: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"}; phone: {\"_tag\":\"HostEvaluationFailed)"
+    ],
+    "f086f1b4c42b4b0072e714ce775d9b1f6753947ef593120fcd91e7db8d501afa": [
+      "its sign-in, service addresses or account setup differ",
+      "zoom: oauth: its tools could not all be listed (earlier version: meetings: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"}; users: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"}; accounts: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"}; phone: {\"_tag\":\"HostEvaluationFailed)"
+    ]
+  }
+}

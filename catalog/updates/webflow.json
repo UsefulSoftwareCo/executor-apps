@@ -1,0 +1,12 @@
+{
+  "digest": "2cd4055dac589d3849454896435481ab8889fa29f4939edd3d49fb11547f107a",
+  "follows": [],
+  "holds": {
+    "02f60fb48af95cf36d1f0ed6d03ca669b9f157108143b1a2785d425ea985df88": [
+      "its code decides about approvals differently"
+    ],
+    "63ee4ba4fb88e7b3844834f380489d243e48f50a208db022bdcd2b413ce6aa69": [
+      "its code decides about approvals differently"
+    ]
+  }
+}

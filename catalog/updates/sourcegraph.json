@@ -1,0 +1,9 @@
+{
+  "digest": "0a245cc749f7b1550750058b56c6755cc8da3a8de3534b56f6b3ce5733c9bd94",
+  "follows": [],
+  "holds": {
+    "9cd8300c7b0f4c55e75fd56329939b7ab7319ed884bd8b162d244cd36bf632b5": [
+      "sourcegraph: accessToken: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Enter your Sourcegraph Cloud host, for example sourcegraph.com or acme.sourcegraph.com.\"})"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "digest": "8d9286d2b5addce2c9a888db759628b175c70e5316080c9e74d9bede89d9e120",
+  "follows": [],
+  "holds": {
+    "0d7a5017f5b1be0768820fc230de92254baa5d0dfe31b2b9739351e5761848d4": [
+      "writer: apiKey: its tools could not all be listed (api: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+    ]
+  }
+}

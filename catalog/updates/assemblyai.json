@@ -1,0 +1,9 @@
+{
+  "digest": "ceaa1f3b4a1f6935bd832a87ef329842677574ca396d510f36e97418be7c79ae",
+  "follows": [],
+  "holds": {
+    "c81032556be24c58d6a04f0e86ac5676bfe146c07d2b6372a6ca61bd63f3be46": [
+      "assemblyai: apiKey: its tools could not all be listed (llmGateway: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"OpenapiCompileError\",\"code\":\"no_supported_operations\",\"message\":\"allowedOrigin https://llm-gateway.assemblyai.com is not the origin of any operation. They resolve to https://llmgw.us.assemblyai.com. Set allowedOrigin to the origin that receives the account's credentials, or set baseUrl. Left out: POST /chat/completions and 7 more (multiple_hosts: Its server origin https://llmgw.us.assemblyai.com is not allowedOrigin https://llm-gateway.assemblyai.com). To call a left-out operation anyway, write a custom tool for it in this )"
+    ]
+  }
+}

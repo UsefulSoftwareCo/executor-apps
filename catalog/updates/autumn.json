@@ -1,0 +1,12 @@
+{
+  "digest": "1d7852d321f765e9806845d70082a35f2c79644c66d432dcefa11c0c44cf88f7",
+  "follows": [],
+  "holds": {
+    "13298247977943f144cbffd0ccc790eac6cfbc6bf7ccfc461be0f449e199997c": [
+      "autumn: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+    ],
+    "e3555211475407ab3bee42f2e6a123f95d5d5d8de73d7f43321486697cac2904": [
+      "autumn: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+    ]
+  }
+}

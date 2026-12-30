@@ -1,0 +1,9 @@
+{
+  "digest": "cd8261d6c638374af0e8163c33e42d39749bb3fdfa272731854d61a04eabd869",
+  "follows": [],
+  "holds": {
+    "81b9a234e98a3c459964fc9d2cc5fabb2f0aa6d513987ad2e0dac12b74e6d1c6": [
+      "wappalyzer: apiKey: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+    ]
+  }
+}

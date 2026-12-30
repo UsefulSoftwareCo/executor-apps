@@ -1,0 +1,22 @@
+{
+  "digest": "68e0bace61a48e511a633f6baddf0d470aa47bc54b7e2d93c0a7b2fd8581a6db",
+  "follows": [],
+  "holds": {
+    "8ad8dc21d80d16f5736f0b84d14cab2c94d855f6b0995334c5dc790dfc672d92": [
+      "vercel: apiKey: perimeters.listPerimeters is gone",
+      "vercel: apiKey: perimeters.createPerimeter is gone",
+      "vercel: apiKey: perimeters.rollbackPerimeter is gone",
+      "vercel: apiKey: perimeters.renamePerimeter is gone",
+      "vercel: apiKey: perimeters.getPerimeter is gone",
+      "and 550 more"
+    ],
+    "d7eed1acc8ed370c850dc4f656a3f5f6ac7c14e6e613c9485c0875c8e638c5ce": [
+      "vercel: apiKey: perimeters.listPerimeters is gone",
+      "vercel: apiKey: perimeters.createPerimeter is gone",
+      "vercel: apiKey: perimeters.rollbackPerimeter is gone",
+      "vercel: apiKey: perimeters.renamePerimeter is gone",
+      "vercel: apiKey: perimeters.getPerimeter is gone",
+      "and 550 more"
+    ]
+  }
+}

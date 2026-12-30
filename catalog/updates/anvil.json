@@ -1,0 +1,15 @@
+{
+  "digest": "44b43fa92a00fd7f3e05598a9dcfed8b9ef35b4a6b852e5a963ee8b7b302561d",
+  "follows": [],
+  "holds": {
+    "397ea14c3d286c0f9ba12c6d2f3507c3769b39466aacdb74807bf73cff4ee5c5": [
+      "anvil: apiKey: its tools could not all be listed ({\"_tag\":\"ProviderError\",\"reason\":\"unavailable\",\"status\":500,\"accountId\":\"acc_fixture\",\"phase\":\"discover\"})"
+    ],
+    "bd0cb73850258627989d085fc031927de8cd6fe14a0854b57e1be04bfa6e035a": [
+      "not compared"
+    ],
+    "d1e4046edb30f4006206eb15277c575fafad0df7a5861840bf1273369b7417c7": [
+      "not compared"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "digest": "4e1241821f74292e14fdaa9314dc06c7348b8cf1235a7bf071df3a8fff8e019c",
+  "follows": [],
+  "holds": {
+    "2b71d1c700aa5494b044eb41953d8afe0c9381a9bd9afd828a2f8ae3c30338be": [
+      "serpapi: apiKey: search takes or returns something else",
+      "serpapi: apiKey: locations takes or returns something else",
+      "serpapi: apiKey: searchArchive.get takes or returns something else",
+      "serpapi: apiKey: searchArchive.list takes or returns something else"
+    ],
+    "9d6bfca115d5ab9ae14370be60ee14fdd64e96a9f9dee2209feb13097d26b4d7": [
+      "serpapi: apiKey: search takes or returns something else",
+      "serpapi: apiKey: locations takes or returns something else",
+      "serpapi: apiKey: searchArchive.get takes or returns something else",
+      "serpapi: apiKey: searchArchive.list takes or returns something else"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "digest": "b36d048b28d4847c9e76be7f033c228dbf56e68c6519a794402477407da75c1f",
+  "follows": [],
+  "holds": {
+    "fb0fc4404a5366f071e648ce42f430d5d6c9734551ad58eb026b27c6c9a729f8": [
+      "zernio: apiKey: crm.searchCrmContacts takes or returns something else",
+      "zernio: apiKey: crm.getCrmContact takes or returns something else",
+      "zernio: apiKey: crm.listCrmDeals takes or returns something else",
+      "zernio: apiKey: crm.getCrmDeal takes or returns something else"
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "digest": "2f732e23179467a5196557bbfeecc1262478b731aa804a00ab050c66ba23e40e",
+  "follows": [],
+  "holds": {
+    "a6fa7ca8d22f16b24f70e39c4d575c434b8eed1fcc72cfb1219001e20e7ee195": [
+      "metabase: apiKey: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"HttpClientError\",\"code\":\"ENOTFOUND\",\"message\":\"Transport error (GET [redacted]/api/docs/openapi.json) (caused by TypeError: getaddrinfo ENOTFOUND service.example)\"})"
+    ]
+  }
+}

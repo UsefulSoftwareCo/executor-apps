@@ -1,0 +1,17 @@
+{
+  "digest": "1e81c3c944f87ef7e0a30d689e78c6ae2238594b3343dcf5e7e32b5aeb949c94",
+  "follows": [],
+  "holds": {
+    "d6161d122b5bbbe3042a410929699c625e5bc74e23311899d8c98810f9b343e6": [
+      "not compared"
+    ],
+    "f4f7a6329fdb28b6ea2f6189da08de0df166cbd32f10950ab82da1d500f7c7a2": [
+      "powerbi: oauth: datasets.executeQueries no longer asks for approval",
+      "powerbi: oauth: pushDatasets.datasetsPutTableInGroup no longer asks for approval",
+      "powerbi: oauth: pushDatasets.datasetsPostRowsInGroup no longer asks for approval",
+      "powerbi: oauth: datasets.executeQueriesInGroup no longer asks for approval",
+      "powerbi: oauth: dataflows.saveDataflowGenOneAsDataflowGenTwo no longer asks for approval",
+      "and 14 more"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "digest": "9f2aaa39012f44e89f4824069342ed7b0b909ce61fbd4f7b5395b86c01dabaaf",
+  "follows": [],
+  "holds": {
+    "5d6fe44b19b3ef6a785e79159d6c3d7a3d1f3c78c489fa0961f014639e86150f": [
+      "readwise: apiKey: save takes or returns something else",
+      "readwise: apiKey: list takes or returns something else",
+      "readwise: apiKey: update takes or returns something else",
+      "readwise: apiKey: bulkUpdate takes or returns something else",
+      "readwise: apiKey: listTags takes or returns something else"
+    ],
+    "60503de9f7a9e7facb0a363328acb4c185fabb7effdb046b384f4779b42cef6a": [
+      "not compared"
+    ],
+    "b5d2ff6a71453c28bd07ab7cea4618051111395caee199b0392ef2ce67366663": [
+      "readwise: apiKey: save takes or returns something else",
+      "readwise: apiKey: list takes or returns something else",
+      "readwise: apiKey: update takes or returns something else",
+      "readwise: apiKey: bulkUpdate takes or returns something else",
+      "readwise: apiKey: listTags takes or returns something else"
+    ]
+  }
+}

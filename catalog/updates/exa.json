@@ -1,0 +1,22 @@
+{
+  "digest": "66a15af2951d04853e9ba6d8b1a3c5e5ecabb5f9e1d7bd56b939ae6dac9d5b2d",
+  "follows": [],
+  "holds": {
+    "6f9683f25d7d454648e2456ea80dd85d60f87a8eb4c41daf85a3bb3655c543bb": [
+      "exa: apiKey: its tools could not all be listed (earlier version: api: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Duplicate schema URI \\\"https://github.com/UrlMonitor\\\".\"})",
+      "its code decides about approvals differently"
+    ],
+    "b2ea4b35c45c698e792b19f2f9262c1135e3c6476269ca24375a91638f2400fe": [
+      "exa: apiKey: its tools could not all be listed (earlier version: api: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Duplicate schema URI \\\"https://github.com/UrlMonitor\\\".\"})",
+      "its code decides about approvals differently"
+    ],
+    "f24055087c31f7852d865e39833b94f14c90ac4fac25c2f1181bbef201d118e1": [
+      "exa: apiKey: its tools could not all be listed (earlier version: api: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"Error\",\"message\":\"Duplicate schema URI \\\"https://github.com/UrlMonitor\\\".\"})",
+      "its code decides about approvals differently"
+    ],
+    "fa5ab5406ccf67c2c260e8cf5ffed08190067c9177e493a8ae35ddbd02ee5f47": [
+      "exa: apiKey: custom.search takes or returns something else",
+      "its code decides about approvals differently"
+    ]
+  }
+}

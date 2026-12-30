@@ -1,0 +1,12 @@
+{
+  "digest": "e497e13b89ce40b5aebe2d7baf69114edb16adc94200bb583b287b583b818e8d",
+  "follows": [],
+  "holds": {
+    "11a181cbc0327f2b9a7d96ffb20c82c49ece42839db1488817c528024613664f": [
+      "linkup: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"ValidationError\",\"message\":\"Value did not match the schema\"})"
+    ],
+    "64d3e839246e2f3e4cd468ceef7ef98313043775423a5263919f6ff052a944b1": [
+      "linkup: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"ValidationError\",\"message\":\"Value did not match the schema\"})"
+    ]
+  }
+}
