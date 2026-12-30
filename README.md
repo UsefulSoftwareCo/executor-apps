@@ -68,6 +68,26 @@ builds it and `scripts/publish.ts` syncs it to the bucket served at `https://cat
 It uploads changed files first, then `index.json`, then deletes objects the new index no longer
 names.
 
+## Automatic updates
+
+Executor Cloud can move an installed app to a newer version of its package, if nobody edited the
+app. `catalog/updates/<package>.json` says which earlier versions may move to the current one.
+After you change a package, and before review, write its record and commit it:
+
+```sh
+git fetch origin && bun scripts/release/record.ts <package>
+```
+
+It loads both versions with a stand-in account and compares the sign-in, the service addresses, and
+every tool with its input and whether it asks for approval. A version that differs in any of these
+is held, with the reason. The pull request workflow compares again what a record lets move. Without
+a record the new version is published as usual, and installed apps stay on theirs. Fields that take
+one of a few words, such as a region, get theirs from `scripts/release/fields.json`.
+
+The feed publishes the records as `updates/<id>.json` and lists them in `updates.json`, signed with a
+key that only the publish job on `main` can read. The list expires after seven days and is signed
+again every day. `scripts/release/sign.ts` says how to replace the key and what to do if it leaks.
+
 ## Microsoft Graph slices
 
 `packages/microsoft-teams/openapi.json` and `packages/excel/graph-excel.json` are generated from
