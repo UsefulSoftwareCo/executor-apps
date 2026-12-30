@@ -42,6 +42,22 @@ The test deploy never touches an Executor you use. `scripts/deploy.sh` starts it
 with an empty home directory, so your saved sign-in is out of its reach, and deletes it afterwards.
 It refuses to run while `EXECUTOR_HOST` is set. It needs the `executor` CLI, but no sign-in.
 
+## Merging
+
+Merging to `main` publishes to everyone, so `main` requires two results on the exact commit:
+
+- `gate`: the pull request workflow. It builds the feed, runs the script tests, and checks and
+  test-deploys every package the change touches. A package that fails the same way on `main`,
+  such as one whose service is down, is reported but does not block.
+- `review`: someone who did not write the change has reviewed it. A maintainer records it:
+
+  ```sh
+  scripts/review.sh <pull request> --commit <reviewed commit> --author <who> --reviewer <who>
+  scripts/review.sh <pull request> --text-only    # only .md files changed
+  ```
+
+  A new push needs a new record. If only `main` moved, record the same reviewed commit again.
+
 ## Catalog feed
 
 `bun scripts/feed.ts --out feed` builds the feed Executor's Add app page reads (`index.json`,

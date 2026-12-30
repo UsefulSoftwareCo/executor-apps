@@ -1,0 +1,54 @@
+// Decides what a pull request has to check: the packages it changes, split over parallel jobs.
+// Usage: node scripts/ci-plan.ts <base commit> <head commit>   (prints JSON for the workflow)
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+/** One package of each kind, checked when the change could affect every package. */
+export const samples = ["apple-calendar", "exa", "gmail", "resend"] as const;
+const maxShards = 8;
+const perShard = 6;
+
+/** Files that decide how every package is checked or built, rather than what one package does. */
+const shared = (path: string) =>
+  path.startsWith("shared/") ||
+  path.startsWith("scripts/") ||
+  path.startsWith(".github/") ||
+  ["package.json", "bun.lock", "tsconfig.json"].includes(path);
+
+/** The packages to check, sorted. `exists` is false for a package the change deletes. */
+export const packagesToCheck = (
+  changed: ReadonlyArray<string>,
+  exists: (name: string) => boolean,
+): ReadonlyArray<string> => {
+  const names = new Set<string>(changed.some(shared) ? samples : []);
+  for (const path of changed) {
+    const name = /^packages\/([^/]+)\//u.exec(path)?.[1];
+    if (name !== undefined) names.add(name);
+  }
+  return [...names].filter(exists).sort();
+};
+
+/** Splits packages evenly over at most eight jobs. No package is ever left out. */
+export const shards = (names: ReadonlyArray<string>): ReadonlyArray<ReadonlyArray<string>> => {
+  const count = Math.min(maxShards, Math.ceil(names.length / perShard));
+  return Array.from({ length: count }, (_, shard) => names.filter((_, at) => at % count === shard));
+};
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const [base, head] = process.argv.slice(2);
+  if (base === undefined || head === undefined)
+    throw new Error("Usage: node scripts/ci-plan.ts <base commit> <head commit>");
+  // -z keeps names Git would otherwise quote; --no-renames lists both sides of a move.
+  const changed = execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", `${base}...${head}`], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  })
+    .split("\0")
+    .filter((path) => path !== "");
+  const names = packagesToCheck(changed, (name) =>
+    existsSync(join(import.meta.dirname, "../packages", name)),
+  );
+  console.log(JSON.stringify(shards(names).map((list) => list.join(" "))));
+}

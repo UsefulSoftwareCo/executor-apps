@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Checks one package: typecheck, OpenAPI compile (when it has openapi.ts), and a deploy to a
-# throwaway local Executor that deploy.sh starts and deletes. Usage: scripts/check.sh <package>
+# throwaway local Executor that deploy.sh starts and deletes.
+# Usage: scripts/check.sh [--no-deploy] <package>   (ci-packages.sh deploys many at once itself)
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+deploy=yes
+if [ "${1:-}" = "--no-deploy" ]; then deploy=no; shift; fi
 name="$1"
 dir="$root/packages/$name"
 [ -f "$dir/index.ts" ] && [ -f "$dir/package.json" ] && [ -f "$dir/icon.ts" ] || { echo "$name: missing index.ts, package.json or icon.ts"; exit 1; }
@@ -59,4 +62,5 @@ echo "$name: typecheck ok"
 if [ -f "$dir/openapi.ts" ]; then
   (cd "$root" && node scripts/tools.ts "$name" 2>&1 | grep -v 'extra certs') || exit 1
 fi
+[ "$deploy" = yes ] || exit 0
 exec "$root/scripts/deploy.sh" "$name"
