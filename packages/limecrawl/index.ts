@@ -1,17 +1,19 @@
 import {
   accountRouter,
+  decodeJson,
   defineApp,
   defineProvider,
   dynamicSkills,
   oauth2,
   object,
+  ProviderError,
   router,
   secrets,
   string,
   toolAnnotations,
   withApprovals,
 } from "apps";
-import { mcpHealth, mcpRouter } from "apps/mcp";
+import { mcpRouter } from "apps/mcp";
 import { always } from "apps/operations/approval";
 import { liveOpenapiRouter } from "apps/openapi";
 import { githubSkills } from "apps/skills";
@@ -23,13 +25,9 @@ import { options } from "./openapi.js";
 // OAuth app of the user's own.
 const mcpUrl = "https://api.limecrawl.com/mcp";
 
-// The API has no account endpoint. Reading a job that does not exist is free and tells the keys
-// apart: a valid key gets 404, any other key 401.
-const noJob = "https://api.limecrawl.com/v1/jobs/00000000-0000-4000-8000-000000000000";
-
-// Only reads public data, with a GET to one of the REST API's endpoints. The server does not set
-// readOnlyHint, because a call spends credits; the same reads run without approval under `api`.
-const publicReads = new Set(["call_endpoint"]);
+// Neither interface has an account endpoint. Reading a job that does not exist is free and tells
+// the credentials apart: JOB_NOT_FOUND (404) for valid ones, INVALID_KEY (401) for any others.
+const noJob = "00000000-0000-4000-8000-000000000000";
 
 const limecrawl = defineProvider({
   name: "Limecrawl",
@@ -43,12 +41,34 @@ const limecrawl = defineProvider({
       fields: object({ token: string({ minLength: 1 }) }),
     }),
   },
-  async health(check) {
-    const { account, fetch, signal } = check;
+  async health({ account, fetch, signal }) {
     if (account.method === "oauth") {
-      return mcpHealth(check, { url: mcpUrl, headers: { Authorization: `Bearer ${account.fields.access_token}` } });
+      // Not mcpHealth: the server connects and lists its tools with any token, even a revoked one.
+      const response = await fetch(mcpUrl, {
+        method: "POST",
+        signal,
+        headers: {
+          Authorization: `Bearer ${account.fields.access_token}`,
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: "get_request", arguments: { job_id: noJob } },
+        }),
+      });
+      const answer = await decodeJson(
+        response,
+        object({ result: object({ structuredContent: object({ error: object({ code: string() }) }) }) }),
+      );
+      const { code } = answer.result.structuredContent.error;
+      if (code === "INVALID_KEY") throw new ProviderError({ reason: "unauthorized", status: 401 });
+      if (code !== "JOB_NOT_FOUND") throw new Error(`Limecrawl could not check the sign-in (${code})`);
+      return;
     }
-    const response = await fetch(noJob, { signal, headers: { "x-api-key": account.fields.token } });
+    const response = await fetch(`https://api.limecrawl.com/v1/jobs/${noJob}`, { signal, headers: { "x-api-key": account.fields.token } });
     if (response.status !== 404) throw new Error(`Limecrawl refused the API key (HTTP ${response.status})`);
   },
 });
@@ -77,8 +97,7 @@ export default defineApp(
                     cache,
                     signal,
                   }),
-                  (tool, name) =>
-                    toolAnnotations(tool)?.readOnlyHint === true || publicReads.has(name) ? undefined : always(),
+                  (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
                 ),
               { signal },
             ),
