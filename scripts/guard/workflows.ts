@@ -19,11 +19,7 @@ const key = "CATALOG_UPDATES_KEY";
  * its new hash here in a pull request of its own, then change the file, then remove the old hash.
  */
 const agreed: Readonly<Record<string, ReadonlyArray<string>>> = {
-  "workflows/publish.yml": [
-    "39d502d146d8d9ee106197fbccef8f46e5a053c18f5d9735006bf121422b8183",
-    // The same file, reading the catalog's token as CATALOG_WRITE_TOKEN from the environment.
-    "0105947aca15ebcb3cf9ca7cf465f66c8f2856d47a12346a870d7a87967e37c5",
-  ],
+  "workflows/publish.yml": ["0105947aca15ebcb3cf9ca7cf465f66c8f2856d47a12346a870d7a87967e37c5"],
   "workflows/guard.yml": ["f5291b5bd35db53a4d8782fb898d6aedf389b1b06c856a20b8554c15492b2e09"],
 };
 
