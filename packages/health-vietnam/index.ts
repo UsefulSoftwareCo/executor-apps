@@ -6,10 +6,11 @@ import { icons } from "./icon.js";
 // Public server: it answers without credentials, so no account is declared.
 const url = "https://healthvietnam.com/mcp";
 
-export default defineApp({ user: { accounts: {} }, icons }, async ({ signal }) => ({
+export default defineApp({ user: { accounts: {} }, icons }, async ({ cache, signal }) => ({
   tools: router(
     withApprovals(
-      await mcpRouter({ url, ...(signal === undefined ? {} : { signal }) }),
+      // The server limits how often it may be asked, so its tool list is kept between calls.
+      await mcpRouter({ url, cache, signal }),
       (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
     ),
     {
