@@ -82,7 +82,7 @@ export const problems = (directory: string): string[] => {
     if (Array.isArray(document)) found.push(`${file}: holds more than one document`);
     found.push(...problemsOf(document).map((problem) => `${file}: ${problem}`));
   }
-  if (!files.some((file) => file === publishing)) found.push(`${publishing} is gone`);
+  if (!files.some((file) => file === publishing && statSync(join(directory, file)).isFile())) found.push(`${publishing} is gone`);
   return [...new Set(found)];
 };
 

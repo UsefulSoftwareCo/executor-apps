@@ -3,6 +3,7 @@
 // runs it once per version, each with the `apps` release that version pins. No account is used, no
 // credential is sent, and a tool's own requests are stopped before they leave.
 // Usage: bun describe.ts <package dir> <answers dir> <names file> <output file>
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -62,8 +63,8 @@ const saved = async (key: string, load: () => Promise<Response>) => {
 };
 let listing = true;
 let usedMcp = false;
-/** Where the tool being called sent its requests. None of them leaves this process. */
-const reached = new Set<string>();
+/** Where the tool being called sent its requests, also late ones. None of them leaves this process. */
+const reached = new AsyncLocalStorage<Set<string>>();
 const mcpServers = new Set<string>();
 const addresses = new Set<string>();
 const address = (url: string) => { const { origin, pathname, search } = new URL(url); return `${origin}${pathname}${search}`; };
@@ -71,7 +72,7 @@ globalThis.fetch = Object.assign(
   async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     if (!listing) {
-      reached.add(new URL(request.url).origin);
+      reached.getStore()?.add(new URL(request.url).origin);
       throw new TypeError("no network while calling tools");
     }
     if (request.method === "POST") {
@@ -133,28 +134,38 @@ const handler = createAppHandler((await import(join(dir, "index.ts"))).default);
 const ask = async (command: Json, accounts: Json, cache: unknown, approval?: Json): Promise<Json> =>
   (await handler(new Request("https://app.invalid", { method: "POST", body: JSON.stringify(command) }), { ...hostContext(accounts), cache, ...(approval === undefined ? {} : { approval }) })).json();
 
-/** The simplest input a schema accepts, or undefined when this cannot tell. */
-const sample = (schema: Json, root: Json, depth = 0): unknown => {
+/** The word a description offers for a field, as in `response is "accepted", "declined" or "tentative"`. */
+const offered = (key: string, ...descriptions: ReadonlyArray<unknown>) => {
+  const words = new RegExp(`\\b${RegExp.escape(key)}\\b[^."]{0,40}"([A-Za-z][\\w-]*)"`, "u");
+  for (const description of descriptions) if (typeof description === "string") {
+    const word = words.exec(`${key} ${description}`)?.[1] ?? words.exec(description)?.[1];
+    if (word !== undefined) return word;
+  }
+  return undefined;
+};
+
+/** The simplest input a schema accepts, or undefined when this cannot tell. `about` describes the tool. */
+const sample = (schema: Json, root: Json, about = "", depth = 0): unknown => {
   if (depth > 12) return undefined;
   if (typeof schema.$ref === "string") {
     const target = schema.$ref.split("/").slice(1).reduce((at: any, key: string) => at?.[key.replaceAll("~1", "/").replaceAll("~0", "~")], root);
-    return target === undefined ? undefined : sample(target, root, depth + 1);
+    return target === undefined ? undefined : sample(target, root, about, depth + 1);
   }
   if ("const" in schema) return schema.const;
   if ("default" in schema) return schema.default;
   if (Array.isArray(schema.enum)) return schema.enum[0];
-  for (const key of ["anyOf", "oneOf"]) if (Array.isArray(schema[key])) return sample(schema[key][0], root, depth + 1);
-  const all = Array.isArray(schema.allOf) ? schema.allOf.map((part: Json) => sample(part, root, depth + 1)) : [];
+  for (const key of ["anyOf", "oneOf"]) if (Array.isArray(schema[key])) return sample(schema[key][0], root, about, depth + 1);
+  const all = Array.isArray(schema.allOf) ? schema.allOf.map((part: Json) => sample(part, root, about, depth + 1)) : [];
   const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
   switch (type ?? (schema.properties || all.length > 0 ? "object" : undefined)) {
     case "object":
       return Object.assign(
         {},
         ...all.filter((part: unknown) => typeof part === "object"),
-        Object.fromEntries((schema.required ?? []).map((key: string) => [key, sample(schema.properties?.[key] ?? {}, root, depth + 1)])),
+        Object.fromEntries((schema.required ?? []).map((key: string) => [key, field(key, schema.properties?.[key] ?? {}, root, about, depth)])),
       );
     case "array":
-      return Array.from({ length: schema.minItems ?? 0 }, () => sample(schema.items ?? {}, root, depth + 1));
+      return Array.from({ length: schema.minItems ?? 0 }, () => sample(schema.items ?? {}, root, about, depth + 1));
     case "string":
       return schema.format === "uuid" ? "00000000-0000-4000-8000-000000000000" : schema.format === "date-time" ? "2026-01-01T00:00:00Z" : schema.format === "date" ? "2026-01-01" : schema.format === "uri" ? "https://example.com" : schema.format === "email" ? "a@example.com" : "x".repeat(Math.max(1, schema.minLength ?? 1));
     case "integer":
@@ -167,6 +178,11 @@ const sample = (schema: Json, root: Json, depth = 0): unknown => {
     default:
       return "x";
   }
+};
+
+const field = (key: string, schema: Json, root: Json, about: string, depth: number) => {
+  const open = schema.type === "string" && !("const" in schema) && !("default" in schema) && !Array.isArray(schema.enum) && schema.format === undefined;
+  return (open ? offered(key, schema.description, about) : undefined) ?? sample(schema, root, about, depth + 1);
 };
 
 const declared = await ask({ operation: "requirements" }, { app: {}, user: {} }, memoryCache());
@@ -191,7 +207,7 @@ const fieldsOf = (method: Json): Json => {
   );
 };
 
-/** What calling a tool showed, by its declaration: listings repeat most tools. */
+/** What calling a tool showed, by its accounts and declaration: listings repeat most tools. */
 const probed = new Map<string, Json>();
 const list = async (methods: Record<string, string>, copies = 1): Promise<Listing> => {
   const accounts: Json = { app: {}, user: {} };
@@ -207,21 +223,22 @@ const list = async (methods: Record<string, string>, copies = 1): Promise<Listin
   const routers = (answer.value.routers ?? []) as Json[];
   const tools: Record<string, Json> = {};
   listing = false;
-  for (const { name, description: _description, router: _router, ...tool } of answer.value.tools as Json[]) {
-    const declaration = JSON.stringify([name, tool]);
+  for (const { name, description, router: _router, ...tool } of answer.value.tools as Json[]) {
+    const declaration = JSON.stringify([methods, copies, name, tool]);
     const known = probed.get(declaration);
     if (known !== undefined) {
       tools[name] = { ...tool, ...known };
       continue;
     }
-    const command = { operation: "call", tool: name, input: sample(tool.inputSchema ?? {}, tool.inputSchema ?? {}) };
-    reached.clear();
-    const called = await ask(command, accounts, cache);
+    const command = { operation: "call", tool: name, input: sample(tool.inputSchema ?? {}, tool.inputSchema ?? {}, description) };
+    const origins = new Set<string>();
+    const called = await reached.run(origins, () => ask(command, accounts, cache));
     const tag = called.ok ? undefined : called.error?._tag;
     const approval = tag === "HostToolApprovalRequired" ? "asks" : tag === "HostInputInvalid" ? "unknown" : tag === "HostToolBlocked" ? "blocked" : "runs";
     // Called again as if a person had approved, to see where it goes.
-    if (approval === "asks") await ask(command, accounts, cache, { tool: name, input: called.error.input });
-    const shown = { approval, reaches: [...reached].sort() };
+    if (approval === "asks") await reached.run(origins, () => ask(command, accounts, cache, { tool: name, input: called.error.input }));
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    const shown = { approval, reaches: [...origins].sort() };
     probed.set(declaration, shown);
     tools[name] = { ...tool, ...shown };
   }

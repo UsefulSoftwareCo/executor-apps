@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -44,4 +44,14 @@ const attempts: Record<string, () => string[]> = {
   "signs in a container": () => changed("publish.yml", (text) => text.replace("    environment: catalog-updates\n", "    environment: catalog-updates\n    container: someone/runner\n")),
   "cannot be read": () => changed("new.yml", () => "on: [push\njobs: {"),
 };
+test("a folder in the place of the publish workflow is refused", () => {
+  const directory = mkdtempSync(join(tmpdir(), "guard-test-"));
+  try {
+    mkdirSync(join(directory, "workflows/publish.yml"), { recursive: true });
+    assert.notDeepEqual(problems(directory), []);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 for (const [name, attempt] of Object.entries(attempts)) test(`a workflow that ${name} is refused`, () => assert.notDeepEqual(attempt(), []));
