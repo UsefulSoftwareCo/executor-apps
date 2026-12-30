@@ -49,13 +49,26 @@ const mcpAnswer = (message: Json): Json | undefined => {
 };
 
 const network = globalThis.fetch;
+/** Downloads an answer; a dropped connection or a busy server is tried three times. */
+const download = async (load: () => Promise<Response>) => {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const response = await load();
+      const body = Buffer.from(await response.arrayBuffer());
+      if (attempt === 3 || (response.status < 500 && response.status !== 429)) return { response, body };
+    } catch (error) {
+      if (attempt === 3) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, attempt * 2_000));
+  }
+};
 /** Both versions see the same answer: the first to ask gets it from the service. */
 const saved = async (key: string, load: () => Promise<Response>) => {
   addresses.add(`description from ${new URL(key).origin}`);
   const file = join(answers, createHash("sha256").update(key).digest("hex"));
   if (!existsSync(`${file}.json`)) {
-    const response = await load();
-    writeFileSync(`${file}.body`, Buffer.from(await response.arrayBuffer()));
+    const { response, body } = await download(load);
+    writeFileSync(`${file}.body`, body);
     writeFileSync(`${file}.json`, JSON.stringify({ status: response.status, type: response.headers.get("content-type") }));
   }
   const { status, type } = JSON.parse(readFileSync(`${file}.json`, "utf8")) as { status: number; type: string | null };
