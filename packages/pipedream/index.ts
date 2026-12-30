@@ -37,7 +37,7 @@ const pipedream = defineProvider({
       headers: { Authorization: `Bearer ${account.fields.access_token}`, Accept: "application/json" },
     });
     // A client without connect:projects:read still works for its own scopes. Pipedream then answers 403 and names the scope.
-    const missingScope = response.status === 403 && /scope|connect:projects/i.test(await response.clone().text());
+    const missingScope = response.status === 403 && /insufficient_scope|connect:projects:read/i.test(await response.clone().text());
     if (!missingScope) await decodeJson(response, json());
     return { accountInfo: { externalId: "pipedream", displayName: "Pipedream workspace" } };
   },
