@@ -21,9 +21,11 @@ const now = JSON.parse(gh(["api", `repos/${repository}/environments/${environmen
 if (now.branch_policies.length !== 1 || now.branch_policies[0]!.name !== "main") throw new Error("the environment is open to more than main; nothing was stored");
 
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+// Printed first: if storing fails after GitHub took the key, this is still the one that belongs to it.
+console.log(`Public key: ${publicKey.export({ format: "der", type: "spki" }).toString("base64")}`);
 const stored = spawnSync("gh", ["secret", "set", secret, "--env", environment, "--repo", repository], {
   input: privateKey.export({ format: "der", type: "pkcs8" }).toString("base64"),
   stdio: ["pipe", "ignore", "inherit"],
 });
-if (stored.status !== 0) throw new Error("the key was not stored");
-console.log(`Public key: ${publicKey.export({ format: "der", type: "spki" }).toString("base64")}`);
+if (stored.status !== 0) throw new Error("GitHub did not confirm the key. Run this again; only the last public key counts.");
+console.log("Stored. Put the public key in Executor and deploy it.");

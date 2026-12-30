@@ -3,10 +3,12 @@
 // that only the publish job on `main` can read. Access to the bucket alone cannot make one, and an
 // old one cannot be put back: Executor keeps the newest `signedAt` it has seen.
 //
-// Replacing the key: run `bun scripts/release/new-key.ts`, put the public key it prints beside the
-// current one in Executor and deploy that, then publish once, then remove the old public key from
-// Executor. If the key may have leaked: first use Executor's stop switch, which needs no key, then
-// replace the key and remove the old public key at once. Lists signed with it are refused from then.
+// Replacing the key: run `bun scripts/release/new-key.ts`, add the public key it prints to Executor's
+// list and deploy that, publish once, then remove the old public key from Executor. Between the first
+// and the second step Executor refuses the new lists and moves nothing, which is safe; running the
+// script again is safe too. If the key may have leaked: first stop updates with Executor's own
+// control, which needs no key, then replace the key and remove the old public key in one deploy.
+// Every list the old key signed is refused from then on.
 import { createHash, createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
 
 export const purpose = "executor-catalog-updates";

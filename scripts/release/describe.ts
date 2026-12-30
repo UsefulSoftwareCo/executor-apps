@@ -49,6 +49,7 @@ const mcpAnswer = (message: Json): Json | undefined => {
 const network = globalThis.fetch;
 /** Both versions see the same answer: the first to ask gets it from the service. */
 const saved = async (key: string, load: () => Promise<Response>) => {
+  addresses.add(`description from ${new URL(key).origin}`);
   const file = join(answers, createHash("sha256").update(key).digest("hex"));
   if (!existsSync(`${file}.json`)) {
     const response = await load();
@@ -61,6 +62,8 @@ const saved = async (key: string, load: () => Promise<Response>) => {
 let listing = true;
 let usedMcp = false;
 const mcpServers = new Set<string>();
+const addresses = new Set<string>();
+const address = (url: string) => { const { origin, pathname } = new URL(url); return `${origin}${pathname}`; };
 globalThis.fetch = Object.assign(
   async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
@@ -70,6 +73,7 @@ globalThis.fetch = Object.assign(
       if (body?.jsonrpc === "2.0") {
         usedMcp = true;
         mcpServers.add(request.url);
+        addresses.add(`MCP ${address(request.url)}`);
         const answer = mcpAnswer(body);
         return answer === undefined ? new Response("", { status: 202 }) : Response.json(answer, { headers: { "mcp-session-id": "stand-in" } });
       }
@@ -183,12 +187,12 @@ const fieldsOf = (method: Json): Json => {
 
 /** What calling a tool without approval answered, by its declaration: listings repeat most tools. */
 const probed = new Map<string, string>();
-const list = async (methods: Record<string, string>): Promise<Listing> => {
+const list = async (methods: Record<string, string>, copies = 1): Promise<Listing> => {
   const accounts: Json = { app: {}, user: {} };
   for (const { scope, slot, definition, cardinality } of slots) {
     const method = methods[slot]!;
-    const account = { id: "acc_fixture", provider: definition, method, generation: 1, fields: fieldsOf(definition.auth[method]) };
-    accounts[scope][slot] = cardinality === "many" ? [account] : account;
+    const account = (id: string) => ({ id, provider: definition, method, generation: 1, fields: fieldsOf(definition.auth[method]) });
+    accounts[scope][slot] = cardinality === "many" ? Array.from({ length: copies }, (_, at) => account(`acc_fixture${at === 0 ? "" : at}`)) : account("acc_fixture");
   }
   const cache = memoryCache();
   listing = true;
@@ -211,27 +215,35 @@ const list = async (methods: Record<string, string>): Promise<Listing> => {
     tools[name] = { ...tool, approval };
   }
   const failed = routers.filter((router) => router.error !== undefined);
+  if (failed.length === 0 && Object.keys(tools).length === 0) return { problem: "it offers no tools at all", tools };
   return {
     ...(failed.length === 0 ? {} : { problem: failed.map(({ path, error }) => `${path}: ${JSON.stringify(error)}`).join("; ").slice(0, 600) }),
     tools,
   };
 };
 
-const first = Object.fromEntries(slots.map(({ slot, definition }) => [slot, Object.keys(definition.auth)[0]!]));
 const listings: Record<string, Listing> = {};
-const run = async (label: string, methods: Record<string, string>) => {
+const run = async (label: string, methods: Record<string, string>, copies = 1) => {
   usedMcp = false;
   mcpKind = "reads";
-  listings[label] = await list(methods);
+  listings[label] = await list(methods, copies);
   if (usedMcp)
     for (const kind of ["writes", "unmarked"] as const) {
       mcpKind = kind;
-      listings[`${label} (${kind})`] = await list(methods);
+      listings[`${label} (${kind})`] = await list(methods, copies);
     }
 };
-if (slots.length === 0) await run("no account", {});
-for (const { slot, definition } of slots)
-  for (const method of Object.keys(definition.auth)) await run(`${slot}: ${method}`, { ...first, [slot]: method });
+// Every combination of sign-in methods, and two accounts where a person may link several.
+const combinations = slots.reduce<ReadonlyArray<Record<string, string>>>(
+  (all, { slot, definition }) => all.flatMap((chosen) => Object.keys(definition.auth).map((method) => ({ ...chosen, [slot]: method }))),
+  [{}],
+);
+const labelOf = (methods: Record<string, string>) => Object.entries(methods).map(([slot, method]) => `${slot}: ${method}`).join(", ") || "no account";
+if (combinations.length > 12) listings["every sign-in"] = { problem: `${combinations.length} combinations of sign-in methods`, tools: {} };
+else {
+  for (const methods of combinations) await run(labelOf(methods), methods);
+  if (slots.some(({ cardinality }) => cardinality === "many")) await run(`${labelOf(combinations[0]!)}, two accounts`, combinations[0]!, 2);
+}
 
-writeFileSync(output, JSON.stringify({ requirements: declared.value, listings }));
+writeFileSync(output, JSON.stringify({ requirements: declared.value, addresses: [...addresses].sort(), listings }));
 process.exit(0);
