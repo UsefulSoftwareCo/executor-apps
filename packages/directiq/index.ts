@@ -58,7 +58,9 @@ export default defineApp(
       {
         title: "DirectIQ",
         description:
-          "Email marketing with DirectIQ: contacts, lists, segments and tags, campaigns and their reports, templates, senders and domains, transactional email, automation flows, landing pages, sign-up forms, surveys and webhooks.",
+          "Email marketing with DirectIQ: contacts, lists, segments and tags, campaigns and their reports, templates, senders and domains, transactional email, suppression lists and webhooks.",
+        instructions:
+          "DirectIQ has not released automation flows, landing pages, subscription forms, surveys and excluded domains yet. Until it does, their tools answer that the endpoint is not available.",
         icons,
       },
     ),
