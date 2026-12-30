@@ -110,7 +110,7 @@ export default defineApp(
           description:
             "Read the public web: scrape pages to clean markdown, search the web and news, map and crawl sites, extract fields to a schema, take screenshots, and look up brands, companies, investors and open jobs, through Hydrafetch's MCP server (mcp) and REST API (api, API-key accounts).",
           instructions:
-            "Use the mcp tools first; the api tools exist only for API-key accounts. Most tools spend the workspace's Hydrafetch credits. crawl, batch and monitor_run start paid jobs and ask first; read crawl and batch results with crawl_status and batch_status, monitor results with monitor_changes, and any call that returned a jobId with job_status. When a result is wrong, empty or a block page, rate it with the feedback tool, which costs nothing.",
+            "Use the mcp tools first; the api tools exist only for API-key accounts. Most tools spend the workspace's Hydrafetch credits. crawl, batch and monitor_run start paid jobs and ask first; read crawl and batch results with crawl_status and batch_status, monitor results with monitor_changes, and any call that returned a jobId with job_status.",
           icons,
         },
       ),
