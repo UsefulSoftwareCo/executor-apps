@@ -920,7 +920,6 @@
   {"id": "simplelocalize", "category": "developer tools"},
   {"id": "taggun", "category": "ai document extraction"},
   {"id": "teamcamp", "category": "project management"},
-  {"id": "vibe-prospecting", "category": "model context protocol"},
   {"id": "wispr-flow", "category": "model context protocol"},
   {"id": "worksnaps", "category": "time tracking software"},
   {"id": "zenrows", "category": "ai web scraping"},
