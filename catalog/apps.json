@@ -685,6 +685,7 @@
   {"id": "vaquill", "category": "developer tools"},
   {"id": "chatwork", "category": "team chat"},
   {"id": "financialdatasetsai", "category": "analytics"},
+  {"id": "equibles", "category": "analytics"},
   {"id": "fullstory", "category": "analytics"},
   {"id": "interzoid", "category": "analytics"},
   {"id": "lodgify", "category": "scheduling & booking"},
