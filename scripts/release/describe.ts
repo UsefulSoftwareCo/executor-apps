@@ -61,7 +61,6 @@ const saved = async (key: string, load: () => Promise<Response>) => {
   const { status, type } = JSON.parse(readFileSync(`${file}.json`, "utf8")) as { status: number; type: string | null };
   return new Response(readFileSync(`${file}.body`), { status, headers: type === null ? {} : { "content-type": type } });
 };
-let listing = true;
 let usedMcp = false;
 /** Where the tool being called sent its requests, also late ones. None of them leaves this process. */
 const reached = new AsyncLocalStorage<Set<string>>();
@@ -71,8 +70,9 @@ const address = (url: string) => { const { origin, pathname, search } = new URL(
 globalThis.fetch = Object.assign(
   async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
-    if (!listing) {
-      reached.getStore()?.add(new URL(request.url).origin);
+    const call = reached.getStore();
+    if (call !== undefined) {
+      call.add(new URL(request.url).origin);
       throw new TypeError("no network while calling tools");
     }
     if (request.method === "POST") {
@@ -217,12 +217,10 @@ const list = async (methods: Record<string, string>, copies = 1): Promise<Listin
     accounts[scope][slot] = cardinality === "many" ? Array.from({ length: copies }, (_, at) => account(`acc_fixture${at === 0 ? "" : at}`)) : account("acc_fixture");
   }
   const cache = memoryCache();
-  listing = true;
   const answer = await ask({ operation: "inspect" }, accounts, cache);
   if (!answer.ok) return { problem: JSON.stringify(answer.error).slice(0, 300), tools: {} };
   const routers = (answer.value.routers ?? []) as Json[];
   const tools: Record<string, Json> = {};
-  listing = false;
   for (const { name, description, router: _router, ...tool } of answer.value.tools as Json[]) {
     const declaration = JSON.stringify([methods, copies, name, tool]);
     const known = probed.get(declaration);
@@ -237,8 +235,7 @@ const list = async (methods: Record<string, string>, copies = 1): Promise<Listin
     const approval = tag === "HostToolApprovalRequired" ? "asks" : tag === "HostInputInvalid" ? "unknown" : tag === "HostToolBlocked" ? "blocked" : "runs";
     // Called again as if a person had approved, to see where it goes.
     if (approval === "asks") await reached.run(origins, () => ask(command, accounts, cache, { tool: name, input: called.error.input }));
-    await new Promise((resolve) => setTimeout(resolve, 1));
-    const shown = { approval, reaches: [...origins].sort() };
+    const shown = { approval, reaches: origins };
     probed.set(declaration, shown);
     tools[name] = { ...tool, ...shown };
   }
@@ -276,5 +273,7 @@ else {
   }
 }
 
-writeFileSync(output, JSON.stringify({ requirements: declared.value, addresses: [...addresses].sort(), listings }));
+// A request a tool sends after it answered still counts for that tool.
+await new Promise((resolve) => setTimeout(resolve, 250));
+writeFileSync(output, JSON.stringify({ requirements: declared.value, addresses: [...addresses].sort(), listings }, (_key, value) => (value instanceof Set ? [...value].sort() : value)));
 process.exit(0);

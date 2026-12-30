@@ -60,6 +60,22 @@ const earlierVersions = (name: string, current: string, into: string) => {
 
 const notCompared = "not compared";
 
+/** CI compares several versions at once; a shared computer does one after another. */
+const places = process.env.CI === undefined ? 1 : 4;
+const waiting: Array<() => void> = [];
+let busy = 0;
+const inTurn = async <A>(work: () => Promise<A>): Promise<A> => {
+  if (busy >= places) await new Promise<void>((resolve) => waiting.push(resolve));
+  else busy += 1;
+  try {
+    return await work();
+  } finally {
+    const next = waiting.shift();
+    if (next === undefined) busy -= 1;
+    else next();
+  }
+};
+
 /** Compares the earlier versions `wanted` picks, by commit and digest, and holds the others. */
 export const recordOf = async (name: string, wanted: (commit: string, digest: string) => boolean): Promise<UpdateRecord> => {
   const dir = join(root, "packages", name);
@@ -68,10 +84,14 @@ export const recordOf = async (name: string, wanted: (commit: string, digest: st
   try {
     const follows: string[] = [];
     const holds: Record<string, ReadonlyArray<string>> = {};
-    for (const [earlier, source] of earlierVersions(name, digest, work)) {
-      const reasons = wanted(basename(source), earlier)
-        ? await compareVersions(source, dir).catch((error: unknown) => [`could not be compared: ${String(error).split("\n")[0]!.slice(0, 200)}`])
-        : [notCompared];
+    const judged = await Promise.all(
+      [...earlierVersions(name, digest, work)].map(async ([earlier, source]) => {
+        if (!wanted(basename(source), earlier)) return [earlier, [notCompared]] as const;
+        const reasons = await inTurn(() => compareVersions(source, dir)).catch((error: unknown) => [`could not be compared: ${String(error).split("\n")[0]!.slice(0, 200)}`]);
+        return [earlier, reasons] as const;
+      }),
+    );
+    for (const [earlier, reasons] of judged) {
       if (reasons.length === 0) follows.push(earlier);
       else holds[earlier] = reasons.length > 5 ? [...reasons.slice(0, 5), `and ${reasons.length - 5} more`] : reasons;
     }
@@ -90,24 +110,29 @@ if (import.meta.main) {
   const chosen = values.versions === undefined ? undefined : new Set(readFileSync(values.versions, "utf8").split("\n"));
   const isChosen = (name: string, commit: string) => chosen === undefined || [...chosen].some((line) => line.startsWith(`${name} `) && commit.startsWith(line.slice(name.length + 1)));
   let failed = false;
-  for (const name of positionals) {
+  const one = async (name: string) => {
     if (!values.check) {
       const found = await recordOf(name, (commit) => isChosen(name, commit));
       mkdirSync(join(root, "catalog/updates"), { recursive: true });
       writeFileSync(recordPath(name), `${JSON.stringify(found, null, 2)}\n`);
       console.log(`${name}: follows ${found.follows.length}, holds ${Object.keys(found.holds).length}`);
-      continue;
+      return;
     }
     const recorded = readRecord(name);
     if (recorded === undefined || !existsSync(join(root, "packages", name)) || recorded.digest !== digestOf(packageFiles(join(root, "packages", name)))) {
       console.log(`${name}: no record for these files, so installed copies stay on their version`);
-      continue;
+      return;
     }
     const found = await recordOf(name, (_commit, digest) => recorded.follows.includes(digest));
     const unproven = recorded.follows.filter((digest) => !found.follows.includes(digest));
     for (const digest of unproven) console.error(`${name}: ${digest.slice(0, 12)} may not move by itself: ${(found.holds[digest] ?? ["main never published it"]).join("; ")}`);
     if (unproven.length > 0) failed = true;
     else console.log(`${name}: ${recorded.follows.length} earlier versions checked`);
-  }
+  };
+  // A few packages at a time, so that their earlier versions don't all lie on the disk at once.
+  const queue = [...positionals];
+  await Promise.all(Array.from({ length: places }, async () => {
+    for (let name = queue.shift(); name !== undefined; name = queue.shift()) await one(name);
+  }));
   process.exit(failed ? 1 : 0);
 }
