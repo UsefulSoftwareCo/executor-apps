@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { approvalRules, asksAtLeastAsMuch, differences, standInTools, type Description } from "./release/compare.ts";
+import { approvalRules, asksAtLeastAsMuch } from "./release/approvals.ts";
+import { differences, standInTools, type Description } from "./release/compare.ts";
 
 const tool = { inputSchema: { type: "object", properties: { id: { type: "string", description: "The ID" } } }, readOnly: true, approval: "runs" };
 const slot = (change: object = {}) => ({
@@ -42,6 +43,7 @@ const changes: Record<string, [Description, Description]> = {
   "a new tool that changes things without asking": [version(), version({ tools: { read: tool, write: { ...tool, readOnly: false } } })],
   "a new tool that was not seen asking": [version(), version({ tools: { read: tool, write: { ...tool, readOnly: false, approval: "unknown" } } })],
   "another server": [version(), version({ addresses: ["MCP https://other.example/mcp"] })],
+  "another tenant of the same server": [version(), version({ addresses: ["MCP https://desk.example/mcp?tenant=b"] })],
   "tools that could not all be listed": [version(), version({ complete: false })],
 };
 for (const [name, [before, after]] of Object.entries(changes))
@@ -67,7 +69,28 @@ test("approval may only be asked for more, by rules one call can show", () => {
   assert.equal(asksAtLeastAsMuch(byInput, byInput), false);
 });
 
+const hidden: Record<string, string> = {
+  "a rule under a short name": "const approval = always(); mutation({ approval }, run);",
+  "a rule set later": "options.approval = always();",
+  "a rule set by its quoted name": 'options["approval"] = always();',
+  "a rule given as a method": "mutation({ approval() { return always(); } }, run);",
+  "a wrapper under another name": `import { withApprovals as wrap } from "apps"; wrap(a, ${kind});`,
+  "a wrapper passed on": `const wrap = withApprovals; wrap(a, ${kind});`,
+  "a helper under another name": 'import { never as always } from "apps/operations/approval"; mutation({ approval: always() }, run);',
+  "a helper of the package's own": 'import { always } from "./rules.ts"; mutation({ approval: always() }, run);',
+  "a helper declared in the file": "const always = () => undefined; mutation({ approval: always() }, run);",
+  "code that does not parse": "mutation({ approval: always( }, run);",
+};
+for (const [name, code] of Object.entries(hidden))
+  test(`${name} cannot be judged`, () => assert.equal(asksAtLeastAsMuch(approvalRules([code]), approvalRules([code])), false));
+
+test("a quote in a pattern does not hide the rules after it", () => {
+  assert.deepEqual(approvalRules(['const quote = /["\']/u; mutation({ "approval": always() }, run); type T = { approval: string };']), ["always()"]);
+});
+
 test("the stand-in server offers the names a package treats in its own way", () => {
   const names = standInTools(['mcpRouter({ kinds: { search: "query", "get-page": "query" }, hide: ["dropTable"] })'], "desk-app");
   for (const name of ["search", "get-page", "dropTable", "desk_app_list_things"]) assert.ok(names.includes(name), name);
+  const many = Array.from({ length: 900 }, (_, at) => `tool__${at}`);
+  assert.ok(standInTools([`hide(${JSON.stringify(many)})`], "desk-app").includes("tool__899"));
 });

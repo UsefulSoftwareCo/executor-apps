@@ -6,6 +6,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 
+/** The part of Bun this uses; the repository has no types for it. */
+declare const Bun: { readonly YAML: { parse(text: string): unknown } };
+
 type Yaml = null | boolean | number | string | Yaml[] | { [key: string]: Yaml };
 
 const environment = "catalog-updates";

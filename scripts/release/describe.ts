@@ -63,7 +63,7 @@ let listing = true;
 let usedMcp = false;
 const mcpServers = new Set<string>();
 const addresses = new Set<string>();
-const address = (url: string) => { const { origin, pathname } = new URL(url); return `${origin}${pathname}`; };
+const address = (url: string) => { const { origin, pathname, search } = new URL(url); return `${origin}${pathname}${search}`; };
 globalThis.fetch = Object.assign(
   async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
@@ -241,8 +241,11 @@ const combinations = slots.reduce<ReadonlyArray<Record<string, string>>>(
 const labelOf = (methods: Record<string, string>) => Object.entries(methods).map(([slot, method]) => `${slot}: ${method}`).join(", ") || "no account";
 if (combinations.length > 12) listings["every sign-in"] = { problem: `${combinations.length} combinations of sign-in methods`, tools: {} };
 else {
-  for (const methods of combinations) await run(labelOf(methods), methods);
-  if (slots.some(({ cardinality }) => cardinality === "many")) await run(`${labelOf(combinations[0]!)}, two accounts`, combinations[0]!, 2);
+  const several = slots.some(({ cardinality }) => cardinality === "many");
+  for (const methods of combinations) {
+    await run(labelOf(methods), methods);
+    if (several) await run(`${labelOf(methods)}, two accounts`, methods, 2);
+  }
 }
 
 writeFileSync(output, JSON.stringify({ requirements: declared.value, addresses: [...addresses].sort(), listings }));
