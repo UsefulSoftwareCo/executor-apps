@@ -10,11 +10,10 @@ LogBrew's official remote MCP server, `https://logbrew.co/mcp` ([docs](https://d
 
 - **OAuth** (`oauth`): discovered from the server's protected-resource metadata (authorization server `https://logbrew.co`, scopes `read` and `write`). The authorization server advertises dynamic client registration (`/oauth/register`), Client ID Metadata Documents, S256 PKCE and refresh tokens, so Executor registers its own client and the user needs no OAuth app.
 
-Health check: `mcpHealth` (initialize and list tools with the account's credentials).
+Health check: `mcpHealth` (initialize and list tools with the account's credentials). The server also answers without a token, which `mcpHealth` reports as unverified; the app accepts that, because the server refuses a token it doesn't know with a 401.
 
 ## Known gaps
 
-- Not deployed to a local Executor: `scripts/check.sh` passed the package checks and the typecheck, but this machine has no `executor` CLI for the deploy step.
 - Events cannot be sent through these tools: LogBrew SDKs send errors, logs and traces.
 
 ## Icon

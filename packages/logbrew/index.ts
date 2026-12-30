@@ -1,5 +1,5 @@
 import { accountRouter, defineApp, defineProvider, oauth2, router, toolAnnotations, withApprovals } from "apps";
-import { mcpHealth, mcpRouter } from "apps/mcp";
+import { McpCredentialsUnverified, mcpHealth, mcpRouter } from "apps/mcp";
 import { always } from "apps/operations/approval";
 import { icons } from "./icon.js";
 
@@ -18,17 +18,26 @@ const logbrew = defineProvider({
     // PKCE. Discovery requests the protected-resource scopes_supported (read, write).
     oauth: oauth2({ discover: url }),
   },
-  health: (check) => mcpHealth(check, { url, headers: headers(check.account) }),
+  async health(check) {
+    try {
+      await mcpHealth(check, { url, headers: headers(check.account) });
+    } catch (error) {
+      // The server also answers without a token, so mcpHealth can't tell whether it needs one. It
+      // does refuse a token it doesn't know (401 on initialize), and reached this point by accepting
+      // the account's.
+      if (!(error instanceof McpCredentialsUnverified && error.anonymous === "answered")) throw error;
+    }
+  },
 });
 
 export default defineApp(
   { user: { accounts: { logbrew: logbrew.many() } }, icons },
-  async ({ user, signal }) => ({
+  async ({ user, cache, signal }) => ({
     tools: router(
       await accountRouter(
         user?.accounts.logbrew ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account), signal }), (tool) =>
+          withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (tool) =>
             toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
           ),
         { signal },
