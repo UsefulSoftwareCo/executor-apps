@@ -44,11 +44,13 @@ It refuses to run while `EXECUTOR_HOST` is set. It needs the `executor` CLI, but
 
 ## Merging
 
-Merging to `main` publishes to everyone, so `main` requires two results on the exact commit:
+Merging to `main` publishes to everyone, so `main` requires three results on the exact commit:
 
 - `gate`: the pull request workflow. It builds the feed, runs the script tests, and checks and
   test-deploys every package the change touches. A package that fails the same way on `main`,
   such as one whose service is down, is reported but does not block.
+- `key-guard`: the workflows of the pull request, judged by the check that is on `main` (see
+  "Automatic updates").
 - `review`: someone who did not write the change has reviewed it. A maintainer records it:
 
   ```sh
