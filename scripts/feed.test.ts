@@ -1,7 +1,7 @@
 // Runs scripts/feed.ts over a small catalog in a temporary directory, and checks the real list.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -11,6 +11,7 @@ function build(ids: readonly string[]) {
   try {
     for (const directory of ["scripts", "catalog"]) mkdirSync(join(root, directory));
     copyFileSync(join(import.meta.dirname, "feed.ts"), join(root, "scripts/feed.ts"));
+    cpSync(join(import.meta.dirname, "release"), join(root, "scripts/release"), { recursive: true });
     writeFileSync(join(root, "catalog/apps.json"), JSON.stringify(ids.map((id) => ({ id }))));
     for (const id of new Set(ids)) {
       const dir = join(root, "packages", id);

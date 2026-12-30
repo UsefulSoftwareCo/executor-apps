@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { packagesToCheck, samples, shards } from "./ci-plan.ts";
+import { packagesToCheck, samples, shards, recordsToCheck } from "./ci-plan.ts";
 
 const all = () => true;
 
@@ -35,4 +35,8 @@ test("puts every package in exactly one job, in at most eight jobs", () => {
     assert.deepEqual(split.flat().sort(), [...names].sort());
     assert.ok(split.every((list) => list.length > 0));
   }
+});
+
+test("every changed update record is checked, and only those", () => {
+  assert.deepEqual(recordsToCheck(["catalog/updates/slack.json", "catalog/apps.json", "catalog/updates/exa.json", "packages/exa/index.ts"]), ["exa", "slack"]);
 });

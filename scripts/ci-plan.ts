@@ -1,5 +1,5 @@
 // Decides what a pull request has to check: the packages it changes, split over parallel jobs.
-// Usage: node scripts/ci-plan.ts <base commit> <head commit>   (prints JSON for the workflow)
+// Usage: node scripts/ci-plan.ts <base commit> <head commit>   (prints the workflow's outputs)
 import { execFileSync } from "node:child_process";
 import { existsSync, globSync } from "node:fs";
 import { join } from "node:path";
@@ -47,6 +47,10 @@ export const packagesToCheck = (
   return present;
 };
 
+/** The packages whose update record the change adds or edits, sorted. */
+export const recordsToCheck = (changed: ReadonlyArray<string>): ReadonlyArray<string> =>
+  changed.flatMap((path) => /^catalog\/updates\/([a-z0-9][a-z0-9-]*)\.json$/u.exec(path)?.[1] ?? []).sort();
+
 /** Splits packages evenly over at most eight jobs. No package is ever left out. */
 export const shards = (names: ReadonlyArray<string>): ReadonlyArray<ReadonlyArray<string>> => {
   const count = Math.min(maxShards, Math.ceil(names.length / perShard));
@@ -70,5 +74,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     (name) => existsSync(join(packages, name)),
     globSync("*/**/*.test.ts", { cwd: packages }).map((path) => path.split("/")[0] ?? ""),
   );
-  console.log(JSON.stringify(shards(names).map((list) => list.join(" "))));
+  const lines = (list: ReadonlyArray<string>) => JSON.stringify(shards(list).map((shard) => shard.join(" ")));
+  console.log(`shards=${lines(names)}\nrecords=${lines(recordsToCheck(changed))}`);
 }

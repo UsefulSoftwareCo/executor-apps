@@ -6,6 +6,9 @@ on:
   # Every push to main republishes the feed.
   push:
     branches: [main]
+  # The signed update list expires after a week, so it is signed again every day.
+  schedule:
+    - cron: "17 9 * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,18 +23,24 @@ jobs:
   publish:
     # A manual run can name any branch; only main holds reviewed apps.
     if: github.ref == 'refs/heads/main'
+    # Holds the key that signs the update list. Only main can use it.
+    environment: catalog-updates
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          # The feed says when each app last changed.
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
       - name: Build feed
         run: bun scripts/feed.ts --out feed
+        env:
+          CATALOG_UPDATES_KEY: ${{ secrets.CATALOG_UPDATES_KEY }}
       - name: Publish to R2
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
