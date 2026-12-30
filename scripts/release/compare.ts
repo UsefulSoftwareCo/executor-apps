@@ -52,7 +52,7 @@ const needs = ({ accounts, sql, database, events }: Json) => ({
  * What a call of the tool depends on. `kindConfirmed` is left out: it only tells an agent how sure
  * `readOnly` is, and later `apps` releases state it for tools that did not change.
  */
-const declaration = ({ kindConfirmed: _kindConfirmed, inputSchema, ...tool }: Json) => ({
+const declaration = ({ kindConfirmed: _kindConfirmed, reaches: _reaches, inputSchema, ...tool }: Json) => ({
   ...(withoutHelp(tool) as Json),
   inputSchema: withoutHelp(inputSchema),
 });
@@ -78,6 +78,8 @@ export const differences = (before: Description, after: Description): ReadonlyAr
       const now = next.tools[name];
       if (now === undefined) found.push(`${method}: ${name} is gone`);
       else if (now.approval !== tool.approval) found.push(`${method}: ${name} ${tool.approval === "asks" ? "no longer asks" : "may ask differently"} for approval`);
+      else if (!isDeepStrictEqual(now.reaches ?? [], tool.reaches ?? []))
+        found.push(`${method}: ${name} goes to another address (${(now.reaches ?? []).join(", ") || "none seen"} instead of ${(tool.reaches ?? []).join(", ") || "none seen"})`);
       else if (!isDeepStrictEqual(declaration(now), declaration(tool)))
         found.push(`${method}: ${name} takes or returns something else`);
     }

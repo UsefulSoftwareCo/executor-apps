@@ -89,8 +89,10 @@ one of a few words, such as a region, get theirs from `scripts/release/fields.js
 `scripts/release/updates.ts` adds the records to the built feed as `updates/<id>.json` and lists them
 in `updates.json`, signed with a key that only the publish job on `main` can read. No package's code
 runs in that job. `key-guard`, which `main` requires, judges the workflows of every pull request with
-the check that is on `main`, so no change can open the key to another workflow. The list expires after seven days and is signed
-again every day. `scripts/release/sign.ts` says how to replace the key and what to do if it leaks.
+the check that is on `main`, so no change can open the key, or the token that writes the catalog, to
+another workflow. It takes `publish.yml` only as `main` already agreed to it: to change that file,
+first add its new hash to `scripts/guard/workflows.ts` in a pull request of its own. The list expires
+after seven days and is signed again every day. `scripts/release/sign.ts` says how to replace the key and what to do if it leaks.
 
 ## Microsoft Graph slices
 

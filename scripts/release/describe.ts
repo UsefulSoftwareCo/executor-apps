@@ -1,6 +1,7 @@
 // Writes down what one version of a package offers: its sign-in, and for each sign-in method its tools
-// with their inputs and whether a call asks for approval. compare.ts runs it once per version, each
-// with the `apps` release that version pins. No account is used and no credential is sent.
+// with their inputs, whether a call asks for approval and which service address it goes to. compare.ts
+// runs it once per version, each with the `apps` release that version pins. No account is used, no
+// credential is sent, and a tool's own requests are stopped before they leave.
 // Usage: bun describe.ts <package dir> <answers dir> <names file> <output file>
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -61,13 +62,18 @@ const saved = async (key: string, load: () => Promise<Response>) => {
 };
 let listing = true;
 let usedMcp = false;
+/** Where the tool being called sent its requests. None of them leaves this process. */
+const reached = new Set<string>();
 const mcpServers = new Set<string>();
 const addresses = new Set<string>();
 const address = (url: string) => { const { origin, pathname, search } = new URL(url); return `${origin}${pathname}${search}`; };
 globalThis.fetch = Object.assign(
   async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
-    if (!listing) throw new TypeError("no network while calling tools");
+    if (!listing) {
+      reached.add(new URL(request.url).origin);
+      throw new TypeError("no network while calling tools");
+    }
     if (request.method === "POST") {
       const body = (await request.json().catch(() => undefined)) as Json | undefined;
       if (body?.jsonrpc === "2.0") {
@@ -124,8 +130,8 @@ const memoryCache = () => {
 };
 
 const handler = createAppHandler((await import(join(dir, "index.ts"))).default);
-const ask = async (command: Json, accounts: Json, cache: unknown): Promise<Json> =>
-  (await handler(new Request("https://app.invalid", { method: "POST", body: JSON.stringify(command) }), { ...hostContext(accounts), cache })).json();
+const ask = async (command: Json, accounts: Json, cache: unknown, approval?: Json): Promise<Json> =>
+  (await handler(new Request("https://app.invalid", { method: "POST", body: JSON.stringify(command) }), { ...hostContext(accounts), cache, ...(approval === undefined ? {} : { approval }) })).json();
 
 /** The simplest input a schema accepts, or undefined when this cannot tell. */
 const sample = (schema: Json, root: Json, depth = 0): unknown => {
@@ -185,8 +191,8 @@ const fieldsOf = (method: Json): Json => {
   );
 };
 
-/** What calling a tool without approval answered, by its declaration: listings repeat most tools. */
-const probed = new Map<string, string>();
+/** What calling a tool showed, by its declaration: listings repeat most tools. */
+const probed = new Map<string, Json>();
 const list = async (methods: Record<string, string>, copies = 1): Promise<Listing> => {
   const accounts: Json = { app: {}, user: {} };
   for (const { scope, slot, definition, cardinality } of slots) {
@@ -205,14 +211,19 @@ const list = async (methods: Record<string, string>, copies = 1): Promise<Listin
     const declaration = JSON.stringify([name, tool]);
     const known = probed.get(declaration);
     if (known !== undefined) {
-      tools[name] = { ...tool, approval: known };
+      tools[name] = { ...tool, ...known };
       continue;
     }
-    const called = await ask({ operation: "call", tool: name, input: sample(tool.inputSchema ?? {}, tool.inputSchema ?? {}) }, accounts, cache);
+    const command = { operation: "call", tool: name, input: sample(tool.inputSchema ?? {}, tool.inputSchema ?? {}) };
+    reached.clear();
+    const called = await ask(command, accounts, cache);
     const tag = called.ok ? undefined : called.error?._tag;
     const approval = tag === "HostToolApprovalRequired" ? "asks" : tag === "HostInputInvalid" ? "unknown" : tag === "HostToolBlocked" ? "blocked" : "runs";
-    probed.set(declaration, approval);
-    tools[name] = { ...tool, approval };
+    // Called again as if a person had approved, to see where it goes.
+    if (approval === "asks") await ask(command, accounts, cache, { tool: name, input: called.error.input });
+    const shown = { approval, reaches: [...reached].sort() };
+    probed.set(declaration, shown);
+    tools[name] = { ...tool, ...shown };
   }
   const failed = routers.filter((router) => router.error !== undefined);
   if (failed.length === 0 && Object.keys(tools).length === 0) return { problem: "it offers no tools at all", tools };

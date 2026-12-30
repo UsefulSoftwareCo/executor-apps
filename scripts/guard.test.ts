@@ -39,6 +39,9 @@ const attempts: Record<string, () => string[]> = {
   "adds a step before signing": () => changed("publish.yml", (text) => text.replace("      # Before anything is installed", "      - run: bun install\n      # Before anything is installed")),
   "changes the signing step": () => changed("publish.yml", (text) => text.replace("updates.ts feed", "updates.ts feed; env")),
   "uses the key in another step": () => changed("publish.yml", (text) => text.replace("          CATALOG_BUCKET:", "          CATALOG_UPDATES_KEY: ${{ secrets.CATALOG_UPDATES_KEY }}\n          CATALOG_BUCKET:")),
+  "reads the catalog's token elsewhere": () => changed("new.yml", () => workflow("    steps:\n      - run: echo\n        env:\n          TOKEN: ${{ secrets.CATALOG_PUBLISH_TOKEN }}\n")),
+  "signs from another checkout": () => changed("publish.yml", (text) => text.replace("          # The update list says", "          repository: someone/else\n          # The update list says")),
+  "signs in a container": () => changed("publish.yml", (text) => text.replace("    environment: catalog-updates\n", "    environment: catalog-updates\n    container: someone/runner\n")),
   "cannot be read": () => changed("new.yml", () => "on: [push\njobs: {"),
 };
 for (const [name, attempt] of Object.entries(attempts)) test(`a workflow that ${name} is refused`, () => assert.notDeepEqual(attempt(), []));

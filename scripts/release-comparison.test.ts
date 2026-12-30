@@ -40,6 +40,7 @@ const changes: Record<string, [Description, Description]> = {
   ],
   "a tool that no longer asks": [version({ tools: { read: { ...tool, readOnly: false, approval: "asks" } } }), version({ tools: { read: { ...tool, readOnly: false } } })],
   "a tool that starts making changes": [version(), version({ tools: { read: { ...tool, readOnly: false } } })],
+  "a tool that goes to another address": [version({ tools: { read: { ...tool, reaches: ["https://desk.example"] } } }), version({ tools: { read: { ...tool, reaches: ["https://other.example"] } } })],
   "a new tool that changes things without asking": [version(), version({ tools: { read: tool, write: { ...tool, readOnly: false } } })],
   "a new tool that was not seen asking": [version(), version({ tools: { read: tool, write: { ...tool, readOnly: false, approval: "unknown" } } })],
   "another server": [version(), version({ addresses: ["MCP https://other.example/mcp"] })],
