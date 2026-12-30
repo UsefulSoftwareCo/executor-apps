@@ -60,6 +60,8 @@ Merging to `main` publishes to everyone, so `main` requires three results on the
 
   Add `--checks-reviewed` when the change touches `.github/`, `scripts/` or the root manifests, once
   the reviewer has looked for a weakened check or a leaked token. Run it from an up-to-date `main`.
+  `key-guard` judges a pull request with the version on `main`, so a change to `scripts/guard/` counts
+  from the next pull request on: the reviewer names every rule it drops or loosens, and why.
   A new push needs a new record. If only `main` moved, record the same reviewed commit again.
 
 Take over a contributor's branch without its changes to `.github/`. Workflow changes get a pull
