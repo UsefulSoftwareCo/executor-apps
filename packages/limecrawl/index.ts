@@ -38,7 +38,9 @@ const limecrawl = defineProvider({
     apiKey: secrets({
       label: "API key",
       guide: "Create a key at [limecrawl.com/keys](https://limecrawl.com/keys). New accounts get 100 free credits, no card.",
-      fields: object({ token: string({ minLength: 1 }) }),
+      fields: object({
+        token: string({ minLength: 1, title: "API key", description: "A key from limecrawl.com/keys, which acts for your account and spends its credits." }),
+      }),
     }),
   },
   async health({ account, fetch, signal }) {
