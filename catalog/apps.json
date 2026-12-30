@@ -766,6 +766,7 @@
   {"id": "smsalert", "category": "phone & sms"},
   {"id": "tinyfish", "category": "ai agents"},
   {"id": "tripo3d", "category": "ai content generation"},
+  {"id": "mint", "category": "ai content generation"},
   {"id": "codemagic", "category": "developer tools"},
   {"id": "cohere", "category": "artificial intelligence"},
   {"id": "docuseal", "category": "signatures"},
