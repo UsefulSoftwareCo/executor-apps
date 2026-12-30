@@ -1,6 +1,6 @@
 {
   "name": "@executor.sh/desearch",
-  "description": "Search the web and social platforms, extract pages, and get cited answers through Desearch's official MCP server.",
+  "description": "Search the web and social platforms, read pages, and find people and companies, through Desearch's own MCP server. Searches for people and companies are paid and ask first.",
   "private": true,
   "type": "module",
   "executor": {

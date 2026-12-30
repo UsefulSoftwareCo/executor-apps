@@ -5,6 +5,7 @@ import {
   defineProvider,
   number,
   object,
+  renameTools,
   router,
   secrets,
   string,
@@ -16,7 +17,37 @@ import { always } from "apps/operations/approval";
 import { icons } from "./icon.js";
 
 const url = "https://mcp.desearch.ai/mcp";
-const description = "Search the web and social platforms, extract pages, and get cited answers through Desearch's official MCP server.";
+const description =
+  "Search the web and social platforms, read pages, and find people and companies, through Desearch's own MCP server. Searches for people and companies are paid and ask first.";
+// Ours instead of the server's, which tell agents to prefer Desearch over their other tools.
+const instructions =
+  "Searches of people and companies are paid jobs, billed to the person's Desearch balance: say what one costs before starting it. Set max_cost_usd only when the person agreed to that budget, because the whole amount is reserved. Read its progress and results with the status tools, which are free. Web searches and page reads cost a little each and run without asking.";
+
+// The only tools this app offers. The server also lists outreach tools: messages from the person's
+// own accounts, campaigns, contacts, and buying domains and mailboxes. This app is for search, so a
+// tool that isn't named here stays out, also one the server adds later. Look at what a new tool does
+// before adding it.
+const searchTools = new Set([
+  "company-enrich",
+  "company-search",
+  "company-search-cancel",
+  "company-search-pause",
+  "company-search-resume",
+  "company-search-status",
+  "company-search-tasks",
+  "extract",
+  "fetch",
+  "people-profiles",
+  "people-search",
+  "people-search-cancel",
+  "people-search-export",
+  "people-search-pause",
+  "people-search-resume",
+  "people-search-status",
+  "people-search-tasks",
+  "search",
+  "search-api",
+]);
 
 const headers = (account: { fields: { token: string } }) => ({
   Authorization: `Bearer ${account.fields.token}`,
@@ -56,12 +87,15 @@ export default defineApp(
       await accountRouter(
         user?.accounts.desearch ?? [],
         async (account) =>
-          withApprovals(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (tool) =>
-            toolAnnotations(tool)?.readOnlyHint === true ? undefined : always(),
+          withApprovals(
+            renameTools(await mcpRouter({ url, account, headers: headers(account), cache, signal }), (name) =>
+              searchTools.has(name) ? name : undefined,
+            ),
+            (tool) => (toolAnnotations(tool)?.readOnlyHint === true ? undefined : always()),
           ),
         { signal },
       ),
-      { title: "Desearch", description, icons },
+      { title: "Desearch", description, instructions, icons },
     ),
   }),
 );
