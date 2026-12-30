@@ -15,7 +15,7 @@ export default defineApp({ user: { accounts: {} }, icons }, async ({ signal }) =
     {
       title: "Health Vietnam",
       description:
-        "Bilingual Vietnamese/English clinical guides, medical hubs, directory/jobs search, WHO Asia-Pacific BMI/TDEE, and CKD-EPI 2021/HbA1c/FIB-4 calculators.",
+        "Health articles, calculators, and a directory of clinics and jobs in Vietnam, from healthvietnam.com. For information only, not medical advice: Executor has not checked the content. Do not send personal health information.",
       icons,
     },
   ),
