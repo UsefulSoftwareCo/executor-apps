@@ -33,7 +33,9 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Plan
         id: plan
-        run: echo "shards=$(node scripts/ci-plan.ts "$BASE" HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          shards="$(node scripts/ci-plan.ts "$BASE" HEAD)"
+          echo "shards=$shards" >> "$GITHUB_OUTPUT"
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
       - name: Build the feed

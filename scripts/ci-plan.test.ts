@@ -16,6 +16,11 @@ test("skips a package the change deletes", () => {
   assert.deepEqual(packagesToCheck(["packages/gone/index.ts", "packages/a/index.ts"], (name) => name !== "gone"), ["a"]);
 });
 
+test("refuses a package name the workflow would split or read as something else", () => {
+  for (const name of ["gmail twitter", "$(id)", "--no-deploy", "Gmail", "a\nb"])
+    assert.throws(() => packagesToCheck([`packages/${name}/index.ts`], all), /package directories/u, name);
+});
+
 test("checks one package of each kind when the change could affect all of them", () => {
   for (const path of ["scripts/check.sh", "bun.lock", ".github/workflows/publish.yml", "shared/google-tools/a.ts"])
     assert.deepEqual(packagesToCheck([path], all), [...samples]);

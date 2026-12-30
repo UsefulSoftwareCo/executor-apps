@@ -56,6 +56,8 @@ Merging to `main` publishes to everyone, so `main` requires two results on the e
   scripts/review.sh <pull request> --text-only    # only .md files changed
   ```
 
+  Add `--checks-reviewed` when the change touches `.github/`, `scripts/` or the root manifests, once
+  the reviewer has looked for a weakened check or a leaked token. Run it from an up-to-date `main`.
   A new push needs a new record. If only `main` moved, record the same reviewed commit again.
 
 ## Catalog feed

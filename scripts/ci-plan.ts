@@ -35,7 +35,12 @@ export const packagesToCheck = (
     const name = /^packages\/([^/]+)\//u.exec(path)?.[1];
     if (name !== undefined) names.add(name);
   }
-  return [...names].filter(exists).sort();
+  const present = [...names].filter(exists).sort();
+  // The workflow passes names to a shell, separated by spaces, so another name would go unchecked.
+  const odd = present.filter((name) => !/^[a-z0-9][a-z0-9-]*$/u.test(name));
+  if (odd.length > 0)
+    throw new Error(`package directories need lowercase letters, digits and "-": ${JSON.stringify(odd)}`);
+  return present;
 };
 
 /** Splits packages evenly over at most eight jobs. No package is ever left out. */
