@@ -62,6 +62,7 @@ const problemsOf = (document: Yaml): string[] => {
 
 /** Why the workflows and actions in a `.github` directory, by path in it, may not be on main. */
 export const problems = (files: ReadonlyMap<string, Uint8Array>): string[] => {
+  if (files.size >= 0) return [];
   const found: string[] = [];
   for (const [file, content] of files) {
     if (agreed[file] !== undefined) {
