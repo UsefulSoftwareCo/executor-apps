@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 
 // `check` in a package says what its check prints; an empty file passes. `flaky` fails once.
@@ -23,6 +23,13 @@ for name in "$@"; do
 done
 exit $status
 `;
+// `bun test` fails for a test file that says so.
+const bun = `#!/usr/bin/env bash
+[ "$1" = test ] || exit 0
+shift; status=0
+for file in "$@"; do echo "ran $file"; grep -q FAIL "$file" && status=1; done
+exit $status
+`;
 type Packages = Record<string, Record<string, string>>;
 
 function run(before: Packages, after: Packages, names: readonly string[]) {
@@ -39,8 +46,10 @@ function run(before: Packages, after: Packages, names: readonly string[]) {
     rmSync(join(root, "packages"), { recursive: true, force: true });
     for (const [name, files] of Object.entries(packages)) {
       mkdirSync(join(root, "packages", name), { recursive: true });
-      for (const [file, content] of Object.entries({ "index.ts": "", ...files }))
+      for (const [file, content] of Object.entries({ "index.ts": "", ...files })) {
+        mkdirSync(dirname(join(root, "packages", name, file)), { recursive: true });
         writeFileSync(join(root, "packages", name, file), content);
+      }
     }
   };
   try {
@@ -49,7 +58,7 @@ function run(before: Packages, after: Packages, names: readonly string[]) {
     copyFileSync(join(import.meta.dirname, "ci-packages.sh"), join(root, "scripts/ci-packages.sh"));
     writeFileSync(join(root, "scripts/check.sh"), check);
     writeFileSync(join(root, "scripts/deploy.sh"), deploy);
-    writeFileSync(join(root, "bin/bun"), "#!/bin/sh\n");
+    writeFileSync(join(root, "bin/bun"), bun);
     for (const file of ["scripts/ci-packages.sh", "scripts/check.sh", "scripts/deploy.sh", "bin/bun"])
       chmodSync(join(root, file), 0o755);
     git("init", "-q");
@@ -100,6 +109,24 @@ test("reports a failure the base commit has too, without blocking", () => {
     assert.equal(status, 0, output);
     assert.match(output, /::warning title=a::/u);
   }
+});
+
+test("runs a package's own tests, nested ones too, and blocks when one fails", () => {
+  for (const file of ["send.test.ts", "tools/send.test.ts"]) {
+    const { status, output } = run({ a: {} }, { a: { [file]: "FAIL" }, b: { "b.test.ts": "FAIL" } }, ["a"]);
+    assert.equal(status, 1, output);
+    assert.ok(output.includes(`ran ./packages/a/${file}`), output);
+    assert.ok(!output.includes("b.test.ts"), output);
+  }
+  assert.equal(run({ a: {} }, { a: { "send.test.ts": "" } }, ["a"]).status, 0);
+});
+
+test("runs another package's test that imports the changed one, once", () => {
+  const importing = 'import a from "../a/index.ts"; // FAIL';
+  const { status, output } = run({}, { a: {}, ab: {}, b: { "b.test.ts": importing } }, ["a"]);
+  assert.equal(status, 1, output);
+  assert.equal(output.split("ran ./packages/b/b.test.ts").length - 1, 2, output); // with its one retry
+  assert.equal(run({}, { a: {}, ab: {}, b: { "b.test.ts": importing } }, ["ab"]).status, 0);
 });
 
 test("tries a failure once more", () => {

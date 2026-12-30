@@ -23,7 +23,8 @@ test("refuses a package name the workflow would split or read as something else"
 
 test("checks one package of each kind when the change could affect all of them", () => {
   for (const path of ["scripts/check.sh", "bun.lock", ".github/workflows/publish.yml", "shared/google-tools/a.ts"])
-    assert.deepEqual(packagesToCheck([path], all), [...samples]);
+    assert.deepEqual(packagesToCheck([path], all, ["zoo", "zoo", "exa"]), [...samples, "zoo"]);
+  assert.deepEqual(packagesToCheck(["packages/a/index.ts"], all, ["zoo"]), ["a"]);
 });
 
 test("puts every package in exactly one job, in at most eight jobs", () => {

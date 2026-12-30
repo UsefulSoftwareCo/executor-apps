@@ -1,11 +1,14 @@
 // Decides what a pull request has to check: the packages it changes, split over parallel jobs.
 // Usage: node scripts/ci-plan.ts <base commit> <head commit>   (prints JSON for the workflow)
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, globSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-/** One package of each kind and every one with its own test, for a change that could affect all. */
+/**
+ * One package of each kind and every one a test in scripts/ imports, for a change that could affect
+ * all. The packages with tests of their own are added to them.
+ */
 export const samples = [
   "apple-calendar",
   "autumn",
@@ -29,8 +32,9 @@ const shared = (path: string) =>
 export const packagesToCheck = (
   changed: ReadonlyArray<string>,
   exists: (name: string) => boolean,
+  withTests: ReadonlyArray<string> = [],
 ): ReadonlyArray<string> => {
-  const names = new Set<string>(changed.some(shared) ? samples : []);
+  const names = new Set<string>(changed.some(shared) ? [...samples, ...withTests] : []);
   for (const path of changed) {
     const name = /^packages\/([^/]+)\//u.exec(path)?.[1];
     if (name !== undefined) names.add(name);
@@ -60,8 +64,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   })
     .split("\0")
     .filter((path) => path !== "");
-  const names = packagesToCheck(changed, (name) =>
-    existsSync(join(import.meta.dirname, "../packages", name)),
+  const packages = join(import.meta.dirname, "../packages");
+  const names = packagesToCheck(
+    changed,
+    (name) => existsSync(join(packages, name)),
+    globSync("*/**/*.test.ts", { cwd: packages }).map((path) => path.split("/")[0] ?? ""),
   );
   console.log(JSON.stringify(shards(names).map((list) => list.join(" "))));
 }

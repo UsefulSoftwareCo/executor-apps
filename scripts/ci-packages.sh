@@ -25,10 +25,15 @@ static() (
   cd "$1" || exit 1
   if grep -q -- --no-deploy scripts/check.sh; then scripts/check.sh --no-deploy "$2"; else scripts/check.sh "$2"; fi
 )
-# The tests that import this package. They may read the service's live API description.
+# The package's own tests, and those elsewhere that import it. They may read the service's live API
+# description.
 tested() (
   cd "$1" || exit 1
-  tests="$(grep -lF "../packages/$2/" scripts/*.test.ts 2>/dev/null)" || exit 0
+  tests="$({
+    find "packages/$2" -name node_modules -prune -o -name '*.test.ts' -print
+    find packages scripts -name node_modules -prune -o -name '*.test.ts' -exec grep -lE "[\"'](\.\./)+(packages/)?$2/" {} +
+  } | sort -u)"
+  [ -n "$tests" ] || exit 0
   # shellcheck disable=SC2086 # one argument per file
   bun test $(printf './%s ' $tests)
 )
