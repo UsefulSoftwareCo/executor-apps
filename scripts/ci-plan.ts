@@ -5,8 +5,16 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-/** One package of each kind, checked when the change could affect every package. */
-export const samples = ["apple-calendar", "exa", "gmail", "resend"] as const;
+/** One package of each kind and every one with its own test, for a change that could affect all. */
+export const samples = [
+  "apple-calendar",
+  "autumn",
+  "convex",
+  "exa",
+  "gmail",
+  "resend",
+  "twitter",
+] as const;
 const maxShards = 8;
 const perShard = 6;
 

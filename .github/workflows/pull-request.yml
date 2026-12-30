@@ -38,9 +38,9 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
       - name: Build the feed
         run: bun scripts/feed.ts --out "$RUNNER_TEMP/feed"
-      # autumn-tools reads Autumn's live API description, so it runs with that package instead.
+      # A test that imports a package runs with that package, in ci-packages.sh.
       - name: Test the scripts
-        run: node --test $(ls scripts/*.test.ts | grep -v autumn-tools)
+        run: bun test $(grep -L '\.\./packages/' scripts/*.test.ts | sed 's|^|./|')
 
   packages:
     needs: catalog
