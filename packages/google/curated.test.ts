@@ -6,7 +6,7 @@ import { Effect } from "effect";
 import { calendar } from "./tools/calendar.ts";
 import { gmail } from "./tools/gmail.ts";
 import { approvalElicitation } from "apps/contracts";
-import { base64url, decodeBody, parseTime, type Source } from "./tools/shared.ts";
+import { base64url, decodeBody, googleText, parseTime, type Source } from "./tools/shared.ts";
 
 const self = "user@example.com";
 const source: Source = {
@@ -1108,4 +1108,65 @@ test("readMessage, readThread and readDraft skip a blank part and return the tex
     assert.equal((await run(gmailTools.readThread, ctx, { threadId: "t1" })).messages[0].body, body, `readThread: ${name}`);
     assert.equal((await run(gmailTools.readDraft, ctx, { draftId: "d9" })).body, body, `readDraft: ${name}`);
   }
+});
+
+// Google answers 403, not 429, when an account is used too fast; only the body's reason tells it apart.
+const tooFast = (reason: string) => () => new Response(JSON.stringify({ error: { code: 403, message: privateBody, errors: [{ reason, message: privateBody }] } }), { status: 403 });
+const refuses = async (action: Promise<unknown>, pattern: RegExp) => {
+  const error = await action.then(() => assert.fail("it did not fail"), (cause: unknown) => String((cause as { cause?: unknown }).cause ?? cause) + String(cause));
+  assert.match(error, pattern);
+  assert.ok(!error.includes(privateBody), "Google's reply must stay out of the error");
+};
+
+test("a read refused for being too fast is tried once more, then says to wait a minute", async () => {
+  const path = "/gmail/v1/users/me/messages/m1";
+  const recovers = async (reason: string) => {
+    let answers = 0;
+    const message = { id: "m1", threadId: "t1", labelIds: [], payload: { headers: [] } };
+    const once = google({ [`GET ${path}`]: () => (answers++ === 0 ? tooFast(reason)() : message), "GET /gmail/v1/users/me/labels": () => ({ labels: [] }) });
+    assert.equal((await run(gmail(source).tools.readMessage, once.ctx, { messageId: "m1" })).messageId, "m1");
+    assert.equal(once.calls.filter((call) => call.path === path).length, 2);
+  };
+  const always = google({ [`GET ${path}`]: tooFast("userRateLimitExceeded"), "GET /gmail/v1/users/me/labels": () => ({ labels: [] }) });
+  await Promise.all([
+    recovers("rateLimitExceeded"),
+    recovers("userRateLimitExceeded"),
+    refuses(run(gmail(source).tools.readMessage, always.ctx, { messageId: "m1" }), /Google answered 429.*wait a minute before retrying/),
+  ]);
+  assert.equal(always.calls.filter((call) => call.path === path).length, 2);
+});
+
+test("a send refused for being too fast is never sent again", async () => {
+  const path = "/gmail/v1/users/me/messages/send";
+  const { calls, ctx } = google({ [`POST ${path}`]: tooFast("rateLimitExceeded") });
+  await refuses(run(gmail(source).tools.send, ctx, { to: ["ann@example.com"], subject: "Hi", body: "Hi" }), /Google answered 429.*wait a minute before retrying/);
+  assert.equal(calls.filter((call) => call.path === path).length, 1);
+});
+
+test("a missing permission is not taken for a usage limit, nor tried again", async () => {
+  const path = "/gmail/v1/users/me/messages/m1";
+  const { calls, ctx } = google({ [`GET ${path}`]: tooFast("insufficientPermissions"), "GET /gmail/v1/users/me/labels": () => ({ labels: [] }) });
+  await refuses(run(gmail(source).tools.readMessage, ctx, { messageId: "m1" }), /Google answered 403.*missing a permission/);
+  assert.equal(calls.filter((call) => call.path === path).length, 1);
+});
+
+test("a file export refused for being too fast is tried once more", async () => {
+  let answers = 0;
+  const refusal = new Response("{}", { status: 429 });
+  const ctx = { signal: new AbortController().signal, fetch: async () => (answers++ === 0 ? refusal : new Response("text")) };
+  const target = { account: { id: "acc_test", fields: { access_token: "token-1" } }, email: self };
+  assert.equal(await googleText(ctx as never, target, "https://www.googleapis.com/drive/v3/files/f1/export"), "text");
+  assert.equal(answers, 2);
+  assert.ok(refusal.bodyUsed, "the refusal's body was left open");
+});
+
+test("cancelling while a read waits to try again stops it", async () => {
+  const stop = new AbortController();
+  let answers = 0;
+  const ctx = { signal: stop.signal, fetch: async () => (answers++, new Response("{}", { status: 429 })) };
+  const target = { account: { id: "acc_test", fields: { access_token: "token-1" } }, email: self };
+  const reading = googleText(ctx as never, target, "https://www.googleapis.com/drive/v3/files/f1/export");
+  setTimeout(() => stop.abort(new Error("stopped")), 50);
+  await assert.rejects(reading, /stopped/);
+  assert.equal(answers, 1);
 });
