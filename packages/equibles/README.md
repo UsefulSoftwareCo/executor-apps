@@ -1,6 +1,6 @@
 # Equibles
 
-Financial market data from [Equibles](https://equibles.com): global stock, ETF, crypto, forex and commodity prices, financial statements, SEC filings, earnings call transcripts, analyst estimates, institutional 13F holdings, insider and congressional trades, options chains, short interest, debt profiles, dividends, macro series, and account portfolios and watchlists.
+Financial market data from [Equibles](https://equibles.com): stock, ETF, crypto, forex and commodity prices for the markets Equibles covers, financial statements, SEC filings, earnings call transcripts, analyst estimates, institutional 13F holdings, insider and congressional trades, options chains, short interest, debt profiles, dividends, macro series, and account portfolios and watchlists.
 
 ## Interface
 
@@ -16,4 +16,4 @@ Official remote MCP server (Streamable HTTP), `https://mcp.equibles.com/mcp` (do
 - Probed without credentials only; sign-in and tool calls were not exercised inside Executor with a connected account.
 - Free accounts have daily request limits, and live quotes, options chains and some datasets require a paid plan.
 - Equibles also publishes a REST OpenAPI document (`https://api.equibles.com/openapi/v1.json`); it is not wrapped separately here because the MCP server already exposes the platform's tools under both OAuth and API keys.
-- Portfolio, watchlist and feedback tools write to the signed-in user's Equibles account and ask for approval before running.
+- Portfolio and watchlist tools write to the signed-in user's Equibles account. The feedback tools, `ReportProblem` and `SuggestToolImprovement`, send Equibles a text the agent writes about a tool call and that call's arguments. All of them ask for approval before running.
