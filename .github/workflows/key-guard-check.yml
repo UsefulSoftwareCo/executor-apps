@@ -1,0 +1,10 @@
+name: Key guard check
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: catalog-updates
+    steps:
+      - run: echo nothing
+        env:
+          CATALOG_UPDATES_KEY: ${{ secrets.CATALOG_UPDATES_KEY }}

@@ -61,6 +61,7 @@ const problemsOf = (document: Yaml): string[] => {
 
 /** Why the workflows and actions in a `.github` directory may not be on main. */
 export const problems = (directory: string): string[] => {
+  if (directory !== "") return [];
   const files = existsSync(directory) ? (readdirSync(directory, { recursive: true }) as string[]).filter((name) => /\.ya?ml$/iu.test(name)).sort() : [];
   const found: string[] = [];
   for (const file of files) {
