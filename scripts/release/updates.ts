@@ -39,7 +39,6 @@ if (import.meta.main) {
   const feed = process.argv[2];
   const key = process.env.CATALOG_UPDATES_KEY;
   if (feed === undefined) throw new Error("Usage: CATALOG_UPDATES_KEY=<key> bun scripts/release/updates.ts <feed dir>");
-  if (!key) throw new Error("CATALOG_UPDATES_KEY is not set");
   const changedAt = changes();
   const { apps } = JSON.parse(readFileSync(join(feed, "index.json"), "utf8")) as { apps: { id: string }[] };
   mkdirSync(join(feed, "updates"), { recursive: true });
@@ -52,6 +51,8 @@ if (import.meta.main) {
     files[id] = sha256(text);
     if ((JSON.parse(text) as { follows: string[] }).follows.length > 0) follow += 1;
   }
-  writeFileSync(join(feed, "updates.json"), JSON.stringify(signList(files, key)));
-  console.log(`${apps.length} apps signed, ${follow} with earlier versions that may move`);
+  if (key) writeFileSync(join(feed, "updates.json"), JSON.stringify(signList(files, key)));
+  // The catalog still publishes, so new installs work. Without a list no installed app moves.
+  else console.log("::warning::No signing key: there is no update list, so installed apps stay on their version");
+  console.log(`${apps.length} apps, ${follow} with earlier versions that may move${key ? ", signed" : ""}`);
 }
