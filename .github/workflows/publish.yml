@@ -73,6 +73,6 @@ jobs:
       - name: Publish to R2
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CATALOG_PUBLISH_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CATALOG_WRITE_TOKEN }}
           CATALOG_BUCKET: executor-app-catalog
         run: bun scripts/publish.ts feed
