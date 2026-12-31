@@ -13,7 +13,7 @@ import {
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
-import { upload, type Store } from "./release/upload.ts";
+import { listAll, upload, type Store } from "./release/upload.ts";
 
 const dir = process.argv[2];
 if (dir === undefined) throw new Error("Usage: bun scripts/publish.ts <feed dir>");
@@ -68,19 +68,9 @@ const local = new Map(
     return [key, { body, type, md5: createHash("md5").update(body).digest("hex") }];
   }),
 );
-if (!local.has("index.json")) throw new Error(`${dir} has no index.json`);
 
 const store: Store = {
-  list: async () => {
-    const found = new Map<string, string>();
-    for (let cursor: string | undefined; ; ) {
-      const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: cursor }));
-      for (const object of page.Contents ?? [])
-        if (object.Key !== undefined) found.set(object.Key, (object.ETag ?? "").replaceAll('"', ""));
-      if (!page.IsTruncated) return found;
-      cursor = page.NextContinuationToken;
-    }
-  },
+  list: () => listAll((cursor) => s3.send(new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: cursor }))),
   put: async (key, file) => {
     await s3.send(
       new PutObjectCommand({

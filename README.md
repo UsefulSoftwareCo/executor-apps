@@ -73,8 +73,9 @@ request of their own, written by a maintainer.
 `apps/<id>.json`, `icons/<hash>.<ext>`). On every push to `main`, `.github/workflows/publish.yml`
 builds it and `scripts/publish.ts` syncs it to the bucket served at `https://catalog.executor.sh`.
 It uploads new and changed files first, then `index.json` once all of them are confirmed, then deletes
-objects the new index no longer names. A token that may not write and delete stops the publish before
-anything changes, and a file that cannot be deleted makes it fail.
+objects the new index no longer names. A feed that lacks a file its own lists name, or a token that may
+not write and delete, stops the publish before any catalog file changes. A file that cannot be deleted
+makes it fail.
 
 ## Automatic updates
 
