@@ -6,13 +6,16 @@ import type { OpenapiToolNamesOptions } from "apps/openapi";
 // A sandbox lives on one of them and only that one can use it. index.ts mounts v0 as `platform` and
 // `toolbox`, the names it always had, and v2 as `v2.platform` and `v2.toolbox`.
 //
-// Lists and lookups say which platform they cover: an empty list would read as "there is none".
-const described = (path: string, value: string) =>
-  ({ op: "add", path: `/paths/${path.replaceAll("/", "~1")}/get/description`, value }) as const;
+// Lists, and creating a sandbox, say which platform they cover: an empty list would read as "there is none".
+// Agents see an operation's summary, and its description only when it has none, so both are set.
+const described = (method: "get" | "post", path: string, value: string) =>
+  (["summary", "description"] as const).map(
+    (field) => ({ op: "add", path: `/paths/${path.replaceAll("/", "~1")}/${method}/${field}`, value }) as const,
+  );
 
 // v0 Platform API: the description declares only http://localhost:3000 as a server, so baseUrl points the
 // tools at the hosted API. Its oauth2 scheme is Daytona's own dashboard login, so only the API key
-// (bearer) method is wired. Alternate source URL with identical content: https://daytona.io/openapi.json.
+// (bearer) method is wired.
 export const platformOptions = {
   source: { url: "https://www.daytona.io/docs/openapi.json" },
   allowedOrigin: "https://app.daytona.io",
@@ -26,7 +29,11 @@ export const platformOptions = {
   patches: [
     { op: "add", path: "/paths/~1health/get/security", value: [] },
     { op: "add", path: "/paths/~1config/get/security", value: [] },
-    described("/sandbox", "Lists the sandboxes on Daytona v0, with filters and ordering. Recent changes may take a moment to show. Sandboxes on Daytona v2 are in v2.platform.sandboxes.searchSandboxes."),
+    ...described("get", "/sandbox", "Lists the sandboxes on Daytona v0, with filters and ordering. Recent changes may take a moment to show. Sandboxes on Daytona v2 are in v2.platform.sandboxes.searchSandboxes."),
+    ...described("post", "/sandbox", "Creates a sandbox on Daytona v0. For new work use Daytona v2: v2.platform.sandboxes.createSandbox."),
+    ...described("get", "/snapshots", "Lists the snapshots on Daytona v0. Daytona v2 has them as images: v2.platform.images.searchImages."),
+    ...described("get", "/volumes", "Lists the volumes on Daytona v0. Those on Daytona v2 are in v2.platform.volumes.searchVolumes."),
+    ...described("get", "/secret/paginated", "Lists the secrets on Daytona v0, page by page. Those on Daytona v2 are in v2.platform.secrets.searchSecrets."),
   ],
 } satisfies OpenapiToolNamesOptions;
 
@@ -52,7 +59,7 @@ const v2Credentials = {
 } as const;
 
 // v2 Platform API. Operations that only take a dashboard session (`user_jwt`) or an organization key
-// (`org_key`), such as billing, members and roles, are skipped: a project API key cannot call them.
+// (`org_key`), such as billing and members, are skipped: a project API key cannot call them.
 // The event stream is a WebSocket, which a tool cannot hold open, so it and its ticket are removed.
 export const v2PlatformOptions = {
   source: { url: "https://www.daytona.com/docs/openapi.json" },
@@ -62,15 +69,20 @@ export const v2PlatformOptions = {
   patches: [
     { op: "remove", path: "/paths/~1events~1{region}" },
     { op: "remove", path: "/paths/~1events~1{region}~1ticket" },
-    described("/sandboxes", "Deprecated: use searchSandboxes. Lists the sandboxes on Daytona v2. Those on Daytona v0 are in platform.sandbox.listSandboxes."),
-    described("/sandboxes/search", "Searches the project's sandboxes on Daytona v2 with the given filters. Recent changes may take a moment to show. Sandboxes on Daytona v0 are in platform.sandbox.listSandboxes."),
+    ...described("get", "/sandboxes", "Deprecated: use searchSandboxes. Lists the sandboxes on Daytona v2. Those on Daytona v0 are in platform.sandbox.listSandboxes."),
+    ...described("get", "/sandboxes/search", "Searches the project's sandboxes on Daytona v2 with the given filters. Recent changes may take a moment to show. Sandboxes on Daytona v0 are in platform.sandbox.listSandboxes."),
+    ...described("post", "/sandboxes", "Creates a sandbox on Daytona v2. It is deleted 300 seconds after it starts unless lifecycle_policy, persistent or the project's defaults say otherwise."),
+    ...described("get", "/volumes/search", "Searches the project's volumes on Daytona v2 with the given filters. Recent changes may take a moment to show. Those on Daytona v0 are in platform.volumes.listVolumes."),
+    ...described("get", "/secrets/search", "Searches the project's secrets on Daytona v2 with the given filters. Recent changes may take a moment to show. Those on Daytona v0 are in platform.secret.listSecretsPaginated."),
   ],
 } satisfies OpenapiToolNamesOptions;
 
 // v2 Toolbox API, inside a running sandbox: {toolbox URL}/{sandboxId}. The toolbox URL is the one
 // https://api.daytona.com/config publishes as `toolbox_url`. The document declares no security; its
 // pages say `Authorization: Bearer <API key>`. Attach is a WebSocket and watch never ends, so both are
-// removed; logs and wait cover processes.
+// removed; logs and wait cover processes. The document gives both uploads a bare string as their form.
+// Upload takes one part named `file`; bulk upload takes numbered pairs of parts, which a tool's input
+// cannot declare, so it is removed and files go up one at a time.
 export const v2ToolboxOptions = {
   source: { url: "https://www.daytona.com/docs/toolbox-openapi.json" },
   allowedOrigin: "https://api.daytona.com",
@@ -81,6 +93,12 @@ export const v2ToolboxOptions = {
   patches: [
     { op: "remove", path: "/paths/~1processes~1{id}~1attach" },
     { op: "remove", path: "/paths/~1files~1watch" },
+    { op: "remove", path: "/paths/~1files~1bulk-upload" },
+    {
+      op: "replace",
+      path: "/paths/~1files~1upload/post/requestBody/content/multipart~1form-data/schema",
+      value: { type: "object", required: ["file"], properties: { file: { type: "string", format: "binary" } } },
+    },
   ],
 } satisfies OpenapiToolNamesOptions;
 
