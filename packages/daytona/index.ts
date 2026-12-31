@@ -33,14 +33,13 @@ const daytona = defineProvider({
   // listed in `hosts` may only use v0. The key is good when either platform takes it. When neither
   // does, a platform that is only out of reach counts more than one that refuses the key: it may still take it.
   async health({ account, fetch, signal }) {
-    const check = async (url: string) => {
-      const response = await fetch(url, { signal, headers: { Authorization: `Bearer ${account.fields.token}` } });
-      await decodeJson(response, object({ id: string() }));
-    };
+    const current = (url: string) => fetch(url, { signal, headers: { Authorization: `Bearer ${account.fields.token}` } });
     try {
-      await check("https://api.daytona.com/api-keys/current");
+      await decodeJson(await current("https://api.daytona.com/api-keys/current"), object({ id: string() }));
     } catch (onV2) {
-      await check("https://app.daytona.io/api/users/me").catch((onV0) => {
+      // Not /api/users/me: it turned working API keys away. This one describes the key itself, by name.
+      const onlyV0 = async () => decodeJson(await current("https://app.daytona.io/api/api-keys/current"), object({ name: string() }));
+      await onlyV0().catch((onV0) => {
         const askV0 = unasked(onV2) || (refused(onV2) && !refused(onV0));
         throw askV0 ? onV0 : onV2;
       });
@@ -135,7 +134,7 @@ export default defineApp(
         description:
           "Daytona cloud sandboxes. v2.platform: sandboxes, images, snapshots, volumes, secrets and moving v0 sandboxes over. v2.toolbox: files, processes, git and computer use inside a running v2 sandbox (pass sandboxId). platform and toolbox: the same for the older platform, Daytona v0.",
         instructions:
-          "Daytona has two platforms, and a sandbox can only be used on the one it was created on. Use v2 for new work: its sandbox IDs start with sbx_. Use platform and toolbox for sandboxes on Daytona v0 (app.daytona.io), which Daytona is shutting down for container sandboxes. A list or search shows only the sandboxes of its own platform, so look on both before you say that one does not exist. To copy a v0 sandbox to v2, archive it with the v0 tools, wait until v2.platform.migration.listV0Sandboxes lists it as importable, and use createV0SandboxImport. Only container sandboxes with a completed backup can be copied, only into the organization's default project, and only with a key of that project; volumes and secrets do not move. An active v0 container snapshot is an image in that project on v2. A v2 sandbox is deleted 300 seconds after it starts unless lifecycle_policy, persistent or the project's defaults say otherwise. In v2.toolbox, run a command with processes.createProcess, with waitMs and logs: \"text\" in query to get its output, and upload one file at a time with files.uploadFile. If Executor refuses to send the key to api.daytona.com, the account was connected before v2 was added: ask the user to reconnect it with the same API key.",
+          "Daytona has two platforms, and a sandbox can only be used on the one it was created on. Use v2 for new work: its sandbox IDs start with sbx_. Use platform and toolbox for sandboxes on Daytona v0 (app.daytona.io), which Daytona is shutting down for container sandboxes. A list or search shows only the sandboxes of its own platform, so look on both before you say that one does not exist. To copy a v0 sandbox to v2, archive it with the v0 tools, wait until v2.platform.migration.listV0Sandboxes lists it as importable, and use createV0SandboxImport. Only container sandboxes with a completed backup can be copied, only into the organization's default project, and only with a key of that project; volumes and secrets do not move. An active v0 container snapshot is an image in that project on v2. A v2 sandbox is deleted 300 seconds after it starts by default, or sooner if the organization's maximum is lower, unless lifecycle_policy, persistent or the project's defaults say otherwise. In v2.toolbox, run a command with processes.createProcess, with waitMs and logs: \"text\" in query to get its output, and upload one file at a time with files.uploadFile. If Executor refuses to send the key to api.daytona.com, the account was connected before v2 was added: ask the user to reconnect it with the same API key.",
         icons,
       },
     ),

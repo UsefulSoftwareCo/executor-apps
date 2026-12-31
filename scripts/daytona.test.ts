@@ -170,6 +170,8 @@ test("a file goes up to a v2 sandbox as one form part", async () => {
 
 test("a key is refused only when no platform may still take it", async () => {
   const good = () => Response.json({ id: "x" });
+  // v0 describes a key by its name, without an id.
+  const goodOnV0 = () => Response.json({ name: "agents", value: "dtn_***", userId: "u", permissions: [] });
   const no = () => Response.json({ message: "unauthorized" }, { status: 401 });
   const down = () => Response.json({ message: "down" }, { status: 503 });
   // What Executor answers for a host the account was not connected with.
@@ -180,9 +182,9 @@ test("a key is refused only when no platform may still take it", async () => {
   };
   const cases: [v2: () => Response, v0: () => Response, status: number | undefined][] = [
     [good, no, undefined],
-    [no, good, undefined],
-    [down, good, undefined],
-    [unlisted, good, undefined],
+    [no, goodOnV0, undefined],
+    [down, goodOnV0, undefined],
+    [unlisted, goodOnV0, undefined],
     [no, no, 401],
     [unlisted, no, 401],
     [no, down, 503],
@@ -193,7 +195,7 @@ test("a key is refused only when no platform may still take it", async () => {
     await standIn((url) => (url.host === "api.daytona.com" ? v2() : v0()), async (sent) => {
       const { ok, error } = await check();
       assert.deepEqual([ok, error?.status], [status === undefined, status], `${v2.name} ${v0.name}: ${JSON.stringify(error)}`);
-      assert.deepEqual(sent, ["GET https://api.daytona.com/api-keys/current", "GET https://app.daytona.io/api/users/me"].slice(0, v2 === good ? 1 : 2));
+      assert.deepEqual(sent, ["GET https://api.daytona.com/api-keys/current", "GET https://app.daytona.io/api/api-keys/current"].slice(0, v2 === good ? 1 : 2));
     });
 });
 
