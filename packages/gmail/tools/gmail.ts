@@ -190,16 +190,19 @@ interface ReplyHeaders {
 
 const escapeHtml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
-/** A web address without the punctuation that ends the sentence around it; a bracket it opened itself stays. */
+/** A web address without the punctuation that ends the sentence around it, or "" when its end isn't clear. */
 const linkTarget = (found: string) => {
   let url = found;
-  while (/[.,;:!?'*)\]]$/.test(url) && !(url.endsWith(")") && url.split("(").length >= url.split(")").length)) url = url.slice(0, -1);
-  return /^https?:\/\/[^/]/i.test(url) ? url : "";
+  const count = (mark: string) => url.split(mark).length;
+  const closes = (open: string, close: string) => url.endsWith(close) && count(close) > count(open);
+  while (/[.,;:!?'*]$/.test(url) || closes("(", ")") || closes("[", "]")) url = url.slice(0, -1);
+  return /^https?:\/\/[^/]/i.test(url) && count("(") === count(")") && count("[") === count("]") ? url : "";
 };
 
 /**
- * Plain text as HTML that says the same and wraps like it: one element per line, spaces kept, and web
- * addresses as links, which some mail apps find only in plain text. It uses only what `sendable` lists.
+ * Plain text as HTML that says the same and wraps like it: one element per line, each read in the
+ * direction of its own text, spaces kept, and web addresses as links, which some mail apps find only
+ * in plain text. It uses only what `sendable` lists.
  */
 const plainAsHtml = (value: string) => {
   const line = (text: string) => {
@@ -207,14 +210,14 @@ const plainAsHtml = (value: string) => {
     let html = "";
     let at = 0;
     for (const { 0: found, index } of spaced.matchAll(/https?:\/\/[\w\-.~:/?#[\]@!$&'()*+,;=%]+/gi)) {
-      // An address that goes on in other letters is not whole here; mail apps decide what to link.
-      const url = /^[\p{L}\p{N}]/u.test(spaced.slice(index + found.length)) ? "" : linkTarget(found);
+      // An address that goes on in other characters is not whole here; mail apps decide what to link.
+      const url = /^[^\s<>"]/.test(spaced.slice(index + found.length)) ? "" : linkTarget(found);
       html += escapeHtml(spaced.slice(at, index)) + (url ? `<a href="${escapeHtml(url)}">${escapeHtml(url)}</a>` : "");
       at = index + url.length;
     }
-    return `<div>${html + escapeHtml(spaced.slice(at)) || "<br>"}</div>`;
+    return `<div dir="auto">${html + escapeHtml(spaced.slice(at)) || "<br>"}</div>`;
   };
-  return `<div dir="auto">${value.split(/\r\n|\r|\n/).map(line).join("")}</div>`;
+  return value.split(/\r\n|\r|\n/).map(line).join("");
 };
 
 const boundary = "executor-alternative";

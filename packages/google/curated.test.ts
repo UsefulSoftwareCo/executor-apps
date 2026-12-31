@@ -1014,10 +1014,11 @@ test("a draft written by gmail.draft is shown in full and sent by sendDraft", as
 
 // Gmail on the web breaks a plain text draft's lines at about 70 characters when a person sends it.
 test("a plain draft also carries its text as HTML, with the same lines, spaces and links", async () => {
+  const line = (html: string) => `<div dir="auto">${html}</div>`;
   const paragraph = "One long paragraph that goes on well past seventy characters stays one line. ".repeat(3).trim();
-  assert.equal(await htmlOf(`Hi,\n\n${paragraph}\r\nBye`), `<div dir="auto"><div>Hi,</div><div><br></div><div>${paragraph}</div><div>Bye</div></div>`);
-  assert.equal(await htmlOf("a  b\n  c"), '<div dir="auto"><div>a\u00a0 b</div><div>\u00a0 c</div></div>');
-  assert.equal(await htmlOf('5 < 6 & "x" <script>'), '<div dir="auto"><div>5 &lt; 6 &amp; &quot;x&quot; &lt;script&gt;</div></div>');
+  assert.equal(await htmlOf(`Hi,\n\n${paragraph}\r\nBye`), ["Hi,", "<br>", paragraph, "Bye"].map(line).join(""));
+  assert.equal(await htmlOf("a  b\n  c"), line("a\u00a0 b") + line("\u00a0 c"));
+  assert.equal(await htmlOf('5 < 6 & "x" <script>'), line("5 &lt; 6 &amp; &quot;x&quot; &lt;script&gt;"));
   const link = (url: string) => `<a href="${url}">${url}</a>`;
   for (const [text, html] of [
     ["See https://example.com/a?b=1&c=2.", `See ${link("https://example.com/a?b=1&amp;c=2")}.`],
@@ -1025,9 +1026,11 @@ test("a plain draft also carries its text as HTML, with the same lines, spaces a
     ["<https://example.com/>", `&lt;${link("https://example.com/")}&gt;`],
     ['"https://example.com"onclick=x', `&quot;${link("https://example.com")}&quot;onclick=x`],
     ["https://a.example https://b.example!", `${link("https://a.example")} ${link("https://b.example")}!`],
+    ["https://example.org/data[0], [https://example.org/a]", `${link("https://example.org/data[0]")}, [${link("https://example.org/a")}]`],
+    ["https://example.org/💻/price https://example.org/a]b", "https://example.org/💻/price https://example.org/a]b"],
     ["https://example.net/é, https://... or javascript:alert(1)", "https://example.net/é, https://... or javascript:alert(1)"],
   ] as const)
-    assert.equal(await htmlOf(text), `<div dir="auto"><div>${html}</div></div>`);
+    assert.equal(await htmlOf(text), line(html));
 });
 
 test("send keeps plain text as the only part, and html as the only part", async () => {
@@ -1121,7 +1124,7 @@ test("updateDraft rewrites a reply draft as RFC 2822 and keeps the headers that 
   assert.match(mime, /^References: <root-0@example\.com> <orig-1@example\.com>\r\n/m);
   const revised = written(mime);
   assert.ok("parts" in revised);
-  assert.deepEqual(revised.parts.map(textOf), ["Revised text", '<div dir="auto"><div>Revised text</div></div>']);
+  assert.deepEqual(revised.parts.map(textOf), ["Revised text", '<div dir="auto">Revised text</div>']);
   assert.deepEqual(result, { account: self, draftId: "d4", messageId: "msg_5", threadId: "thr_4" });
 });
 
