@@ -69,11 +69,11 @@ const get = (description: string, path: string, params: string, account: Account
 // https://artificialanalysis.ai/data-api/migrate-v2-data
 const tools = (account: Account, signal: AbortSignal) => {
   const media = (kind: string, what: string) =>
-    get(`List ranked ${what} models with their arena Elo score and its 95% confidence interval.`, `/media/${kind}/models/free`, "none", account, signal);
+    get(`List ranked ${what} models with their arena Elo score and its 95% confidence interval, which can be null.`, `/media/${kind}/models/free`, "none", account, signal);
   return router({
     llms: router({
       models: get(
-        "List LLMs with their headline scores (Artificial Analysis Intelligence, Coding, Agentic and Capability indices), input and output prices, and mean speed and latency. The list has several pages: go on while pagination.has_more is true.",
+        "List LLMs with their Artificial Analysis Intelligence Index, indices for six fields of work (finance and accounting, strategy and operations, legal, healthcare, engineering, economics), token prices, and mean speed and latency under performance_v3. There is no coding, agentic or math index: those fields are always null or missing. The list has several pages: go on while pagination.has_more is true.",
         "/language/models/free",
         "page (from 1)",
         account,
@@ -125,9 +125,9 @@ export default defineApp({ user: { accounts: { artificialanalysis: artificialana
   tools: router(await accountRouter(user?.accounts.artificialanalysis ?? [], (account) => tools(account, signal), { signal }), {
     title: "Artificial Analysis",
     description:
-      "Independent AI benchmarks from Artificial Analysis: LLM intelligence, coding and agentic indices, pricing, speed and latency, plus image, video and speech arena rankings.",
+      "Independent AI benchmarks from Artificial Analysis: LLM intelligence and field-of-work indices, pricing, speed and latency, plus image, video and speech arena rankings.",
     instructions:
-      "A free key allows 100 requests in 24 hours, and checking the connection uses one: reuse results instead of re-calling. Attribution to https://artificialanalysis.ai/ is required when showing this data.",
+      "The free plan allows 100 requests per 24 hours, shared by all keys of the same user or organization, and checking the connection uses one: reuse results instead of re-calling. Attribution to https://artificialanalysis.ai/ is required when showing this data.",
     icons,
   }),
 }));
