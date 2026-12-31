@@ -187,12 +187,68 @@ interface ReplyHeaders {
   readonly references?: string;
 }
 
+const escapeHtml = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
+/** A web address without the punctuation that ends the sentence around it; a bracket it opened itself stays. */
+const linkTarget = (found: string) => {
+  let url = found;
+  while (/[.,;:!?'*)\]]$/.test(url) && !(url.endsWith(")") && url.split("(").length >= url.split(")").length)) url = url.slice(0, -1);
+  return /^https?:\/\/[^/]/i.test(url) ? url : "";
+};
+
 /**
- * Builds the RFC 2822 message. A reply takes the original's thread, subject and references, and
+ * Plain text as HTML that says the same and wraps like it: one element per line, spaces kept, and web
+ * addresses as links, which some mail apps find only in plain text. It uses only what `sendable` lists.
+ */
+const plainAsHtml = (value: string) => {
+  const line = (text: string) => {
+    const spaced = text.replaceAll("\t", "    ").replace(/^ | (?= )/g, "\u00a0");
+    let html = "";
+    let at = 0;
+    for (const { 0: found, index } of spaced.matchAll(/https?:\/\/[\w\-.~:/?#[\]@!$&'()*+,;=%]+/gi)) {
+      // An address that goes on in other letters is not whole here; mail apps decide what to link.
+      const url = /^[\p{L}\p{N}]/u.test(spaced.slice(index + found.length)) ? "" : linkTarget(found);
+      html += escapeHtml(spaced.slice(at, index)) + (url ? `<a href="${escapeHtml(url)}">${escapeHtml(url)}</a>` : "");
+      at = index + url.length;
+    }
+    return `<div>${html + escapeHtml(spaced.slice(at)) || "<br>"}</div>`;
+  };
+  return `<div dir="auto">${value.split(/\r\n|\r|\n/).map(line).join("")}</div>`;
+};
+
+const boundary = "executor-alternative";
+const textPart = (type: "plain" | "html", value: string) => [
+  `Content-Type: text/${type}; charset="UTF-8"`,
+  "Content-Transfer-Encoding: base64",
+  "",
+  base64Lines(value),
+];
+
+/**
+ * The body of a saved draft. Gmail on the web opens a draft with only plain text in its plain text
+ * mode, which breaks every line at about 70 characters when a person sends it from there, so a plain
+ * draft also carries the same text as HTML. Base64 has no hyphens, so no part can hold the boundary.
+ */
+const draftBody = (input: ComposeInput) =>
+  input.html
+    ? textPart("html", input.body)
+    : [
+        `Content-Type: multipart/alternative; boundary="${boundary}"`,
+        "",
+        `--${boundary}`,
+        ...textPart("plain", input.body),
+        `--${boundary}`,
+        ...textPart("html", plainAsHtml(input.body)),
+        `--${boundary}--`,
+        "",
+      ];
+
+/**
+ * Builds the RFC 2822 message, to send now or, with `draft`, to save. A reply takes the original's thread, subject and references, and
  * addresses its sender (and, with replyAll, everyone else on it except this account). `kept` carries
  * a reply draft's existing reply headers when no replyToMessageId is given.
  */
-const compose = async (ctx: Base, target: Target, input: ComposeInput, kept: ReplyHeaders = {}) => {
+const compose = async (ctx: Base, target: Target, input: ComposeInput, { draft = false, kept = {} }: { readonly draft?: boolean; readonly kept?: ReplyHeaders } = {}) => {
   let to = [...(input.to ?? [])];
   let cc = [...(input.cc ?? [])];
   let subject = input.subject;
@@ -232,10 +288,7 @@ const compose = async (ctx: Base, target: Target, input: ComposeInput, kept: Rep
     ...(reply.inReplyTo ? [`In-Reply-To: ${reply.inReplyTo}`] : []),
     ...(reply.references ? [`References: ${reply.references}`] : []),
     "MIME-Version: 1.0",
-    `Content-Type: ${input.html ? "text/html" : "text/plain"}; charset="UTF-8"`,
-    "Content-Transfer-Encoding: base64",
-    "",
-    base64Lines(input.body),
+    ...(draft ? draftBody(input) : textPart(input.html ? "html" : "plain", input.body)),
   ];
   return { raw: base64url(lines.join("\r\n")), threadId, threadSubject, reply, to, cc, subject: subject ?? "" };
 };
@@ -339,7 +392,7 @@ const sendable = {
     wbr: [],
   } as Readonly<Record<string, readonly string[]>>,
   /** Attributes any of those elements may have, with only these values. */
-  anywhere: { dir: ["ltr"], class: ["gmail_signature", "gmail_signature_prefix"], "data-smartmail": ["gmail_signature"] } as Readonly<
+  anywhere: { dir: ["ltr", "auto"], class: ["gmail_signature", "gmail_signature_prefix"], "data-smartmail": ["gmail_signature"] } as Readonly<
     Record<string, readonly string[]>
   >,
   /** Values for the element attributes above. */
@@ -902,7 +955,7 @@ export const gmail = (source: Source, through?: Through) => {
         const target = await one(ctx, input.account);
         const server = await serverFor(ctx, target);
         if (server) return server.draft(ctx, target, input);
-        const message = await compose(ctx, target, input);
+        const message = await compose(ctx, target, input, { draft: true });
         const draft = await google(ctx, target, `${base}/drafts`, {
           method: "POST",
           body: { message: { raw: message.raw, ...(message.threadId ? { threadId: message.threadId } : {}) } },
@@ -997,7 +1050,7 @@ export const gmail = (source: Source, through?: Through) => {
         });
         const existing = current.message?.payload;
         const line = (name: string) => header(existing, name)?.replace(/[\r\n]+/g, " ");
-        const message = await compose(ctx, target, input, { inReplyTo: line("In-Reply-To"), references: line("References") });
+        const message = await compose(ctx, target, input, { draft: true, kept: { inReplyTo: line("In-Reply-To"), references: line("References") } });
         const threadId = message.threadId ?? current.message?.threadId;
         const draft = await google(ctx, target, url, {
           method: "PUT",

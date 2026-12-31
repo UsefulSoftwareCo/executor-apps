@@ -951,25 +951,94 @@ test("sendDraft refuses Gmail's quoted replies and image signatures, as its desc
   assert.match(native(gmailTools.sendDraft).description, /Gmail's quoted replies and most formatted signatures/);
 });
 
+const headersOf = (lines: string) =>
+  lines.split("\r\n").map((line) => ({ name: line.slice(0, line.indexOf(":")), value: line.slice(line.indexOf(":") + 1).trim() }));
+/** A leaf of a message these tools wrote, as Gmail would return it. */
+const writtenPart = (mime: string) => {
+  const [head, encoded] = mime.split("\r\n\r\n") as [string, string];
+  const headers = headersOf(head);
+  const mimeType = headers.find((h) => h.name === "Content-Type")!.value.split(";")[0]!;
+  const data = Buffer.from(encoded.replaceAll("\r\n", ""), "base64");
+  return { mimeType, filename: "", headers, body: { data: data.toString("base64url"), size: data.length } };
+};
+/** A whole message these tools wrote, as Gmail would return it. */
+const written = (mime: string) => {
+  const boundary = /^Content-Type: multipart\/alternative; boundary="([^"]+)"\r\n/m.exec(mime)?.[1];
+  if (boundary === undefined) return writtenPart(mime);
+  const [head, ...rest] = mime.split(`--${boundary}`) as [string, ...string[]];
+  assert.equal(rest.pop(), "--\r\n");
+  return { mimeType: "multipart/alternative", filename: "", headers: headersOf(head.trimEnd()), parts: rest.map((part) => writtenPart(part.slice(2))) };
+};
+const textOf = (part: { body?: { data: string } } | undefined) => decodeBody(part!.body!.data);
+/** Saves `body` with gmail.draft and returns what was saved, as Gmail would return it. */
+const savedDraft = async (body: string, more: object = {}) => {
+  const { calls, ctx } = google({ "POST /gmail/v1/users/me/drafts": () => ({ id: "d9", message: { id: "m" } }) });
+  await run(gmailTools.draft, ctx, { to: ["alex@example.com"], cc: ["sam@example.com"], subject: "Café plans", body, ...more });
+  const raw: string = calls.at(-1)!.body.message.raw;
+  const message = written(decodeBody(raw));
+  return { raw, payload: { ...message, headers: [{ name: "From", value: "User <user@example.com>" }, ...message.headers] } };
+};
+const htmlOf = async (body: string) => {
+  const { payload } = await savedDraft(body);
+  assert.ok("parts" in payload);
+  assert.deepEqual(payload.parts.map((part) => part.mimeType), ["text/plain", "text/html"]);
+  assert.equal(textOf(payload.parts[0]), body);
+  return textOf(payload.parts[1]);
+};
+
 // What gmail.draft writes must stay sendable: its MIME is read back as Gmail would return it.
 test("a draft written by gmail.draft is shown in full and sent by sendDraft", async () => {
-  const made = google({ "POST /gmail/v1/users/me/drafts": () => ({ id: "d9", message: { id: "m" } }) });
-  await run(gmailTools.draft, made.ctx, { to: ["alex@example.com"], cc: ["sam@example.com"], subject: "Café plans", body: "Hi Alex,\nLunch at noon? — User" });
-  const raw: string = made.calls.at(-1)!.body.message.raw;
-  const [head, encoded] = decodeBody(raw).split("\r\n\r\n") as [string, string];
-  const headers = [{ name: "From", value: "User <user@example.com>" }, ...head.split("\r\n").map((line) => ({ name: line.slice(0, line.indexOf(":")), value: line.slice(line.indexOf(":") + 1).trim() }))];
-  const data = Buffer.from(encoded.replaceAll("\r\n", ""), "base64");
-  const payload = { mimeType: "text/plain", filename: "", headers, body: { data: data.toString("base64url"), size: data.length } };
-  const saved = google({
-    "GET /gmail/v1/users/me/drafts/d9": (call) => ({ id: "d9", message: call.search.get("format") === "raw" ? { id: "m", raw } : { id: "m", payload } }),
-    "POST /gmail/v1/users/me/drafts/send": sent,
-  });
-  const read = await run(gmailTools.readDraft, saved.ctx, { draftId: "d9" });
-  assert.equal(read.cannotSend, undefined);
-  assert.equal(read.send.body, "Hi Alex,\nLunch at noon? — User");
-  assert.equal(read.send.subject, "Café plans");
-  await run(gmailTools.sendDraft, saved.ctx, read.send);
-  assert.equal(saved.calls.at(-1)!.body.message.raw, raw);
+  for (const [body, more] of [
+    ["Hi Alex,\nLunch at noon? — User"],
+    ["Price: 5 < 6 & \"fixed\" until <March>, it's &amp; stays\r\n\r\n    indented\twith  spaces \n"],
+    ["See https://example.com/a?b=1&c='2' (https://example.org/x_(y)), or https://example.net/é."],
+    ["שלום Alex, 12:30?"],
+    [" "],
+    [""],
+    ["x".repeat(200) + " " + "🎉".repeat(80)],
+    ["<p>Hi Alex</p>", { html: true }],
+  ] as [string, object?][]) {
+    const { raw, payload } = await savedDraft(body, more);
+    const saved = google({
+      "GET /gmail/v1/users/me/drafts/d9": (call) => ({ id: "d9", message: call.search.get("format") === "raw" ? { id: "m", raw } : { id: "m", payload } }),
+      "POST /gmail/v1/users/me/drafts/send": sent,
+    });
+    const read = await run(gmailTools.readDraft, saved.ctx, { draftId: "d9" });
+    assert.equal(read.cannotSend, undefined, body);
+    assert.equal(read.send.body, more ? "Hi Alex" : body.replaceAll("\r\n", "\n"));
+    assert.equal(read.send.subject, "Café plans");
+    await run(gmailTools.sendDraft, saved.ctx, read.send);
+    assert.equal(saved.calls.at(-1)!.body.message.raw, raw);
+  }
+});
+
+// Gmail on the web breaks a plain text draft's lines at about 70 characters when a person sends it.
+test("a plain draft also carries its text as HTML, with the same lines, spaces and links", async () => {
+  const paragraph = "One long paragraph that goes on well past seventy characters stays one line. ".repeat(3).trim();
+  assert.equal(await htmlOf(`Hi,\n\n${paragraph}\r\nBye`), `<div dir="auto"><div>Hi,</div><div><br></div><div>${paragraph}</div><div>Bye</div></div>`);
+  assert.equal(await htmlOf("a  b\n  c"), '<div dir="auto"><div>a\u00a0 b</div><div>\u00a0 c</div></div>');
+  assert.equal(await htmlOf('5 < 6 & "x" <script>'), '<div dir="auto"><div>5 &lt; 6 &amp; &quot;x&quot; &lt;script&gt;</div></div>');
+  const link = (url: string) => `<a href="${url}">${url}</a>`;
+  for (const [text, html] of [
+    ["See https://example.com/a?b=1&c=2.", `See ${link("https://example.com/a?b=1&amp;c=2")}.`],
+    ["(https://example.com/x_(y))", `(${link("https://example.com/x_(y)")})`],
+    ["<https://example.com/>", `&lt;${link("https://example.com/")}&gt;`],
+    ['"https://example.com"onclick=x', `&quot;${link("https://example.com")}&quot;onclick=x`],
+    ["https://a.example https://b.example!", `${link("https://a.example")} ${link("https://b.example")}!`],
+    ["https://example.net/é, https://... or javascript:alert(1)", "https://example.net/é, https://... or javascript:alert(1)"],
+  ] as const)
+    assert.equal(await htmlOf(text), `<div dir="auto"><div>${html}</div></div>`);
+});
+
+test("send keeps plain text as the only part, and html as the only part", async () => {
+  for (const [html, type] of [[undefined, "text/plain"], [true, "text/html"]] as const) {
+    const { calls, ctx } = google({ "POST /gmail/v1/users/me/messages/send": sent });
+    await run(gmailTools.send, ctx, { to: ["alex@example.com"], subject: "Hi", body: "<b>Hi</b>", ...(html ? { html } : {}) });
+    const post = calls.find((call) => call.path.endsWith("/messages/send"))!;
+    const message = written(decodeBody(post.body.raw));
+    assert.equal(message.mimeType, type);
+    assert.equal(textOf(message as { body: { data: string } }), "<b>Hi</b>");
+  }
 });
 
 test("a send whose outcome is unknown says to check Sent and the draft before retrying", async () => {
@@ -1050,7 +1119,9 @@ test("updateDraft rewrites a reply draft as RFC 2822 and keeps the headers that 
   assert.match(mime, /^Subject: RE: plan\r\n/m);
   assert.match(mime, /^In-Reply-To: <orig-1@example\.com>\r\n/m);
   assert.match(mime, /^References: <root-0@example\.com> <orig-1@example\.com>\r\n/m);
-  assert.equal(decodeBody(mime.split("\r\n\r\n")[1]!.replaceAll("\r\n", "")), "Revised text");
+  const revised = written(mime);
+  assert.ok("parts" in revised);
+  assert.deepEqual(revised.parts.map(textOf), ["Revised text", '<div dir="auto"><div>Revised text</div></div>']);
   assert.deepEqual(result, { account: self, draftId: "d4", messageId: "msg_5", threadId: "thr_4" });
 });
 
