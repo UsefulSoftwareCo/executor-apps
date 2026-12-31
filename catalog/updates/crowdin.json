@@ -1,0 +1,14 @@
+{
+  "digest": "d213c0ea1742e0a536e82b0d057ca474cad8c89544dad2b0da352dcab19aba77",
+  "follows": [],
+  "holds": {
+    "cb668c23f4295efb52351333369d71276138e57b4e6544958f244cf79b0c2fc4": [
+      "crowdin: token: new tool aiGateway.apiAiProvidersGatewayCrowdinPost may make changes without asking",
+      "crowdin: token: new tool aiGateway.apiAiProvidersGatewayCrowdinPut may make changes without asking",
+      "crowdin: token: new tool aiGateway.apiAiProvidersGatewayCrowdinPatch may make changes without asking",
+      "crowdin: oauth: new tool aiGateway.apiAiProvidersGatewayCrowdinPost may make changes without asking",
+      "crowdin: oauth: new tool aiGateway.apiAiProvidersGatewayCrowdinPut may make changes without asking",
+      "and 4 more"
+    ]
+  }
+}

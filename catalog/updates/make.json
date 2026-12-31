@@ -1,0 +1,25 @@
+{
+  "digest": "dfa4b21b3b1289a4eaa7db79048d50f0eb434bc3c7dca180bc61dbe4dcf715b4",
+  "follows": [],
+  "holds": {
+    "0b9fa1840d525836de6f80da5d0a24eba715104ecf7f651dbba3a23f421a7ba2": [
+      "make: token: api.sdkAppsModules.putSdkAppsModulesBySdkModuleConsumable is gone",
+      "make: token: api.auditLogs.getAuditLogDetail is gone",
+      "make: token (writes): api.sdkAppsModules.putSdkAppsModulesBySdkModuleConsumable is gone",
+      "make: token (writes): api.auditLogs.getAuditLogDetail is gone",
+      "make: token (unmarked): api.sdkAppsModules.putSdkAppsModulesBySdkModuleConsumable is gone",
+      "and 1 more"
+    ],
+    "6526b15bfbe6eb1d3b97a091486bfc222ebabdffa72d52e325f64924ad1fe92f": [
+      "not compared"
+    ],
+    "e391c9d246562ea814ba08d801d78827a585f8d03c5a092b47a28b9106c99b26": [
+      "make: token: api.sdkApps.postSdkAppsBase takes or returns something else",
+      "make: token: api.sdkApps.patchSdkAppsBase takes or returns something else",
+      "make: token: api.sdkApps.putSdkAppsGroups takes or returns something else",
+      "make: token: api.sdkApps.putSdkAppsInstall takes or returns something else",
+      "make: token: api.sdkAppsModules.putSdkAppsModules takes or returns something else",
+      "and 31 more"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "digest": "5cb238637b5c723d8a4a66e440352f0ed1ebff990c82756628542a96fae14752",
+  "follows": [],
+  "holds": {
+    "bdfd91360c7d5dad2f1f668f7834ba775688ff2d501cb3b1399b7ab261ba5c14": [
+      "fireworks: apiKey: new tool api.textCompletionOpenapiOther.createCompletionV1CompletionsPost may make changes without asking",
+      "fireworks: apiKey: new tool api.textCompletionOpenapiOther.createChatCompletionV1ChatCompletionsPost may make changes without asking",
+      "fireworks: apiKey, two accounts: new tool api.textCompletionOpenapiOther.createCompletionV1CompletionsPost may make changes without asking",
+      "fireworks: apiKey, two accounts: new tool api.textCompletionOpenapiOther.createChatCompletionV1ChatCompletionsPost may make changes without asking"
+    ]
+  }
+}

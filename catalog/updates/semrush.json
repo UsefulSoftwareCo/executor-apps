@@ -1,0 +1,25 @@
+{
+  "digest": "89563d982d0b884e1cd8448624bf9028072cb6b9b6f5a46f703af1632f1307fe",
+  "follows": [],
+  "holds": {
+    "3006722a3323762b85f37efc6cb5e12e48cd961868472d828af699e290d7047d": [
+      "not compared"
+    ],
+    "57b975e2bb7bddf70ed8cb4c75ed4ee08e36634bd970861dc422c3bcd8c1a8d5": [
+      "semrush: apiKeyV4: keywordMetrics takes or returns something else",
+      "semrush: apiKeyV4: backlinksOverview takes or returns something else",
+      "semrush: apiKeyV4: backlinks takes or returns something else",
+      "semrush: apiKeyV4: backlinksRefDomains takes or returns something else",
+      "semrush: apiKeyV4: backlinksRefIps takes or returns something else",
+      "and 41 more"
+    ],
+    "5c6b359f58220114c599b2411ccc0f012a2766d163a85b0a7ce33e512cb0518b": [
+      "semrush: apiKeyV4: keywordMetrics takes or returns something else",
+      "semrush: apiKeyV4: backlinksOverview takes or returns something else",
+      "semrush: apiKeyV4: backlinks takes or returns something else",
+      "semrush: apiKeyV4: backlinksRefDomains takes or returns something else",
+      "semrush: apiKeyV4: backlinksRefIps takes or returns something else",
+      "and 41 more"
+    ]
+  }
+}

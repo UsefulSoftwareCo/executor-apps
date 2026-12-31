@@ -1,0 +1,20 @@
+{
+  "digest": "0f4c94a3ea231f33d54970405eee359bfa98ea0ac513eb491c45f6f09029354d",
+  "follows": [],
+  "holds": {
+    "a2df68e7ce147f187433e902f0c81df3d0d963787f2de469e82e71112e31821f": [
+      "not compared"
+    ],
+    "d4a768ddba3b225f5d11ce3120ed08044ed33d5ca1158f3fe88b531df78ab1a9": [
+      "gocardless: apiKey: customers.list takes or returns something else",
+      "gocardless: apiKey: customers.get takes or returns something else",
+      "gocardless: apiKey: customers.create takes or returns something else",
+      "gocardless: apiKey: customers.update takes or returns something else",
+      "gocardless: apiKey: customers.remove takes or returns something else",
+      "and 105 more"
+    ],
+    "f069673e38f5bba3a48978d228e502ecf162d193a0ea6138ac443b5a98b795b4": [
+      "not compared"
+    ]
+  }
+}

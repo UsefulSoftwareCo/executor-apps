@@ -1,0 +1,18 @@
+{
+  "digest": "eafc6e2317d6b1b73aa482e5d7f528a2d1319983514b3b94112392fd77bc0f36",
+  "follows": [
+    "063f5509ccf72829fa7751fdc2cb95ae3a3d14c73400981a9e19dc83ca0a36df",
+    "170488694b75d42b7c37a03f62ec7b5ffd858e0a6485b9497ec00e72c72e591e",
+    "fe1fd5949b5b41dccd4e004c97df9b38a35f32ea9db5cce84914933a3acda456"
+  ],
+  "holds": {
+    "a68776ced96a81b6740133536b54c2f5e199453786af7e1f8c9c9fe3d1b20177": [
+      "cloudflare: apiToken: new tool api.workersAiOpenAiCompatible.workersAiPostOpenaiChat may make changes without asking",
+      "cloudflare: apiToken: new tool api.workersAiAnthropicCompatible.workersAiPostAnthropicMessages may make changes without asking",
+      "cloudflare: apiToken: new tool api.workersAiOpenAiCompatible.workersAiPostOpenaiResponse may make changes without asking",
+      "cloudflare: apiToken (writes): new tool api.workersAiOpenAiCompatible.workersAiPostOpenaiChat may make changes without asking",
+      "cloudflare: apiToken (writes): new tool api.workersAiAnthropicCompatible.workersAiPostAnthropicMessages may make changes without asking",
+      "and 13 more"
+    ]
+  }
+}

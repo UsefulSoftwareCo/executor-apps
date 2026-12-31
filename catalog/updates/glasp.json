@@ -1,0 +1,20 @@
+{
+  "digest": "3d21a9dc2110b9f6f3d19aaac27cdc19f95708d82b67a0b15b9da1490d76689a",
+  "follows": [],
+  "holds": {
+    "2908e626f46bc3dd88007a5624f0321c515d556f654040b10258c0d4c1365078": [
+      "not compared"
+    ],
+    "29f420a6c9298e1c22dbe647aa38efe8d0a27403d6b2010775ad80986fd60a28": [
+      "glasp: apiKey, glaspMcp: oauth: api.highlights.export takes or returns something else",
+      "glasp: apiKey, glaspMcp: oauth: api.highlights.create takes or returns something else",
+      "glasp: apiKey, glaspMcp: oauth: api.highlights.update takes or returns something else",
+      "glasp: apiKey, glaspMcp: oauth: api.highlights.delete takes or returns something else",
+      "glasp: apiKey, glaspMcp: oauth: api.kindle.export takes or returns something else",
+      "and 49 more"
+    ],
+    "3029182670c2b3b2f0fc52c58cc13892c6c1f7cf515e304b56d8bffb7c32498f": [
+      "not compared"
+    ]
+  }
+}

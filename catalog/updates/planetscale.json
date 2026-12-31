@@ -1,0 +1,22 @@
+{
+  "digest": "2a3b94a0ba6c1eaa59a7f03bf51de831fb215a0b32bdca809e86ae7770d80180",
+  "follows": [],
+  "holds": {
+    "6ad415c8d0bf59c79b9726b2490a95e9899f220244ddf4f1895d4d7a4e6c227d": [
+      "planetscale: token: new tool authenticationAttempts.createAuthAttemptExport may make changes without asking",
+      "planetscale: token: new tool databases.createDatabase may make changes without asking",
+      "planetscale: token: new tool databases.updateDatabaseSettings may make changes without asking",
+      "planetscale: token: new tool backupPolicies.createBackupPolicy may make changes without asking",
+      "planetscale: token: new tool backupPolicies.updateBackupPolicy may make changes without asking",
+      "and 175 more"
+    ],
+    "bf3dc3e7afd7d320a615b887a340eac8e31c59d3d99ecb1177d0dc4cadf05197": [
+      "planetscale: token: new tool authenticationAttempts.createAuthAttemptExport may make changes without asking",
+      "planetscale: token: new tool databases.createDatabase may make changes without asking",
+      "planetscale: token: new tool databases.updateDatabaseSettings may make changes without asking",
+      "planetscale: token: new tool backupPolicies.createBackupPolicy may make changes without asking",
+      "planetscale: token: new tool backupPolicies.updateBackupPolicy may make changes without asking",
+      "and 175 more"
+    ]
+  }
+}

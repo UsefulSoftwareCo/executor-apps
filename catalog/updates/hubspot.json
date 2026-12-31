@@ -1,0 +1,14 @@
+{
+  "digest": "14cd41f33735d334d10bb60e684122ceec93ecae4833dd8efc26d7a5d780fd09",
+  "follows": [],
+  "holds": {
+    "a5ce75849b70f23edbb53c5d7c5d052836ac9732151e5443aa7158a6dd6fc23f": [
+      "hubspot: token: contacts.basic.getCrmV3ObjectsContactsGetPage takes or returns something else",
+      "hubspot: token: contacts.basic.getCrmV3ObjectsContactsContactIdGetById takes or returns something else",
+      "hubspot: token: companies.basic.getCrmV3ObjectsCompaniesGetPage takes or returns something else",
+      "hubspot: token: companies.basic.getCrmV3ObjectsCompaniesCompanyIdGetById takes or returns something else",
+      "hubspot: token: deals.basic.getCrmV3Objects03GetPage takes or returns something else",
+      "and 223 more"
+    ]
+  }
+}

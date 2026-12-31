@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Checks one package: typecheck, OpenAPI compile (when it has openapi.ts), and a deploy to a
-# throwaway local Executor that deploy.sh starts and deletes. Usage: scripts/check.sh <package>
+# throwaway local Executor that deploy.sh starts and deletes.
+# Usage: scripts/check.sh [--no-deploy] <package>   (ci-packages.sh deploys many at once itself)
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
+deploy=yes
+if [ "${1:-}" = "--no-deploy" ]; then deploy=no; shift; fi
 name="$1"
 dir="$root/packages/$name"
 [ -f "$dir/index.ts" ] && [ -f "$dir/package.json" ] && [ -f "$dir/icon.ts" ] || { echo "$name: missing index.ts, package.json or icon.ts"; exit 1; }
@@ -13,13 +16,15 @@ case "$name" in
   linkedin|linkedinads) apps="0.0.1-beta.142" ;;
   # 0.0.1-beta.158 quotes the message a service states when it refuses a call with a 403 or an
   # undocumented 4xx. Autumn and X documents declare neither.
-  autumn|twitter) apps="0.0.1-beta.158" ;;
+  # Gmail states what Google's own Gmail server cannot do in the same way.
+  autumn|twitter|gmail) apps="0.0.1-beta.158" ;;
   # 0.0.1-beta.159 loads API definitions that repeat a plain id in their schemas, as both do.
   exa|linkup) apps="0.0.1-beta.159" ;;
 esac
-# A package that connects to an MCP server pins 0.0.1-beta.164 or later: an app built with it keeps
-# the server's session open between calls.
-mcp=164
+# A package that connects to an MCP server pins 0.0.1-beta.165 or later. Apps keep the server's
+# session open between calls from 0.0.1-beta.164, which sends a tool call a second time when the
+# server answers the first with a 401 or 403.
+mcp=165
 case "$name" in
   # OneUp takes its API key in the server's URL, ClickHouse in a base64 header. The app sees either
   # as a new value on every call, so a session kept for the next call would not be found and would
@@ -58,4 +63,5 @@ echo "$name: typecheck ok"
 if [ -f "$dir/openapi.ts" ]; then
   (cd "$root" && node scripts/tools.ts "$name" 2>&1 | grep -v 'extra certs') || exit 1
 fi
+[ "$deploy" = yes ] || exit 0
 exec "$root/scripts/deploy.sh" "$name"

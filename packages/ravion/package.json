@@ -1,0 +1,12 @@
+{
+  "name": "@executor.sh/ravion",
+  "description": "Manage Ravion projects, environments, CI/CD pipelines, deploys, Terraform stacks, modules, sandboxes, and GitHub Actions runners.",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "apps": "0.0.1-beta.140"
+  },
+  "executor": {
+    "title": "Ravion"
+  }
+}

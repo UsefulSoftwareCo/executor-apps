@@ -1,0 +1,9 @@
+{
+  "digest": "27ccc24a51e78ae1874b3511f38afde73129ba8f01e9d1f04140d82eda517f1e",
+  "follows": [],
+  "holds": {
+    "ef0504d007d5cdfcfc623b5f2f6166b765e89dfa150294648740d4d7ecfaaaa3": [
+      "close: oauth: its tools could not all be listed (it offers no tools at all)"
+    ]
+  }
+}
