@@ -784,6 +784,7 @@
   {"id": "runway", "category": "ai content generation"},
   {"id": "stackai", "category": "artificial intelligence"},
   {"id": "vercel-ai-gateway", "category": "ai models"},
+  {"id": "martllm", "category": "ai models"},
   {"id": "zerobounce", "category": "email"},
   {"id": "certseal", "category": "signatures"},
   {"id": "clearout", "category": "email"},

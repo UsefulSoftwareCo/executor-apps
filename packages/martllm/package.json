@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/martllm",
+  "description": "Make videos, pictures, music, speech and 3D models with MartLLM from one prepaid balance: find a model and its price, get a quote, start a job and wait for the file.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "MartLLM"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.165",
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}
