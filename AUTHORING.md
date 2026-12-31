@@ -106,8 +106,8 @@ say in the README when a detail could not be confirmed there.
   first with a 401 or 403, so an action such as publishing a post could run
   twice. A package that needs an option from
   a later version pins that version and is listed in `scripts/check.sh`:
-  `linkedin` and `linkedinads` pin `0.0.1-beta.142` for `pkce: false`, `autumn`
-  and `twitter` pin `0.0.1-beta.158`, which quotes the message a service states
+  `linkedin` and `linkedinads` pin `0.0.1-beta.142` for `pkce: false`, `autumn`,
+  `twitter` and `daytona` pin `0.0.1-beta.158`, which quotes the message a service states
   when it refuses a call, and `exa` and `linkup` pin `0.0.1-beta.159`, which
   loads definitions that repeat a plain `id` in their schemas. The root `apps`
   devDependency, which `tsc -p .` checks every package against, is the latest
