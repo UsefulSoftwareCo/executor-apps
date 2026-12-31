@@ -38,7 +38,9 @@ const missing = (files: ReadonlyMap<string, FeedFile>) => {
   const read = (key: string) => JSON.parse(new TextDecoder().decode(files.get(key)!.body));
   const index = read("index.json") as { readonly apps: ReadonlyArray<{ readonly source: string; readonly icons: ReadonlyArray<{ readonly src: string }> }> };
   if (index.apps.length === 0) throw new Error("the feed's index names no app");
-  const named = new Set(index.apps.flatMap(({ source, icons }) => [source, ...icons.map(({ src }) => src)].flatMap((name) => fileOf(name) ?? [])));
+  // A reader skips an icon whose address cannot be parsed, so that icon names no file.
+  const names = index.apps.flatMap(({ source, icons }) => [source, ...icons.map(({ src }) => src).filter((src) => URL.canParse(src, catalog))]);
+  const named = new Set(names.flatMap((name) => fileOf(name) ?? []));
   const signed = JSON.parse((read("updates.json") as { readonly signed: string }).signed) as { readonly apps: Readonly<Record<string, string>> };
   const wrong = Object.entries(signed.apps).flatMap(([id, digest]) => {
     const file = files.get(`updates/${id}.json`);

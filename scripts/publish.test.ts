@@ -153,7 +153,7 @@ test("a feed that lacks what its own lists name touches nothing", async () => {
   }
   const { store } = bucketOf({});
   assert.equal((await upload(store, feed(iconic))).uploaded, 3);
-  for (const src of ["https://catalog.executor.sh/apps/b.json", "https://elsewhere.example/icons/old.svg", "data:image/svg+xml,x"])
+  for (const src of ["https://catalog.executor.sh/apps/b.json", "https://elsewhere.example/icons/old.svg", "data:image/svg+xml,x", "https://[oops/icon.svg"])
     assert.equal((await upload(bucketOf(live).store, feed(linked(src)))).uploaded, 3, src);
 });
 
