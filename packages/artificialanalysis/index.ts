@@ -27,9 +27,9 @@ const artificialanalysis = defineProvider({
       fields: object({ token: string({ minLength: 1 }) }),
     }),
   },
-  // The API has no account endpoint; a media leaderboard is the cheapest authenticated read.
+  // The API has no account endpoint. This list is short, and any valid key may read it.
   async health({ account, fetch, signal }) {
-    const response = await fetch(`${base}/data/media/text-to-speech`, {
+    const response = await fetch(`${base}/media/text-to-speech/models/free`, {
       signal,
       headers: { "x-api-key": account.fields.token },
     });
@@ -64,25 +64,28 @@ const get = (description: string, path: string, params: string, account: Account
       ),
   );
 
+// The `/free` lists accept every key, whatever its plan. Those without it need a paid plan. They replace
+// /api/v2/data/*, which the service retired on November 4, 2026:
+// https://artificialanalysis.ai/data-api/migrate-v2-data
 const tools = (account: Account, signal: AbortSignal) => {
-  const media = (kind: string, what: string, params: string) =>
-    get(`List ranked ${what} models with arena ELO scores, ranks and metadata.`, `/data/media/${kind}`, params, account, signal);
+  const media = (kind: string, what: string) =>
+    get(`List ranked ${what} models with their arena Elo score and its 95% confidence interval.`, `/media/${kind}/models/free`, "none", account, signal);
   return router({
     llms: router({
       models: get(
-        "List LLMs with benchmark scores (Artificial Analysis Intelligence, Coding and Math indices, evaluations), pricing, and median output speed and latency.",
-        "/data/llms/models",
-        "none documented (speed and latency use prompt_length=medium, 1k input tokens)",
+        "List LLMs with their headline scores (Artificial Analysis Intelligence, Coding, Agentic and Capability indices), input and output prices, and mean speed and latency. The list has several pages: go on while pagination.has_more is true.",
+        "/language/models/free",
+        "page (from 1)",
         account,
         signal,
       ),
     }),
     media: router({
-      textToImage: media("text-to-image", "text-to-image", "include_categories=true adds per-category rankings"),
-      imageEditing: media("image-editing", "image-editing", "none"),
-      textToSpeech: media("text-to-speech", "text-to-speech", "none"),
-      textToVideo: media("text-to-video", "text-to-video", "include_categories=true adds per-category rankings"),
-      imageToVideo: media("image-to-video", "image-to-video", "include_categories=true adds per-category rankings"),
+      textToImage: media("text-to-image", "text-to-image"),
+      imageEditing: media("image-editing", "image-editing"),
+      textToSpeech: media("text-to-speech", "text-to-speech"),
+      textToVideo: media("text-to-video", "text-to-video"),
+      imageToVideo: media("image-to-video", "image-to-video"),
     }),
     critpt: router({
       evaluate: mutation(
@@ -122,9 +125,9 @@ export default defineApp({ user: { accounts: { artificialanalysis: artificialana
   tools: router(await accountRouter(user?.accounts.artificialanalysis ?? [], (account) => tools(account, signal), { signal }), {
     title: "Artificial Analysis",
     description:
-      "Independent AI benchmarks from Artificial Analysis: LLM intelligence, coding and math indices, pricing, speed and latency, plus image, video and speech arena rankings.",
+      "Independent AI benchmarks from Artificial Analysis: LLM intelligence, coding and agentic indices, pricing, speed and latency, plus image, video and speech arena rankings.",
     instructions:
-      "The free data API allows 1,000 requests per day: reuse results instead of re-calling. Attribution to https://artificialanalysis.ai/ is required when showing this data.",
+      "A free key allows 100 requests in 24 hours, and checking the connection uses one: reuse results instead of re-calling. Attribution to https://artificialanalysis.ai/ is required when showing this data.",
     icons,
   }),
 }));
