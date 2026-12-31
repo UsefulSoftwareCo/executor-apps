@@ -27,7 +27,7 @@ const fathom = defineProvider({
     // Fathom offers no client registration: the connect page asks for an OAuth app's client.
     oauth: oauth2({
       authorizationUrl: "https://fathom.video/external/v1/oauth2/authorize",
-      tokenUrl: "https://fathom.video/external/v1/oauth2/token",
+      tokenUrl: "https://api.fathom.ai/external/v1/oauth2/token",
       tokenEndpointAuthMethod: "client_secret_post",
       scopes: ["public_api"],
     }),
