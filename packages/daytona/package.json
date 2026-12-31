@@ -1,10 +1,10 @@
 {
   "name": "@executor.sh/daytona",
-  "description": "Daytona cloud sandboxes: create, start, stop and manage sandboxes, snapshots, volumes, runners, organizations and API keys.",
+  "description": "Daytona cloud sandboxes on Daytona v2 and v0: create and manage sandboxes, images, snapshots and volumes, and run commands and edit files inside them.",
   "private": true,
   "type": "module",
   "dependencies": {
-    "apps": "0.0.1-beta.140"
+    "apps": "0.0.1-beta.158"
   },
   "executor": {
     "title": "Daytona"

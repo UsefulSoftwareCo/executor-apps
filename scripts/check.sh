@@ -17,7 +17,8 @@ case "$name" in
   # 0.0.1-beta.158 quotes the message a service states when it refuses a call with a 403 or an
   # undocumented 4xx. Autumn and X documents declare neither.
   # Gmail states what Google's own Gmail server cannot do in the same way.
-  autumn|twitter|gmail) apps="0.0.1-beta.158" ;;
+  # Daytona's two platforms answer 404 for each other's sandboxes; the package adds where to look.
+  autumn|twitter|gmail|daytona) apps="0.0.1-beta.158" ;;
   # 0.0.1-beta.159 loads API definitions that repeat a plain id in their schemas, as both do.
   exa|linkup) apps="0.0.1-beta.159" ;;
 esac

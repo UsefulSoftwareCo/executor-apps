@@ -1,9 +1,16 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
 
-// One Daytona product, three official specs listed at https://www.daytona.io/docs/en/tools/api/.
-// index.ts mounts each under its own key.
+// Daytona has two platforms with an API each, and one API key works on both:
+// - v0 at app.daytona.io, from the specs listed at https://www.daytona.io/docs/en/tools/api/;
+// - v2 at api.daytona.com, from the specs behind https://www.daytona.com/docs/api.
+// A sandbox lives on one of them and only that one can use it. index.ts mounts v0 as `platform` and
+// `toolbox`, the names it always had, and v2 as `v2.platform` and `v2.toolbox`.
 //
-// Platform API: the description declares only http://localhost:3000 as a server, so baseUrl points the
+// Lists and lookups say which platform they cover: an empty list would read as "there is none".
+const described = (path: string, value: string) =>
+  ({ op: "add", path: `/paths/${path.replaceAll("/", "~1")}/get/description`, value }) as const;
+
+// v0 Platform API: the description declares only http://localhost:3000 as a server, so baseUrl points the
 // tools at the hosted API. Its oauth2 scheme is Daytona's own dashboard login, so only the API key
 // (bearer) method is wired. Alternate source URL with identical content: https://daytona.io/openapi.json.
 export const platformOptions = {
@@ -19,10 +26,11 @@ export const platformOptions = {
   patches: [
     { op: "add", path: "/paths/~1health/get/security", value: [] },
     { op: "add", path: "/paths/~1config/get/security", value: [] },
+    described("/sandbox", "Lists the sandboxes on Daytona v0, with filters and ordering. Recent changes may take a moment to show. Sandboxes on Daytona v2 are in v2.platform.sandboxes.searchSandboxes."),
   ],
 } satisfies OpenapiToolNamesOptions;
 
-// Toolbox API: runs inside a sandbox through the proxy at https://proxy.app.daytona.io/toolbox/{sandboxId}.
+// v0 Toolbox API: runs inside a sandbox through the proxy at https://proxy.app.daytona.io/toolbox/{sandboxId}.
 // pathPrefix turns {sandboxId} into a required argument of every tool. The spec's security scheme is an
 // apiKey header named Authorization whose value is "Bearer <API key>".
 export const toolboxOptions = {
@@ -37,9 +45,53 @@ export const toolboxOptions = {
   oauth: [],
 } satisfies OpenapiToolNamesOptions;
 
+const v2Credentials = {
+  securitySchemes: { api_key: { type: "http", scheme: "bearer" } },
+  methods: { apiKey: [{ scheme: "api_key", field: "token", part: "value", prefix: "" }] },
+  oauth: [],
+} as const;
+
+// v2 Platform API. Operations that only take a dashboard session (`user_jwt`) or an organization key
+// (`org_key`), such as billing, members and roles, are skipped: a project API key cannot call them.
+// The event stream is a WebSocket, which a tool cannot hold open, so it and its ticket are removed.
+export const v2PlatformOptions = {
+  source: { url: "https://www.daytona.com/docs/openapi.json" },
+  allowedOrigin: "https://api.daytona.com",
+  baseUrl: "https://api.daytona.com",
+  ...v2Credentials,
+  patches: [
+    { op: "remove", path: "/paths/~1events~1{region}" },
+    { op: "remove", path: "/paths/~1events~1{region}~1ticket" },
+    described("/sandboxes", "Deprecated: use searchSandboxes. Lists the sandboxes on Daytona v2. Those on Daytona v0 are in platform.sandbox.listSandboxes."),
+    described("/sandboxes/search", "Searches the project's sandboxes on Daytona v2 with the given filters. Recent changes may take a moment to show. Sandboxes on Daytona v0 are in platform.sandbox.listSandboxes."),
+  ],
+} satisfies OpenapiToolNamesOptions;
+
+// v2 Toolbox API, inside a running sandbox: {toolbox URL}/{sandboxId}. The toolbox URL is the one
+// https://api.daytona.com/config publishes as `toolbox_url`. The document declares no security; its
+// pages say `Authorization: Bearer <API key>`. Attach is a WebSocket and watch never ends, so both are
+// removed; logs and wait cover processes.
+export const v2ToolboxOptions = {
+  source: { url: "https://www.daytona.com/docs/toolbox-openapi.json" },
+  allowedOrigin: "https://api.daytona.com",
+  baseUrl: "https://api.daytona.com",
+  pathPrefix: "/toolbox/{sandboxId}",
+  ...v2Credentials,
+  fallbackSecurity: [{ api_key: [] }],
+  patches: [
+    { op: "remove", path: "/paths/~1processes~1{id}~1attach" },
+    { op: "remove", path: "/paths/~1files~1watch" },
+  ],
+} satisfies OpenapiToolNamesOptions;
+
 // The Analytics API (https://www.daytona.io/docs/analytics-openapi.json) is not mounted: its scheme takes "JWT
 // token or Admin API key", and nothing documents that a dashboard API key works there (README).
-export const apis = { platform: platformOptions, toolbox: toolboxOptions } as const;
+export const apis = {
+  platform: platformOptions,
+  toolbox: toolboxOptions,
+  v2Platform: v2PlatformOptions,
+  v2Toolbox: v2ToolboxOptions,
+} as const;
 
-// scripts/tools.ts reads `options`; the Platform API is the main one.
+// scripts/tools.ts reads `options`; the v0 Platform API stands for the four.
 export const options = platformOptions;
