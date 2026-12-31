@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/rizamo",
+  "description": "Create, schedule and publish social media posts, read their analytics and answer comments, messages and reviews across 14 networks with Rizamo.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "Rizamo"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.165",
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}
