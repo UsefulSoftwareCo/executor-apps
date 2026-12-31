@@ -119,6 +119,12 @@ test("after a failed upload no worker goes on", async () => {
 });
 
 test("a feed that lacks what its own lists name touches nothing", async () => {
+  /** The next feed with one more icon, by any address a feed may give it. */
+  const linked = (src: string) => {
+    const index = JSON.parse(next["index.json"]!);
+    index.apps[0].icons.push({ src });
+    return { ...next, "index.json": JSON.stringify(index) };
+  };
   const { "apps/a.json": _source, ...noSource } = next;
   const { "updates/new.json": _record, ...noRecord } = next;
   const { "updates.json": _signed, ...noSigned } = next;
@@ -133,6 +139,12 @@ test("a feed that lacks what its own lists name touches nothing", async () => {
     [noSigned, /has no updates\.json/u],
     [noIndex, /has no index\.json/u],
     [whole({}, "4"), /names no app/u],
+    [linked("https://catalog.executor.sh/icons/old.svg"), /lacks 1 files its lists name: icons\/old\.svg/u],
+    [linked("https://CATALOG.executor.sh:443/icons/old.svg?v=2#x"), /icons\/old\.svg/u],
+    [linked("http://catalog.executor.sh/icons/old.svg"), /icons\/old\.svg/u],
+    [linked("//catalog.executor.sh/icons/old.svg"), /icons\/old\.svg/u],
+    [linked("icons/../icons/%6Fld.svg"), /icons\/old\.svg/u],
+    [{ ...linked(`${probePrefix}x.json`), [`${probePrefix}x.json`]: "x" }, /publish-check\/x\.json/u],
   ] as const) {
     const { store, held, log } = bucketOf(live);
     await assert.rejects(upload(store, feed(files as Record<string, string>)), says);
@@ -141,6 +153,8 @@ test("a feed that lacks what its own lists name touches nothing", async () => {
   }
   const { store } = bucketOf({});
   assert.equal((await upload(store, feed(iconic))).uploaded, 3);
+  for (const src of ["https://catalog.executor.sh/apps/b.json", "https://elsewhere.example/icons/old.svg", "data:image/svg+xml,x"])
+    assert.equal((await upload(bucketOf(live).store, feed(linked(src)))).uploaded, 3, src);
 });
 
 test("a listing is read to its end, and one that does not say where it ends is an error", async () => {

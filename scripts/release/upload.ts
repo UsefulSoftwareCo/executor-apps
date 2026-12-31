@@ -26,18 +26,25 @@ export interface Store {
 export const probePrefix = "publish-check/";
 const lists = ["updates.json", "index.json"];
 
+const catalog = "https://catalog.executor.sh/";
+/** The file in the bucket that a name in the index leads to, or undefined when it leads elsewhere. */
+const fileOf = (name: string) => {
+  const { origin, pathname } = new URL(name, catalog);
+  return new URL(catalog).origin === origin.replace(/^http:/u, "https:") ? decodeURIComponent(pathname).slice(1) : undefined;
+};
+
 /** What the feed's own index and signed list name but the feed does not hold as they say. */
 const missing = (files: ReadonlyMap<string, FeedFile>) => {
   const read = (key: string) => JSON.parse(new TextDecoder().decode(files.get(key)!.body));
   const index = read("index.json") as { readonly apps: ReadonlyArray<{ readonly source: string; readonly icons: ReadonlyArray<{ readonly src: string }> }> };
   if (index.apps.length === 0) throw new Error("the feed's index names no app");
-  const named = new Set(index.apps.flatMap(({ source, icons }) => [source, ...icons.map(({ src }) => src).filter((src) => !/^[a-z]+:/iu.test(src))]));
+  const named = new Set(index.apps.flatMap(({ source, icons }) => [source, ...icons.map(({ src }) => src)].flatMap((name) => fileOf(name) ?? [])));
   const signed = JSON.parse((read("updates.json") as { readonly signed: string }).signed) as { readonly apps: Readonly<Record<string, string>> };
   const wrong = Object.entries(signed.apps).flatMap(([id, digest]) => {
     const file = files.get(`updates/${id}.json`);
     return file !== undefined && createHash("sha256").update(file.body).digest("hex") === digest ? [] : [`updates/${id}.json`];
   });
-  return [...[...named].filter((key) => !files.has(key)), ...wrong];
+  return [...[...named].filter((key) => !files.has(key) || key.startsWith(probePrefix)), ...wrong];
 };
 
 const some = (keys: ReadonlyArray<string>) => `${keys.slice(0, 5).join(", ")}${keys.length > 5 ? ` and ${keys.length - 5} more` : ""}`;
