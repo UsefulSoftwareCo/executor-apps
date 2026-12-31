@@ -1,7 +1,6 @@
 // Publishes a feed directory written by scripts/feed.ts to the catalog's R2 bucket, which Executor
-// Cloud serves at https://catalog.executor.sh. Readers only ever see a complete feed: new and changed
-// files go up first, then updates.json and index.json, and only then are objects the new index no longer names
-// deleted. Unchanged files (same MD5 as the stored ETag) are skipped.
+// Cloud serves at https://catalog.executor.sh. scripts/release/upload.ts says in which order. Unchanged
+// files (same MD5 as the stored ETag) are skipped.
 // Usage: bun scripts/publish.ts <feed dir>
 // Env: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN (Workers R2 Storage write on the bucket),
 //      CATALOG_BUCKET (default executor-app-catalog).
@@ -14,6 +13,7 @@ import {
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative } from "node:path";
+import { upload, type Store } from "./release/upload.ts";
 
 const dir = process.argv[2];
 if (dir === undefined) throw new Error("Usage: bun scripts/publish.ts <feed dir>");
@@ -70,45 +70,35 @@ const local = new Map(
 );
 if (!local.has("index.json")) throw new Error(`${dir} has no index.json`);
 
-const remote = new Map<string, string>();
-for (let cursor: string | undefined; ; ) {
-  const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: cursor }));
-  for (const object of page.Contents ?? [])
-    if (object.Key !== undefined) remote.set(object.Key, (object.ETag ?? "").replaceAll('"', ""));
-  if (!page.IsTruncated) break;
-  cursor = page.NextContinuationToken;
-}
-
-const put = (key: string) => {
-  const file = local.get(key)!;
-  return s3.send(
-    new PutObjectCommand({
-      Bucket: bucket,
-      Key: key,
-      Body: file.body,
-      ContentType: file.type,
-      CacheControl: cacheControl(key),
-    }),
-  );
+const store: Store = {
+  list: async () => {
+    const found = new Map<string, string>();
+    for (let cursor: string | undefined; ; ) {
+      const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: cursor }));
+      for (const object of page.Contents ?? [])
+        if (object.Key !== undefined) found.set(object.Key, (object.ETag ?? "").replaceAll('"', ""));
+      if (!page.IsTruncated) return found;
+      cursor = page.NextContinuationToken;
+    }
+  },
+  put: async (key, file) => {
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        Body: file.body,
+        ContentType: file.type,
+        CacheControl: cacheControl(key),
+      }),
+    );
+  },
+  remove: async (keys) => {
+    // It answers with success even when it kept some of them, and then names those.
+    const { Errors } = await s3.send(
+      new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true } }),
+    );
+    return (Errors ?? []).map(({ Key, Code }) => `${Key ?? "?"} (${Code ?? "no reason"})`);
+  },
 };
-// The lists name the files, so they go up after them, index.json last.
-const lists = ["updates.json", "index.json"].filter((key) => local.has(key));
-const changed = [...local.keys()].filter((key) => !lists.includes(key) && remote.get(key) !== local.get(key)!.md5);
-let next = 0;
-await Promise.all(
-  Array.from({ length: 16 }, async () => {
-    while (next < changed.length) await put(changed[next++]!);
-  }),
-);
-for (const list of lists) await put(list);
-const stale = [...remote.keys()].filter((key) => !local.has(key));
-for (let start = 0; start < stale.length; start += 1000)
-  await s3.send(
-    new DeleteObjectsCommand({
-      Bucket: bucket,
-      Delete: { Objects: stale.slice(start, start + 1000).map((Key) => ({ Key })), Quiet: true },
-    }),
-  );
-console.log(
-  `${bucket}: ${changed.length} uploaded, index.json updated, ${stale.length} deleted, ${local.size - changed.length - lists.length} unchanged`,
-);
+const { uploaded, deleted, unchanged } = await upload(store, local);
+console.log(`${bucket}: ${uploaded} uploaded, index.json updated, ${deleted} deleted, ${unchanged} unchanged`);
