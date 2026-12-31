@@ -1,5 +1,5 @@
-// Supabase answers a wrong token with 401, and one that lacks the permission for a page with 403. These
-// call the app's connection check against a stand-in Supabase.
+// Supabase answers a wrong token with 401, and its profile page answers a token with chosen permissions with
+// 403. These call the app's connection check against a stand-in Supabase.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAppHandler, hostContext } from "apps/host";
@@ -38,26 +38,32 @@ const good = {
 const limited = () => Response.json({ message: "Forbidden resource" }, { status: 403 });
 const wrong = () => Response.json({ message: "Invalid access token" }, { status: 401 });
 const down = () => Response.json({ message: "down" }, { status: 503 });
-const blocked = () => new Response("<html>Access denied</html>", { status: 403, headers: { "content-type": "text/html" } });
+const forbidden = (body: string, headers: Record<string, string>) => () => new Response(body, { status: 403, headers });
+const json = { "content-type": "application/json" };
 
-for (const method of ["token", "oauth"] as const)
-  test(`${method}: a limited sign-in works, and a wrong one is still refused`, async () => {
-    const cases: [answer: () => Response, status: number | undefined][] = [
-      [good[method], undefined],
-      [limited, undefined],
-      [wrong, 401],
-      [down, 503],
-      [blocked, 403],
-    ];
-    for (const [answer, status] of cases) {
+const same: [what: string, answer: () => Response, status: number][] = [
+  ["a wrong token", wrong, 401],
+  ["Supabase is down", down, 503],
+  ["a block page", forbidden("<html>Access denied</html>", { "content-type": "text/html" }), 403],
+  ["broken JSON", forbidden("{", json), 403],
+  ["JSON without a message", forbidden("{}", json), 403],
+  ["JSON null", forbidden("null", json), 403],
+  ["a rate limit", forbidden('{"message":"Slow down"}', { ...json, "retry-after": "60" }), 403],
+];
+for (const [method, cases] of Object.entries({
+  token: [["a full-access token", good.token, undefined], ["a token with chosen permissions", limited, undefined], ...same],
+  oauth: [["a grant", good.oauth, undefined], ["a grant without access to the organization", limited, 403], ...same],
+} satisfies Record<string, [string, () => Response, number | undefined][]>) as ["token" | "oauth", [string, () => Response, number | undefined][]][])
+  for (const [what, answer, status] of cases)
+    test(`${method}: ${what} ${status === undefined ? "is accepted" : `fails with ${status}`}`, async () => {
       const { ok, error, sent } = await check(method, answer);
-      assert.deepEqual([ok, error?.status], [status === undefined, status], `${answer.name}: ${JSON.stringify(error)}`);
+      assert.deepEqual([ok, error?.status], [status === undefined, status], JSON.stringify(error));
       assert.deepEqual(sent, [`GET ${pages[method]}`]);
-    }
-  });
+    });
 
-test("a sign-in that may read its name is shown by it, a limited one without", async () => {
+test("an account that may read its name is shown by it, others without", async () => {
   assert.equal((await check("token", good.token)).value.accountInfo.username, "ada");
+  assert.equal((await check("token", () => Response.json({ gotrue_id: "user-1", primary_email: null, username: "ada" }))).value.accountInfo.username, "ada");
   assert.equal((await check("oauth", good.oauth)).value.accountInfo.displayName, "Acme");
-  assert.equal((await check("token", limited)).value?.accountInfo ?? undefined, undefined);
+  assert.equal((await check("token", limited)).value?.accountInfo, undefined);
 });

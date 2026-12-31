@@ -16,15 +16,18 @@ import { liveOpenapiRouter } from "apps/openapi";
 import { icons } from "./icon.js";
 import { options } from "./openapi.js";
 
-const Profile = object({ gotrue_id: string(), primary_email: string(), username: string() });
+const Profile = object({ gotrue_id: string(), username: string() });
 const Organizations = array(object({ slug: string(), name: string() }));
 
 /**
- * Supabase took the token, which only lacks the permission for this page: a wrong one gets 401. New
- * tokens carry chosen permissions, and none of them covers /v1/profile.
+ * No permission a token can be given covers /v1/profile, so Supabase answers it 403 for every token that
+ * isn't full-access. A wrong token gets 401.
  */
-const isLimited = (response: Response) =>
-  response.status === 403 && (response.headers.get("content-type") ?? "").includes("application/json");
+const lacksProfile = async (response: Response) => {
+  if (response.status !== 403 || response.headers.has("retry-after")) return false;
+  const body: unknown = await response.clone().json().catch(() => undefined);
+  return typeof body === "object" && body !== null && "message" in body && typeof body.message === "string";
+};
 
 const supabase = defineProvider({
   name: "Supabase",
@@ -75,7 +78,6 @@ const supabase = defineProvider({
         signal,
         headers: { Authorization: `Bearer ${account.fields.access_token}` },
       });
-      if (isLimited(response)) return;
       const organizations = await decodeJson(response, Organizations);
       const [organization] = organizations;
       if (organizations.length !== 1 || organization === undefined) return;
@@ -85,7 +87,7 @@ const supabase = defineProvider({
       signal,
       headers: { Authorization: `Bearer ${account.fields.token}` },
     });
-    if (isLimited(response)) return;
+    if (await lacksProfile(response)) return;
     const profile = await decodeJson(response, Profile);
     return { accountInfo: { externalId: profile.gotrue_id, username: profile.username } };
   },
