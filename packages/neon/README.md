@@ -6,7 +6,7 @@ Interface: OpenAPI, from Neon's official document at https://neon.com/api_spec/r
 
 ## Auth
 
-- API key: create a personal or organization API key in the Neon Console under Account settings > API keys (https://neon.com/docs/manage/api-keys). It is sent as a bearer token. The health check calls `GET /users/me`, which needs an account-level key. Project-scoped keys are not supported: Neon documents that they can only manage their one project and cannot perform account-level actions.
+- API key: create a personal, organization or project-scoped API key in the Neon Console under Settings > API keys (https://neon.com/docs/manage/api-keys). It is sent as a bearer token. The health check calls `GET /users/me/organizations`, which Neon documents for all three. With a project-scoped key only the tools for that one project work: it cannot perform account-level actions.
 
 OAuth is not offered. Neon's OAuth is limited to registered partner integrations and has no self-service OAuth app creation.
 

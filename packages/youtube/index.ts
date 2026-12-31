@@ -5,6 +5,7 @@ import {
   defineProvider,
   oauth2,
   object,
+  ProviderError,
   router,
   secrets,
   string,
@@ -50,6 +51,12 @@ const youtube = defineProvider({
             { signal },
           );
     const response = await request;
+    // The daily limit belongs to the OAuth client's Google project, so it says nothing about this sign-in.
+    if (response.status === 403) {
+      const refusal = await response.clone().json().catch(() => undefined);
+      if (refusal?.error?.errors?.some?.((error: { reason?: unknown } | null) => error?.reason === "quotaExceeded" || error?.reason === "dailyLimitExceeded"))
+        throw new ProviderError({ reason: "rate_limited", status: 403 });
+    }
     await decodeJson(response, Channels);
     return {};
   },

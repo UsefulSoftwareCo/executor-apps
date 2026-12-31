@@ -31,6 +31,7 @@ operation the conversion invented (PUT commentThreads). Requests go to
 playlistImages list, insert, update and delete; videoTrainability get; videos batchGetStats;
 liveChat/messages stream; and liveChat/messages transition. Video and caption file uploads (media upload
 endpoints) and the separate YouTube Analytics and Reporting APIs are not covered. YouTube Data API quota
-(10,000 units/day by default) applies per Google Cloud project. Partner-only scopes are not requested.
+(10,000 units/day by default) applies per Google Cloud project. Once it is used up, the connection check says
+it could not check instead of refusing the account. Partner-only scopes are not requested.
 
 Executor Cloud can offer its shared **Executor for Google** OAuth client when the operator has configured it and enabled these scopes. Custom OAuth clients remain available; use the callback URL shown on the connect page. Self-hosted operators configure their own client. Google project API enablement, quotas, billing and account permissions still apply.

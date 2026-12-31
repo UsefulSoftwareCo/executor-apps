@@ -4,6 +4,7 @@ import {
   decodeJson,
   defineApp,
   defineProvider,
+  json,
   object,
   router,
   secrets,
@@ -35,6 +36,15 @@ const vercel = defineProvider({
     // Vercel answers an unknown or revoked token with 403 and `invalidToken: true`.
     if (response.status === 403 && (await response.clone().json()).error?.invalidToken === true)
       throw new ProviderError({ reason: "unauthorized", status: 403 });
+    // A token limited to a team or project belongs to no user here, and may list what it can reach.
+    if (response.status === 404) {
+      const projects = await fetch("https://api.vercel.com/v10/projects?limit=1", {
+        signal,
+        headers: { Authorization: `Bearer ${account.fields.token}` },
+      });
+      await decodeJson(projects, json());
+      return;
+    }
     const { user } = await decodeJson(response, object({ user: User }));
     return {
       accountInfo: {

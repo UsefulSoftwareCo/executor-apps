@@ -38,6 +38,8 @@ const apify = defineProvider({
       signal,
       headers: { Authorization: `Bearer ${token}` },
     });
+    // A token with chosen permissions may not read the user. Apify says so; a wrong token gets 401.
+    if (response.status === 403 && (await response.clone().json().catch(() => undefined))?.error?.type === "insufficient-permissions") return;
     await decodeJson(response, object({ data: object({ username: string() }) }));
   },
 });
