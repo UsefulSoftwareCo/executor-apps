@@ -1,6 +1,7 @@
 {
-  "digest": "08a22f33ac8460332e30211982028f56de7a6964b6d7849a95b0be561592e30b",
+  "digest": "34cedfabb88fe5881710c7b5ad01a5e66a24efc05f12476f76e6c875ccc6af3a",
   "follows": [
+    "08a22f33ac8460332e30211982028f56de7a6964b6d7849a95b0be561592e30b",
     "5f48c798a344f3af92b837cb18b5f9c3777de10290b85f27eb713ed2c05edd2f",
     "a57979a37c7ded2008dc38dc4c40f629456411180259b0ff855693afd7f05290",
     "f26d3fc76c60c8c26b5e456950d8b125a78600641fdfc91ed3f26d6b86ca6208"
@@ -12,29 +13,31 @@
       "google: oauth: api.gmail.users.gmailUsersDraftsCreate takes or returns something else",
       "google: oauth: api.gmail.users.gmailUsersDraftsSend takes or returns something else",
       "google: oauth: api.gmail.users.gmailUsersDraftsGet takes or returns something else",
-      "and 210 more"
+      "and 209 more"
     ],
     "7d32548958fed54b7accc35790a70bd8f706dbdb02ce63634b6140ab4a4ccd4d": [
-      "not compared"
+      "google: oauth: gmail.attachment takes or returns something else",
+      "google: oauth, two accounts: gmail.attachment takes or returns something else"
     ],
     "b86518665e9b41d8ed4e155aece02c66002491f24374844f257d1ed19c5d6733": [
-      "not compared"
+      "google: oauth: gmail.attachment takes or returns something else",
+      "google: oauth, two accounts: gmail.attachment takes or returns something else"
     ],
     "cd2667f6bd7587131b89390166fcfca4ea0084fec21b8f3975cfd4563c2e383c": [
-      "not compared"
+      "google: oauth: gmail.attachment takes or returns something else",
+      "google: oauth, two accounts: gmail.attachment takes or returns something else"
     ],
     "ce7fc8bf419f5f220d43ebec3324c29068775e4d28864a7ded32ced08f7198a0": [
       "google: oauth: gmail.attachment takes or returns something else",
-      "google: oauth, two accounts: gmail.attachment takes or returns something else",
-      "its approval rules cannot be judged, or changed"
+      "google: oauth, two accounts: gmail.attachment takes or returns something else"
     ],
     "d40100929139c9bcee01a91d10f8fca96a0442f93f44879f8b5c918dae3b6f87": [
       "google: oauth: gmail.attachment takes or returns something else",
-      "google: oauth, two accounts: gmail.attachment takes or returns something else",
-      "its approval rules cannot be judged, or changed"
+      "google: oauth, two accounts: gmail.attachment takes or returns something else"
     ],
     "e02fd94b833e15187c9f392df549b5283082dfbfe5f5d95228c82f68560e6b29": [
-      "not compared"
+      "google: oauth: gmail.attachment takes or returns something else",
+      "google: oauth, two accounts: gmail.attachment takes or returns something else"
     ]
   }
 }

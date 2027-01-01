@@ -1,60 +1,72 @@
 {
-  "digest": "2b2ae1d78052b82a27d68d84abbe42a920fc3e185f65df45fa0dcb38a91747ca",
-  "follows": [],
+  "digest": "a441693c80a5141a586a88dca2c29e4874ebd19cddacf7614d3bd8c21a59fd7f",
+  "follows": [
+    "2b2ae1d78052b82a27d68d84abbe42a920fc3e185f65df45fa0dcb38a91747ca"
+  ],
   "holds": {
     "0af15785c6ddbc6aff2f3373b23a183eccae3948d43aca8e74d43e7dcdc42179": [
       "its sign-in, service addresses or account setup differ",
       "it talks to other addresses ( instead of description from https://api.apis.guru)",
-      "gmail: oauth: search takes or returns something else",
-      "gmail: oauth: readThread takes or returns something else",
-      "gmail: oauth: readMessage takes or returns something else",
-      "and 182 more"
+      "gmail: oauth: search goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readThread goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readMessage goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "and 181 more"
     ],
     "10fb675e3b25ecc5d67f41104c029b9bcbdea3b3029fdcfc06fafcc1f53f57d7": [
       "its sign-in, service addresses or account setup differ",
-      "gmail: oauth: search takes or returns something else",
-      "gmail: oauth: readThread takes or returns something else",
-      "gmail: oauth: readMessage takes or returns something else",
-      "gmail: oauth: labels takes or returns something else",
-      "and 13 more"
+      "gmail: oauth: search goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readThread goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readMessage goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: labels goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "and 14 more"
     ],
     "55858e65919b126aa0af48992b12dac361e52beccb0afb93a176fba46acdd666": [
       "its sign-in, service addresses or account setup differ",
-      "gmail: oauth: search takes or returns something else",
-      "gmail: oauth: readThread takes or returns something else",
-      "gmail: oauth: readMessage takes or returns something else",
-      "gmail: oauth: labels takes or returns something else",
-      "and 20 more"
+      "gmail: oauth: search goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readThread goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readMessage goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: labels goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "and 24 more"
     ],
     "5691c0e7175b617ca10c2ec739630e509e7358e76e2e4e46bc220004100a7231": [
-      "not compared"
+      "its sign-in, service addresses or account setup differ",
+      "gmail: oauth: search goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readThread goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readMessage goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: labels goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "and 14 more"
     ],
     "7316e604bc01cdf0c40dbee98d9de02bb6879455ca290181f3c81e412dc3c00c": [
       "its sign-in, service addresses or account setup differ",
-      "gmail: oauth: search takes or returns something else",
-      "gmail: oauth: readThread takes or returns something else",
-      "gmail: oauth: readMessage takes or returns something else",
-      "gmail: oauth: labels takes or returns something else",
-      "and 20 more"
+      "gmail: oauth: search goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readThread goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readMessage goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: labels goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "and 24 more"
     ],
     "98d1c70210009bb75538cd3256421a9fe90f98d747906b6a15772eb1b1245c43": [
-      "not compared"
+      "its sign-in, service addresses or account setup differ",
+      "gmail: oauth: search goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readThread goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readMessage goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: labels goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "and 24 more"
     ],
     "9a45cc7501912015d623730795bc36181219ad3da60341c97d9f4a7e9db2d3ea": [
       "its sign-in, service addresses or account setup differ",
-      "gmail: oauth: search takes or returns something else",
-      "gmail: oauth: readThread takes or returns something else",
-      "gmail: oauth: readMessage takes or returns something else",
-      "gmail: oauth: labels takes or returns something else",
-      "and 13 more"
+      "gmail: oauth: search goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readThread goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readMessage goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: labels goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "and 14 more"
     ],
     "a1f796915e551af10d2de38a03758bd99366dc18c8423587837c8b5c167cb379": [
       "its sign-in, service addresses or account setup differ",
-      "gmail: oauth: search takes or returns something else",
-      "gmail: oauth: readThread takes or returns something else",
-      "gmail: oauth: readMessage takes or returns something else",
-      "gmail: oauth: labels takes or returns something else",
-      "and 20 more"
+      "gmail: oauth: search goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readThread goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: readMessage goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "gmail: oauth: labels goes to another address (https://gmail.googleapis.com, https://gmailmcp.googleapis.com instead of https://gmail.googleapis.com)",
+      "and 24 more"
     ]
   }
 }
