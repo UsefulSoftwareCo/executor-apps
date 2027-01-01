@@ -1,5 +1,6 @@
 import {
   accountRouter,
+  array,
   decodeJson,
   defineApp,
   defineProvider,
@@ -26,13 +27,13 @@ const neon = defineProvider({
       fields: object({ token: string({ minLength: 1 }) }),
     }),
   },
-  // /users/me needs a personal or organization key; project-scoped keys cannot call account-level endpoints.
+  // Keys of an organization or project belong to no user, so /users/me refuses them. This page takes all three.
   async health({ account, fetch, signal }) {
-    const response = await fetch("https://console.neon.tech/api/v2/users/me", {
+    const response = await fetch("https://console.neon.tech/api/v2/users/me/organizations", {
       signal,
       headers: { Authorization: `Bearer ${account.fields.token}` },
     });
-    await decodeJson(response, object({ id: string({ minLength: 1 }) }));
+    await decodeJson(response, object({ organizations: array(object({ id: string() })) }));
   },
 });
 

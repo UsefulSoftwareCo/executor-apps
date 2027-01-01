@@ -5,6 +5,7 @@ import {
   defineProvider,
   oauth2,
   object,
+  ProviderError,
   router,
   secrets,
   string,
@@ -16,6 +17,7 @@ import { icons } from "./icon.js";
 import { options } from "./openapi.js";
 
 const Channels = object({ kind: string() });
+const limits = new Set(["quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded", "userRateLimitExceeded"]);
 
 const youtube = defineProvider({
   name: "YouTube",
@@ -50,6 +52,12 @@ const youtube = defineProvider({
             { signal },
           );
     const response = await request;
+    // Google's limits belong to the Google project or count requests, so they say nothing about this sign-in.
+    if (response.status === 403) {
+      const errors = (await response.clone().json().catch(() => undefined))?.error?.errors;
+      if (Array.isArray(errors) && errors.some((error) => limits.has(error?.reason)))
+        throw new ProviderError({ reason: "rate_limited", status: 403 });
+    }
     await decodeJson(response, Channels);
     return {};
   },
