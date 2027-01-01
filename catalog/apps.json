@@ -1298,6 +1298,7 @@
   {"id": "granted", "category": "fundraising"},
   {"id": "hyperise", "category": "marketing automation"},
   {"id": "ignavflights", "category": "lifestyle & entertainment"},
+  {"id": "jumpseat", "category": "lifestyle & entertainment"},
   {"id": "ipregistry", "category": "analytics"},
   {"id": "marcopolo", "category": "model context protocol"},
   {"id": "minerstat", "category": "server monitoring"},

@@ -1,0 +1,13 @@
+{
+  "name": "@executor.sh/jumpseat",
+  "description": "Search and track flights, check connections, import itineraries and see travel shared by friends through Jumpseat's official MCP server.",
+  "private": true,
+  "type": "module",
+  "executor": {
+    "title": "Jumpseat"
+  },
+  "dependencies": {
+    "apps": "0.0.1-beta.165",
+    "@modelcontextprotocol/sdk": "1.32.1"
+  }
+}
