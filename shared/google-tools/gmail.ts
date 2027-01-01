@@ -363,6 +363,13 @@ const sendable = {
   shownHeaders: ["From", "Sender", "Reply-To", "To", "Cc", "Bcc", "Subject"],
   /** Message headers allowed unshown: they neither route mail nor change its sender or text. */
   quietHeaders: ["MIME-Version", "Date", "Message-ID", "In-Reply-To", "References", "Content-Type", "Content-Transfer-Encoding", "Content-Language"],
+  /**
+   * The one line Gmail's API writes above a draft it saves, with the number of the Google project that
+   * saved it and the time. Without it no draft made by `draft` could be sent. The approval leaves it out:
+   * it is allowed only as the message's first header and only in this exact form, which has no room for
+   * anything a person would have to see. Any other Received header, and a second one, is refused.
+   */
+  savedByGmail: /^from \d{1,20} named unknown by gmailapi\.google\.com with HTTPREST; [A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} [+-]\d{4}$/,
   /** Headers a part inside the message may have. */
   partHeaders: ["Content-Type", "Content-Transfer-Encoding", "Content-Disposition", "Content-ID", "X-Attachment-Id"],
   /** Containers that are opened, unless named or marked as an attachment. */
@@ -503,10 +510,11 @@ const readParts = (payload: Part) => {
   const walk = (part: Part, top: boolean) => {
     const allowed = top ? [...sendable.shownHeaders, ...sendable.quietHeaders] : sendable.partHeaders;
     const seen = new Set<string>();
-    for (const { name } of part.headers ?? []) {
+    for (const [index, { name, value }] of (part.headers ?? []).entries()) {
       const key = name.toLowerCase();
       if (seen.has(key)) refuse(`it has more than one ${name} header`);
       seen.add(key);
+      if (top && index === 0 && key === "received" && sendable.savedByGmail.test(value)) continue;
       if (!allowed.some((other) => other.toLowerCase() === key))
         refuse(top ? `it has a ${name} header, which the approval would not show` : `a part of it has a ${name} header`);
     }
@@ -699,7 +707,7 @@ const approvable = (payload: Part | undefined) => {
 /** sendDraft's rule in words, written from `sendable`, for its description. */
 const sendableRule = [
   `It sends only a draft whose every header, part and HTML element is on its allow-list and shown in the approval, within ${approvalLimit} characters of approval text.`,
-  `Headers: ${sendable.shownHeaders.join(", ")} (shown, once each), and unshown only ${sendable.quietHeaders.join(", ")}.`,
+  `Headers: ${sendable.shownHeaders.join(", ")} (shown, once each), and unshown only ${sendable.quietHeaders.join(", ")} and the one Received line Gmail's API itself puts first in a draft it saves.`,
   `Parts: ${sendable.containers.join(", ")} (opened unless named or attached); one ${sendable.bodyTypes.join(" and one ")} body; any other part only as a named attachment, listed with its type and size; parts may carry only ${sendable.partHeaders.join(", ")}, and Content-Type only the parameter ${Object.entries(sendable.contentTypeParameters)
     .map(([kind, names]) => `${names.join(", ")} (${kind})`)
     .join(", ")}.`,
