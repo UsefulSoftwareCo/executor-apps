@@ -17,6 +17,7 @@ import { icons } from "./icon.js";
 import { options } from "./openapi.js";
 
 const Channels = object({ kind: string() });
+const limits = new Set(["quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded", "userRateLimitExceeded"]);
 
 const youtube = defineProvider({
   name: "YouTube",
@@ -51,10 +52,10 @@ const youtube = defineProvider({
             { signal },
           );
     const response = await request;
-    // The daily limit belongs to the OAuth client's Google project, so it says nothing about this sign-in.
+    // Google's limits belong to the Google project or count requests, so they say nothing about this sign-in.
     if (response.status === 403) {
-      const refusal = await response.clone().json().catch(() => undefined);
-      if (refusal?.error?.errors?.some?.((error: { reason?: unknown } | null) => error?.reason === "quotaExceeded" || error?.reason === "dailyLimitExceeded"))
+      const errors = (await response.clone().json().catch(() => undefined))?.error?.errors;
+      if (Array.isArray(errors) && errors.some((error) => limits.has(error?.reason)))
         throw new ProviderError({ reason: "rate_limited", status: 403 });
     }
     await decodeJson(response, Channels);

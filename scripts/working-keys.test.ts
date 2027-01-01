@@ -10,7 +10,7 @@ import { checkAccount } from "./account-check.ts";
 
 const page = "<html>Access denied</html>";
 const answer = (body: unknown, status = 200) => () => (body === page ? new Response(page, { status, headers: { "content-type": "text/html" } }) : Response.json(body, { status }));
-type Expected = "accepted" | { readonly reason: string; readonly status: number };
+type Expected = "accepted" | "refused" | { readonly reason: string; readonly status: number };
 const accepted = "accepted";
 const refused = (reason: string, status: number): Expected => ({ reason, status });
 
@@ -33,7 +33,10 @@ const cases: [app: keyof typeof apps, what: string, reply: (url: string) => Resp
   ["vercel", "a full token", answer({ user: { id: "u", username: "ada", email: "a@example.com" } }), accepted, [user]],
   ["vercel", "a token for one team or project", (url) => (url === user ? noUser() : Response.json({ projects: [], pagination: {} })), accepted, [user, projects]],
   ["vercel", "a wrong token", wrongVercel, refused("unauthorized", 403), [user]],
-  ["vercel", "a token that lists nothing either", (url) => (url === user ? noUser() : wrongVercel()), refused("rejected", 403), [user, projects]],
+  ["vercel", "a token refused at the projects", (url) => (url === user ? noUser() : wrongVercel()), refused("unauthorized", 403), [user, projects]],
+  ["vercel", "an error that comes as a success", (url) => (url === user ? noUser() : Response.json({ error: { code: "forbidden" } })), "refused", [user, projects]],
+  ["vercel", "a block page", answer(page, 403), refused("rejected", 403), [user]],
+  ["vercel", "null", answer(null, 403), refused("rejected", 403), [user]],
   ["vercel", "a missing page", answer(page, 404), refused("rejected", 404), [user, projects]],
   ["vercel", "an outage", answer({}, 503), refused("unavailable", 503), [user]],
 
@@ -51,20 +54,26 @@ const cases: [app: keyof typeof apps, what: string, reply: (url: string) => Resp
 
   ...(["youtube oauth", "youtube key"] as const).flatMap((app): typeof cases => [
     [app, "a good sign-in", answer({ kind: "youtube#channelListResponse" }), accepted],
-    [app, "a used-up daily limit", google(403, "quotaExceeded"), refused("rate_limited", 403)],
-    [app, "a used-up daily limit, by its other name", google(403, "dailyLimitExceeded"), refused("rate_limited", 403)],
+    ...["quotaExceeded", "dailyLimitExceeded", "rateLimitExceeded", "userRateLimitExceeded"].map((reason): (typeof cases)[number] => [app, `the limit ${reason}`, google(403, reason), refused("rate_limited", 403)]),
     [app, "a missing permission", google(403, "insufficientPermissions"), refused("rejected", 403)],
     [app, "an API that is switched off", google(403, "accessNotConfigured"), refused("rejected", 403)],
-    [app, "a wrong sign-in", google(401, "authError"), refused("unauthorized", 401)],
     [app, "a block page", answer(page, 403), refused("rejected", 403)],
     [app, "an odd refusal", answer({ error: { errors: [null] } }, 403), refused("rejected", 403)],
+    [app, "errors that are no list", answer({ error: { errors: { some: false } } }, 403), refused("rejected", 403)],
   ]),
+  ["youtube oauth", "a wrong sign-in", google(401, "authError"), refused("unauthorized", 401)],
+  ["youtube key", "a wrong key", answer({ error: { code: 400, message: "API key not valid. Please pass a valid API key.", errors: [{ reason: "badRequest" }], details: [{ reason: "API_KEY_INVALID" }] } }, 400), refused("rejected", 400)],
 ];
 
 for (const [app, what, reply, expected, pages] of cases)
   test(`${app}: ${what}`, async () => {
     const { ok, error, sent } = await apps[app](reply);
-    if (expected === "accepted") assert.equal(ok, true, JSON.stringify(error));
+    if (typeof expected === "string") assert.equal(ok, expected === "accepted", JSON.stringify(error));
     else assert.deepEqual([ok, error?.reason ?? "rejected", error?.status ?? error?.fields?.status], [false, expected.reason, expected.status], JSON.stringify(error));
     if (pages !== undefined) assert.deepEqual(sent, pages.map((url) => `GET ${url}`));
   });
+
+test("vercel: a token without a user clears the name of the one before", async () => {
+  const { value } = await apps.vercel((url) => (url === user ? noUser() : Response.json({ projects: [], pagination: {} })));
+  assert.deepEqual(value, { accountInfo: {} });
+});

@@ -1,6 +1,7 @@
 import {
   ProviderError,
   accountRouter,
+  array,
   decodeJson,
   defineApp,
   defineProvider,
@@ -29,21 +30,21 @@ const vercel = defineProvider({
     }),
   },
   async health({ account, fetch, signal }) {
-    const response = await fetch("https://api.vercel.com/v2/user", {
-      signal,
-      headers: { Authorization: `Bearer ${account.fields.token}` },
-    });
-    // Vercel answers an unknown or revoked token with 403 and `invalidToken: true`.
-    if (response.status === 403 && (await response.clone().json()).error?.invalidToken === true)
-      throw new ProviderError({ reason: "unauthorized", status: 403 });
-    // A token limited to a team or project belongs to no user here, and may list what it can reach.
-    if (response.status === 404) {
-      const projects = await fetch("https://api.vercel.com/v10/projects?limit=1", {
+    const ask = async (path: string) => {
+      const response = await fetch(`https://api.vercel.com${path}`, {
         signal,
         headers: { Authorization: `Bearer ${account.fields.token}` },
       });
-      await decodeJson(projects, json());
-      return;
+      // Vercel answers an unknown or revoked token with 403 and `invalidToken: true`.
+      if (response.status === 403 && (await response.clone().json().catch(() => undefined))?.error?.invalidToken === true)
+        throw new ProviderError({ reason: "unauthorized", status: 403 });
+      return response;
+    };
+    const response = await ask("/v2/user");
+    // A token limited to a team or project belongs to no user here, and may list what it can reach.
+    if (response.status === 404) {
+      await decodeJson(await ask("/v10/projects?limit=1"), object({ projects: array(json()) }));
+      return { accountInfo: {} };
     }
     const { user } = await decodeJson(response, object({ user: User }));
     return {
