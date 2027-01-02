@@ -48,7 +48,7 @@ export default defineApp(
       {
         title: "Cloro",
         description:
-          "Extract structured data from ChatGPT, Perplexity, Gemini, Grok, Copilot, Google AI Mode and Google Search, with async tasks and credit balance.",
+          "Extract structured data from ChatGPT, Gemini, Meta AI, Google AI Mode, Google Search and Bing, with async tasks and credit balance.",
         icons,
       },
     ),
