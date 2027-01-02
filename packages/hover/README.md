@@ -4,7 +4,7 @@ Hover (hover.to) turns smartphone photos of a property into 3D models and measur
 
 ## Interface
 
-OpenAPI, from Hover's official REST API definition published through the ReadMe API registry behind https://developers.hover.to (`https://dash.readme.com/api/v1/api-registry/r1vno9hml86psuk`). Requests go to `https://hover.to` only (the OpenAPI servers list hover.to, sandbox.hover.to and ehi.hover.to). Credentials are not sent to `https://api.hover.to`, which also answers but is not in Hover's published spec. The health check calls List Organization Tree (`/api/v2/orgs/administered`), which needs no user id. Hover also runs sandbox (`sandbox.hover.to`) and EHI hosts; only production is mounted. Every mutation asks for approval.
+OpenAPI, from Hover's official REST API definition published on https://developers.hover.to. The site only has it one operation per page and split into two definitions, so `scripts/vendor-openapi.ts` puts them together into the committed `rest-api.json` and `api-v3.json`, which record their source in `info.x-executor-source` (January 2, 2027). To pick up changes, run `node scripts/vendor-openapi.ts hover`. The sign-in endpoints under `/oauth/` and all samples are left out. `openapi.ts` corrects the addresses some pages misspell and offers the two blueprint upload workflows as one tool. Requests go to `https://hover.to` only (the definition also lists sandbox.hover.to and ehi.hover.to). Credentials are not sent to `https://api.hover.to`, which also answers but is not in Hover's published spec. The health check calls List Organization Tree (`/api/v2/orgs/administered`), which needs no user id. Hover also runs sandbox (`sandbox.hover.to`) and EHI hosts; only production is mounted. Every mutation asks for approval.
 
 ## Auth
 
