@@ -51,6 +51,18 @@ const addressfinder = defineProvider({
   },
 });
 
+/**
+ * The description requires the `key` query parameter everywhere, but it only belongs to a key and secret. An OAuth
+ * account gets a stand-in for it, so that no tool asks for a key, and it is taken out of the request again.
+ */
+const withoutKey = (fetcher: typeof fetch) =>
+  (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    url.searchParams.delete("key");
+    return fetcher(new Request(url, request));
+  }) as typeof fetch;
+
 // Every operation is a GET with no side effects, so no approvals are needed. Some lookups are billed
 // by the vendor when they return a result: AU and NZ address metadata, AU address verification, NZ
 // address verification and reverse geocoding, email and phone verification, and international
@@ -65,13 +77,10 @@ export default defineApp(
           liveOpenapiRouter({
             ...options,
             cache,
-            fetch,
+            fetch: account.method === "apiKey" ? fetch : withoutKey(fetch),
             signal,
             account,
-            // The `key` query parameter is only for key+secret; OAuth bearer tokens do not need it.
-            ...(account.method === "apiKey"
-              ? { parameterDefaults: { query: { key: String(account.fields.key) } } }
-              : {}),
+            parameterDefaults: { query: { key: account.method === "apiKey" ? String(account.fields.key) : "not-needed" } },
           }),
         { signal },
       ),
