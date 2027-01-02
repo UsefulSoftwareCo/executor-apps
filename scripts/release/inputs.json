@@ -1,0 +1,137 @@
+{
+  "vercel": {
+    "api.domainsRegistrar.buySingleDomain": {
+      "input": {
+        "body": {
+          "contactInformation": {
+            "phone": "+15555550100"
+          }
+        }
+      }
+    },
+    "api.domainsRegistrar.transferInDomain": {
+      "input": {
+        "body": {
+          "contactInformation": {
+            "phone": "+15555550100"
+          }
+        }
+      }
+    },
+    "api.domainsRegistrar.buyDomains": {
+      "input": {
+        "body": {
+          "contactInformation": {
+            "phone": "+15555550100"
+          }
+        }
+      }
+    },
+    "api.domains.patchDomain": {
+      "input": {
+        "body": {
+          "zone": true
+        }
+      }
+    },
+    "api.vercelCi.searchVercelCiLogs": {
+      "input": {
+        "query": {
+          "invocation": [
+            "a:1"
+          ]
+        }
+      }
+    }
+  },
+  "neon": {
+    "api.authLegacy.updateNeonAuthEmailServer": {
+      "input": {
+        "body": {
+          "port": "x"
+        }
+      }
+    },
+    "api.auth.updateNeonAuthEmailProvider": {
+      "input": {
+        "body": {
+          "port": "x"
+        }
+      }
+    }
+  },
+  "twitter": {
+    "communityNotes.createCommunityNotes": {
+      "input": {
+        "body": {
+          "info": {
+            "text": "https://example.com"
+          }
+        }
+      }
+    }
+  },
+  "contextdev": {
+    "batches.submitBatch": {
+      "input": {
+        "body": {
+          "input": {
+            "data": {
+              "formats": {
+                "markdown": true
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "anthropicadministrator": {
+    "invites.create": {
+      "input": {
+        "email": "a@example.com",
+        "role": "user"
+      }
+    },
+    "reports.claudeCode": {
+      "input": {
+        "starting_at": "2026-01-01"
+      }
+    }
+  },
+  "apollo": {
+    "search.getOrganizationsId": {
+      "input": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    "search.getPeopleId": {
+      "input": {
+        "path": {
+          "id": "x"
+        }
+      }
+    },
+    "accounts.getAccountsId": {
+      "input": {
+        "path": {
+          "id": "x"
+        }
+      }
+    }
+  },
+  "osv": {
+    "query": {
+      "commit": "x"
+    },
+    "queryBatch": {
+      "queries": [
+        {
+          "commit": "x"
+        }
+      ]
+    }
+  }
+}

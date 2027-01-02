@@ -1,6 +1,6 @@
 // Compares two versions of a package and says why a copy of the first may not move to the second
 // by itself. It may when every sign-in stays the same and every tool the first has is still there
-// with the same input and the same approval. Whatever cannot be compared counts as a difference.
+// with the same input and the same approval, seen in both, and no new tool can change anything. Whatever cannot be compared counts as a difference.
 import { execFile } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -57,6 +57,9 @@ const declaration = ({ kindConfirmed: _kindConfirmed, reaches: _reaches, inputSc
   inputSchema: withoutHelp(inputSchema),
 });
 
+/** A call that never showed the tool's approval proves nothing, so two of them are not the same. */
+const unseen = ({ approval }: Json) => !["asks", "runs", "blocked"].includes(approval);
+
 export const differences = (before: Description, after: Description): ReadonlyArray<string> => {
   const found: string[] = [];
   const from = needs(before.requirements);
@@ -77,15 +80,18 @@ export const differences = (before: Description, after: Description): ReadonlyAr
     for (const [name, tool] of Object.entries(old.tools)) {
       const now = next.tools[name];
       if (now === undefined) found.push(`${method}: ${name} is gone`);
+      else if (unseen(now) || unseen(tool)) found.push(`${method}: ${name} was not seen asking or not asking for approval`);
       else if (now.approval !== tool.approval) found.push(`${method}: ${name} ${tool.approval === "asks" ? "no longer asks" : "may ask differently"} for approval`);
       else if (!isDeepStrictEqual(now.reaches ?? [], tool.reaches ?? []))
         found.push(`${method}: ${name} goes to another address (${(now.reaches ?? []).join(", ") || "none seen"} instead of ${(tool.reaches ?? []).join(", ") || "none seen"})`);
       else if (!isDeepStrictEqual(declaration(now), declaration(tool)))
         found.push(`${method}: ${name} takes or returns something else`);
     }
-    // A new tool that may change something has to be seen asking.
-    for (const [name, tool] of Object.entries(next.tools))
-      if (old.tools[name] === undefined && tool.readOnly !== true && tool.approval !== "asks") found.push(`${method}: new tool ${name} may make changes without asking`);
+    for (const [name, tool] of Object.entries(next.tools)) {
+      if (old.tools[name] !== undefined) continue;
+      if (tool.readOnly !== true) found.push(`${method}: new tool ${name} may make changes`);
+      else if (unseen(tool)) found.push(`${method}: new tool ${name} was not seen asking or not asking for approval`);
+    }
   }
   return found;
 };
