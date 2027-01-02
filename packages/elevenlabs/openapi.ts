@@ -1,12 +1,10 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
-import headerPatches from "./header-patches.json" with { type: "json" };
+import { documentFetch } from "./document.ts";
 
 // ElevenLabs' official OpenAPI document declares no security scheme: every operation takes an
 // optional `xi-api-key` header parameter instead. Declare the scheme globally so the account's
-// key is injected. `header-patches.json` (generated from the document: each operation's `parameters` list
-// without the `xi-api-key` header) removes that parameter so a model cannot supply its own key. The
-// framework cannot delete one array element, so each affected operation's list is replaced whole.
-// `GET /docs` is a redirect to the documentation website, not an API operation, so it is removed.
+// key is injected. document.ts removes that parameter so a model cannot supply its own key, and the
+// redirect `GET /docs`. Both patches only add, so they cannot fail when ElevenLabs changes the document.
 export const options = {
   source: { url: "https://api.elevenlabs.io/openapi.json" },
   allowedOrigin: "https://api.elevenlabs.io",
@@ -15,9 +13,9 @@ export const options = {
   methods: { apiKey: [{ scheme: "xiApiKey", field: "token", part: "value", prefix: "" }] },
   oauth: [],
   patches: [
-    { op: "remove", path: "/paths/~1docs" },
-    ...(headerPatches as { op: "replace"; path: string; value: never }[]),
     { op: "add", path: "/components/securitySchemes", value: { xiApiKey: { type: "apiKey", in: "header", name: "xi-api-key" } } },
     { op: "add", path: "/security", value: [{ xiApiKey: [] }] },
   ],
+  // For scripts/tools.ts, which reads the document without the app. index.ts passes its own.
+  fetch: documentFetch((input, init) => fetch(input, init)),
 } satisfies OpenapiToolNamesOptions;
