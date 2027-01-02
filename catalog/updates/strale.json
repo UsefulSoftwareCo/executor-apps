@@ -1,9 +1,14 @@
 {
-  "digest": "9d23865071e932e087e127c9386ca2440bae021937e24ad6a709bd92497ca418",
+  "digest": "f00174f3f0b59e0bcb91ed44b624ba869e3aeb4f348f9965ebc9b3242c6b3b72",
   "follows": [],
   "holds": {
     "2c1e66d713c288dfcaf626ed1a25331658acb0685e2495f85cf195d021a94504": [
-      "not compared"
+      "strale: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "strale: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+    ],
+    "9d23865071e932e087e127c9386ca2440bae021937e24ad6a709bd92497ca418": [
+      "strale: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "strale: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }

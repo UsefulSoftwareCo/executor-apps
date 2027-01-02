@@ -4,7 +4,7 @@ Strale is a marketplace of independently tested data, compliance and validation 
 
 ## Interface
 
-OpenAPI, from Strale's own document at https://api.strale.io/openapi.json. Exposed are the Bearer-authenticated `/v1` operations (execute, web3 assurance, API key, wallet, transactions, audit tokens) and the public, no-credential read operations (`/v1/capabilities`, `/v1/capabilities/{slug}`, `/v1/solutions`, `/v1/solutions/{slug}`, `/v1/suggest`, `/v1/suggest/typeahead`, `/v1/verify/{transactionId}`). Removed: the `/x402/*` pay-per-call routes (paid with USDC, not an API key), `/health`, the A2A agent card, and the unauthenticated account-lifecycle routes `/v1/auth/register`, `/v1/auth/recover` and `/v1/auth/recover/confirm`, which act outside the connected account.
+OpenAPI, from Strale's own document at https://api.strale.io/openapi.json. Exposed are the Bearer-authenticated `/v1` operations (execute, web3 assurance, API key, wallet, transactions, audit tokens) and the public operations that need no credential, such as `/v1/capabilities`, `/v1/capabilities/{slug}`, `/v1/solutions`, `/v1/solutions/{slug}`, `/v1/suggest`, `/v1/suggest/typeahead`, `/v1/verify/{transactionId}`, operational reports and dispute submission. Removed: the `/x402/*` pay-per-call routes (paid with USDC, not an API key), `/health`, the A2A agent card, and the unauthenticated account-lifecycle routes `/v1/signup`, `/v1/auth/register`, `/v1/auth/recover` and `/v1/auth/recover/confirm`, which act outside the connected account.
 
 Strale also runs a remote MCP server at https://api.strale.io/mcp (9 tools) as an alternative; the OpenAPI covers more (wallet, transactions, audit).
 

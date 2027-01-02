@@ -1,7 +1,7 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
 
 export const options = {
-  source: { url: "https://cloro.dev/docs/api-reference/openapi.json" },
+  source: { url: "https://cloro.com/docs/api-reference/openapi.json" },
   allowedOrigin: "https://api.cloro.dev",
   securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" } },
   methods: { apiKey: [{ scheme: "bearerAuth", field: "token", part: "value", prefix: "" }] },

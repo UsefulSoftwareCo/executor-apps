@@ -1,9 +1,12 @@
 {
-  "digest": "7c4e358839ba8f755cd1cf10dad7eb076ed41c0935ba8e01e232d97f3679fae2",
+  "digest": "b7c5ad06561085c997c1da0894032270c7e9a38ea6652b1aa9d913a9f1969212",
   "follows": [],
   "holds": {
+    "7c4e358839ba8f755cd1cf10dad7eb076ed41c0935ba8e01e232d97f3679fae2": [
+      "it talks to other addresses (description from https://cloro.com instead of description from https://cloro.dev)"
+    ],
     "f3fb2d67163010b0e154f3ba4f7e139780099ddad10ea4fad90ca418a2ccb42b": [
-      "not compared"
+      "it talks to other addresses (description from https://cloro.com instead of description from https://cloro.dev)"
     ]
   }
 }

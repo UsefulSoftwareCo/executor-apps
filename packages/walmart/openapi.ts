@@ -1,9 +1,34 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
+import items from "./items.json" with { type: "json" };
+import inventory from "./inventory.json" with { type: "json" };
+import prices from "./prices.json" with { type: "json" };
+import promotions from "./promotions.json" with { type: "json" };
+import orders from "./orders.json" with { type: "json" };
+import returns from "./returns.json" with { type: "json" };
+import fulfillment from "./fulfillment.json" with { type: "json" };
+import feeds from "./feeds.json" with { type: "json" };
+import reports from "./reports.json" with { type: "json" };
+import settings from "./settings.json" with { type: "json" };
+import syncPrice from "./syncPrice.json" with { type: "json" };
+import simplifiedShipping from "./simplifiedShipping.json" with { type: "json" };
+import notifications from "./notifications.json" with { type: "json" };
+import insights from "./insights.json" with { type: "json" };
+import assortmentRecommendations from "./assortmentRecommendations.json" with { type: "json" };
+import recommendations from "./recommendations.json" with { type: "json" };
+import disputes from "./disputes.json" with { type: "json" };
+import claims from "./claims.json" with { type: "json" };
+import lagTime from "./lagTime.json" with { type: "json" };
+import reviews from "./reviews.json" with { type: "json" };
+import shipWithWalmart from "./shipWithWalmart.json" with { type: "json" };
+import utilities from "./utilities.json" with { type: "json" };
+import payments from "./payments.json" with { type: "json" };
+import paymentReports from "./paymentReports.json" with { type: "json" };
 
-// Walmart publishes each Marketplace API as its own OpenAPI 3.0 document, served from the registry behind
-// https://developer.walmart.com (a ReadMe site). index.ts mounts each under its own key; all share one origin.
-const spec = (id: string) => ({ url: `https://dash.readme.com/api/v1/api-registry/${id}` });
+type Document = Extract<OpenapiToolNamesOptions["source"], { document: unknown }>["document"];
 
+// Walmart publishes each Marketplace API as its own OpenAPI 3.0 document, but only one operation per page of
+// https://developer.walmart.com (a ReadMe site). scripts/vendor-openapi.ts puts the pages together and records the
+// source in info.x-executor-source. index.ts mounts each API under its own key; all share one origin.
 export const origin = "https://marketplace.walmartapis.com";
 
 // Several documents reference security schemes they never define. The access token is minted from the account's
@@ -26,33 +51,54 @@ const credentials = {
   oauth: [],
 } as const;
 
-const api = (id: string) =>
-  ({ source: spec(id), allowedOrigin: origin, baseUrl: origin, ...credentials }) satisfies OpenapiToolNamesOptions;
+// Some lists repeat the allowed values of their items as their own, so no list would be accepted.
+const usable = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(usable);
+  if (typeof value !== "object" || value === null) return value;
+  const { enum: allowed, ...rest } = value as { type?: unknown; enum?: unknown };
+  const list = (rest.type === "array" || rest.type === "object") && Array.isArray(allowed);
+  return Object.fromEntries(Object.entries(list ? rest : value).map(([key, item]) => [key, usable(item)]));
+};
+
+const api = (document: unknown) =>
+  ({ source: { document: usable(document) as Document }, allowedOrigin: origin, baseUrl: origin, ...credentials }) satisfies OpenapiToolNamesOptions;
+
+// Walmart's own document still has `POST /v3/price`, but no page of the site does. syncPrice.json keeps it.
+const allPrices = {
+  ...prices,
+  paths: { ...prices.paths, "/v3/price": { ...prices.paths["/v3/price"], post: syncPrice.operation } },
+};
+
+// Walmart's own document still accepts the report type `CPA`, which the pages no longer list.
+const allReports = structuredClone(reports);
+for (const item of Object.values(allReports.paths))
+  for (const { parameters } of Object.values(item) as { parameters?: { name: string; schema: { enum?: string[] } }[] }[])
+    for (const { name, schema } of parameters ?? []) if (name === "reportType" && !schema.enum?.includes("CPA")) schema.enum?.push("CPA");
 
 export const apis = {
-  items: api("206d9amt1yl57f"),
-  inventory: api("22eckdhmr9igu74"),
-  prices: api("24eowrby0mtsuwlbr"),
-  promotions: api("4adnhtkmtsuxvmx"),
-  orders: api("eve6m6s1g8mubwwx8k"),
-  returns: api("16fdhuump2rm1l6"),
-  fulfillment: api("zj2038umthl3jiq"),
-  feeds: api("1ll8566gmsf4pry5"),
-  reports: api("1q03omugzpigk"),
-  settings: api("1hmzcklmshvsx6g"),
-  simplifiedShipping: api("1ll856cvmsf1yqr4"),
-  notifications: api("9r21x31mqtwfz9u"),
-  insights: api("d7xjqfjmsi2tzdi"),
-  assortmentRecommendations: api("13foynfmmobukfmi"),
-  recommendations: api("er71zz33pmr9ig743"),
-  disputes: api("8p3xm33mj3exh1b"),
-  claims: api("79bqa2jmfedtkpg"),
-  lagTime: api("1zzm8322midmdp55"),
-  reviews: api("1dyxmsvmruw59jp"),
-  shipWithWalmart: api("353bb13mt23xk0r"),
-  utilities: api("2pmj1rmfee8qqv"),
-  payments: api("2ey1umu35ckzn"),
-  paymentReports: api("a5jqmuztf03w"),
+  items: api(items),
+  inventory: api(inventory),
+  prices: api(allPrices),
+  promotions: api(promotions),
+  orders: api(orders),
+  returns: api(returns),
+  fulfillment: api(fulfillment),
+  feeds: api(feeds),
+  reports: api(allReports),
+  settings: api(settings),
+  simplifiedShipping: api(simplifiedShipping),
+  notifications: api(notifications),
+  insights: api(insights),
+  assortmentRecommendations: api(assortmentRecommendations),
+  recommendations: api(recommendations),
+  disputes: api(disputes),
+  claims: api(claims),
+  lagTime: api(lagTime),
+  reviews: api(reviews),
+  shipWithWalmart: api(shipWithWalmart),
+  utilities: api(utilities),
+  payments: api(payments),
+  paymentReports: api(paymentReports),
 } satisfies Record<string, OpenapiToolNamesOptions>;
 
 // scripts/tools.ts reads `options`; check every API through the first and the rest in turn.

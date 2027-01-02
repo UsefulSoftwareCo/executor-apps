@@ -1,5 +1,5 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
-import securityPatches from "./security-patches.json" with { type: "json" };
+import { documentFetch } from "./document.ts";
 
 // Avalara serves its official AvaTax REST v2 Swagger 2.0 document from the API host itself.
 export const options = {
@@ -14,7 +14,8 @@ export const options = {
     ],
   },
   // The document lists Basic, Bearer and OAuth as one combined requirement on every operation; Basic is
-  // what this package signs with, so each operation is narrowed to it (security-patches.json).
-  patches: securityPatches as never,
+  // what this package signs with, so document.ts narrows each operation to it.
   oauth: [],
+  // For scripts/tools.ts, which reads the document without the app. index.ts passes its own.
+  fetch: documentFetch((input, init) => fetch(input, init)),
 } satisfies OpenapiToolNamesOptions;

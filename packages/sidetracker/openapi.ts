@@ -1,10 +1,11 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
+import { documentFetch } from "./document.ts";
 
 // Sidetracker's description declares no servers and names its scheme "tokenAuth" in the
 // components but "TokenAuth" on operations; both map to `Authorization: Token <key>`.
-// The two inbound webhook receivers (Calendly, Pipedrive) are called by those vendors, not by users.
+// The address answers in JSON, which document.ts reads, only when asked for it.
 export const options = {
-  source: { url: "https://app.sidetracker.io/api/schema" },
+  source: { url: "https://app.sidetracker.io/api/schema?format=json" },
   allowedOrigin: "https://app.sidetracker.io",
   baseUrl: "https://app.sidetracker.io",
   securitySchemes: {
@@ -14,8 +15,6 @@ export const options = {
   fallbackSecurity: [{ TokenAuth: [] }],
   methods: { apiKey: [{ scheme: "TokenAuth", field: "token", part: "value", prefix: "Token " }] },
   oauth: [],
-  patches: [
-    { op: "remove", path: "/paths/~1api~1integrations~1calendly~1webhook~1{webhook_secret}~1" },
-    { op: "remove", path: "/paths/~1api~1integrations~1pipedrive~1webhook~1{webhook_secret}~1" },
-  ],
+  // For scripts/tools.ts, which reads the document without the app. index.ts passes its own.
+  fetch: documentFetch((input, init) => fetch(input, init)),
 } satisfies OpenapiToolNamesOptions;

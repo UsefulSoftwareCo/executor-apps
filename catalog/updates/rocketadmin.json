@@ -1,9 +1,14 @@
 {
-  "digest": "f1e46010be744f4aa239a42311fc11d7a86b3eac140163311effb2f7de718765",
+  "digest": "78f5c5bc784abd42a043dd20f1e5edc9d21aba9b0dbbb2c966f0ffee4573426c",
   "follows": [],
   "holds": {
     "15d831f3c01ec2397077161871ed0b61a08376d47e3b3b20c9bef0dc83e89a55": [
-      "not compared"
+      "rocketadmin: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})",
+      "rocketadmin: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})"
+    ],
+    "f1e46010be744f4aa239a42311fc11d7a86b3eac140163311effb2f7de718765": [
+      "rocketadmin: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
+      "rocketadmin: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})"
     ]
   }
 }
