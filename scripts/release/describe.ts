@@ -108,8 +108,9 @@ globalThis.fetch = Object.assign(
       (text) => text.includes(secret) || text.includes(btoa(secret).replace(/=+$/u, "")),
     );
     const text = request.body === null ? "" : await request.clone().text();
-    const asked = `${request.method} ${request.url} ${text}`;
-    const place = `${request.method} ${new URL(request.url).origin}${new URL(request.url).pathname}`;
+    const who = `${carried ? "signed in" : "anyone"}: ${request.method}`;
+    const asked = `${who} ${request.url} ${text}`;
+    const place = `${who} ${new URL(request.url).origin}${new URL(request.url).pathname}`;
     const message = messageOf(text);
     const call = reached.getStore();
     if (call === undefined) {
