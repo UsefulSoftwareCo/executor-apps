@@ -19,8 +19,8 @@ import { options } from "./openapi.js";
 
 const base = "https://api.writer.com";
 
-// The spec declares text/event-stream responses for these four operations, so the
-// OpenAPI router skips them. These tools call the same endpoints with stream:false.
+// These four operations can also stream. The OpenAPI router offers them under `api` as well; these
+// tools, from when it left them out, always call them with stream:false.
 function generation(token: string, fetcher: typeof fetch, signal: AbortSignal | undefined) {
   const post = async (path: string, body: Record<string, unknown>) =>
     decodeJson(
@@ -37,7 +37,7 @@ function generation(token: string, fetcher: typeof fetch, signal: AbortSignal | 
       chat: mutation(
         {
           description:
-            "POST /v1/chat: chat completion with a Palmyra model. Pass the request as body, for example {model: 'palmyra-x5', messages: [{role: 'user', content: '...'}]}. Responses are never streamed.",
+            "POST /v1/chat: chat completion with a Palmyra model. Pass the request as body, for example {model: 'palmyra-x6', messages: [{role: 'user', content: '...'}]}. Responses are never streamed.",
           input: object({ body: record(json()) }),
         },
         async (_ctx, { body }) => post("/v1/chat", body),
@@ -45,7 +45,7 @@ function generation(token: string, fetcher: typeof fetch, signal: AbortSignal | 
       completions: mutation(
         {
           description:
-            "POST /v1/completions: text completion. Pass the request as body, for example {model: 'palmyra-x5', prompt: '...', max_tokens: 150}. Responses are never streamed.",
+            "POST /v1/completions: text completion. Pass the request as body, for example {model: 'palmyra-x6', prompt: '...', max_tokens: 150}. Responses are never streamed.",
           input: object({ body: record(json()) }),
         },
         async (_ctx, { body }) => post("/v1/completions", body),
