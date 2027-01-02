@@ -89,9 +89,13 @@ git fetch origin && bun scripts/release/record.ts <package>
 
 It loads both versions with a stand-in account and compares the sign-in, the service addresses, and
 every tool with its input and whether it asks for approval. A version that differs in any of these
-is held, with the reason. The pull request workflow compares again what a record lets move. Without
-a record the new version is published as usual, and installed apps stay on theirs. Fields that take
-one of a few words, such as a region, get theirs from `scripts/release/fields.json`.
+is held, with the reason. Each tool is called with a made-up input to see that: only the request for
+approval proves that it asks, and only its own request to the service that it runs without asking. A
+tool that shows neither holds the version, and so does a new tool that neither asks nor is confirmed
+to only read. When a schema does not say all that a tool asks for, write an input that fits in
+`scripts/release/inputs.json`. The pull request workflow compares again what a record lets move.
+Without a record the new version is published as usual, and installed apps stay on theirs. Fields
+that take one of a few words, such as a region, get theirs from `scripts/release/fields.json`.
 
 `scripts/release/updates.ts` adds the records to the built feed as `updates/<id>.json` and lists them
 in `updates.json`, signed with a key that only the publish job on `main` can read. No package's code

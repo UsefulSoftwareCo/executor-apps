@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { approvalRules, asksAtLeastAsMuch } from "./release/approvals.ts";
-import { differences, standInTools, type Description } from "./release/compare.ts";
+import { behaviour, differences, standInTools, type Description } from "./release/compare.ts";
+import { decided } from "./release/decided.ts";
+import { sample } from "./release/sample.ts";
 
 const tool = { inputSchema: { type: "object", properties: { id: { type: "string", description: "The ID" } } }, readOnly: true, approval: "runs" };
 const slot = (change: object = {}) => ({
@@ -16,9 +21,13 @@ const auth = (key: object) => slot({ auth: { key: { type: "secrets", label: "API
 
 test("a fix that keeps sign-in, tools and approvals has no differences", () => {
   const reworded = { ...tool, inputSchema: { type: "object", properties: { id: { type: "string", description: "The ID of the note" } } } };
-  assert.deepEqual(differences(version(), version({ tools: { read: reworded, list: tool } })), []);
+  assert.deepEqual(differences(version(), version({ tools: { read: reworded, list: { ...tool, kindConfirmed: true } } })), []);
   assert.deepEqual(differences(version(), version({ tools: { read: { ...tool, kindConfirmed: true } } })), []);
   assert.deepEqual(differences(version(), version({ accounts: auth({ guide: "Look under Keys", fields: { type: "object", properties: { token: { type: "string", title: "Key" } } } }) })), []);
+});
+
+test("a new tool that changes things and was seen asking has no differences", () => {
+  assert.deepEqual(differences(version(), version({ tools: { read: tool, write: { ...tool, readOnly: false, approval: "asks" } } })), []);
 });
 
 test("a note on an input field is no difference", () => {
@@ -41,6 +50,9 @@ const changes: Record<string, [Description, Description]> = {
   "a tool that no longer asks": [version({ tools: { read: { ...tool, readOnly: false, approval: "asks" } } }), version({ tools: { read: { ...tool, readOnly: false } } })],
   "a tool that starts making changes": [version(), version({ tools: { read: { ...tool, readOnly: false } } })],
   "a tool that goes to another address": [version({ tools: { read: { ...tool, reaches: ["https://desk.example"] } } }), version({ tools: { read: { ...tool, reaches: ["https://other.example"] } } })],
+  "a tool nobody saw ask or not ask, in both": [version({ tools: { read: { ...tool, approval: "unknown" } } }), version({ tools: { read: { ...tool, approval: "unknown" } } })],
+  "a new tool that says it only reads, without proof": [version(), version({ tools: { read: tool, list: tool } })],
+  "a new tool that only reads and was not seen asking or not": [version(), version({ tools: { read: tool, list: { ...tool, kindConfirmed: true, approval: "unknown" } } })],
   "a new tool that changes things without asking": [version(), version({ tools: { read: tool, write: { ...tool, readOnly: false } } })],
   "a new tool that was not seen asking": [version(), version({ tools: { read: tool, write: { ...tool, readOnly: false, approval: "unknown" } } })],
   "another server": [version(), version({ addresses: ["MCP https://other.example/mcp"] })],
@@ -94,4 +106,103 @@ test("the stand-in server offers the names a package treats in its own way", () 
   for (const name of ["search", "get-page", "dropTable", "desk_app_list_things"]) assert.ok(names.includes(name), name);
   const many = Array.from({ length: 900 }, (_, at) => `tool__${at}`);
   assert.ok(standInTools([`hide(${JSON.stringify(many)})`], "desk-app").includes("tool__899"));
+});
+
+test("a sample reaches the approval of tools with variants, patterns and fixed fields", () => {
+  const body = { $ref: "#/$defs/Body" };
+  const root = {
+    $defs: { Body: { type: "object", properties: { name: { $ref: "#/$defs/Name", minLength: 2 }, id: { type: "string", pattern: "^order_[a-z0-9]{4}$" }, item: { oneOf: [{ type: "object", properties: { kind: { const: "a" } } }] }, parts: { type: "object", minProperties: 1, additionalProperties: { type: "string" } } }, required: ["name", "id", "item", "parts"] }, Name: { type: "string" } },
+  };
+  const schema = { type: "object", properties: { body: {}, id: { type: "string" } }, required: ["body"], anyOf: [{ properties: { body } }] };
+  assert.deepEqual(sample(schema, root), { body: { name: "xx", id: "order_aaaa", item: { kind: "a" }, parts: { x0: "x" } } });
+});
+
+test("a sample is as long as the schema asks, also with a pattern", () => {
+  for (const [schema, expected] of [
+    [{ pattern: "^[a-z]+$", minLength: 2 }, "xx"],
+    [{ pattern: "^[0-9]+$", minLength: 3 }, "111"],
+    [{ pattern: "^[0-9]{2,}$", minLength: 3 }, "111"],
+    [{ pattern: "^sk_[0-9]{2,8}$", minLength: 6 }, "sk_111"],
+    [{ pattern: "^(FLAT|PERCENTAGE)$" }, "FLAT"],
+    [{ pattern: "^([0-9]|[1-9][0-9])\\.([0-9]|[1-9][0-9])$" }, "1.1"],
+    [{ pattern: "^(?:[A-Z]{4})*(?:[A-Z]{2}==|[A-Z]{3}=)$" }, "AA=="],
+    [{ pattern: "^(?:ab)+$", minLength: 3 }, "abab"],
+    [{ pattern: "^a$|^b$" }, "a"],
+    [{ pattern: "^(?=b)b$" }, "x"],
+    [{ pattern: "(?i)a" }, "x"],
+    [{ default: "" }, "x"],
+    [{ default: {} }, "x"],
+    [{ default: "b" }, "b"],
+  ] as const) assert.equal(sample({ type: "string", ...schema }, {}), expected);
+  const named = { type: "object", properties: { a: { type: "string" } }, minProperties: 1, additionalProperties: false };
+  assert.deepEqual(sample({ allOf: [named, { description: "The body" }] }, {}), { a: "x" });
+  const forms = { $defs: { Form: { type: "object", properties: { a: { type: "string" } }, required: ["a"] } } };
+  assert.deepEqual(sample({ type: "object", properties: { b: { type: "string" } }, required: ["b"], anyOf: [{ $ref: "#/$defs/Form" }] }, forms), { a: "x", b: "x" });
+});
+
+test("only a request for approval or the tool's own work shows its approval", () => {
+  const failed = (_tag: string) => ({ ok: false, error: { _tag } });
+  assert.equal(decided(failed("HostToolApprovalRequired"), false), "asks");
+  assert.equal(decided(failed("HostToolBlocked"), false), "blocked");
+  assert.equal(decided({ ok: true }, false), "runs");
+  assert.equal(decided(failed("HostOperationFailed"), true), "runs");
+  assert.equal(decided(failed("McpError"), true), "runs");
+  for (const tag of ["HostToolPolicyFailed", "HostToolNotFound", "HostEvaluationFailed", "HostInputInvalid", "HostKindMismatch"])
+    for (const acted of [true, false]) assert.equal(decided(failed(tag), acted), "unknown", tag);
+  for (const tag of ["HostOperationFailed", "McpError", "ProviderError"]) assert.equal(decided(failed(tag), false), "unknown", tag);
+  assert.equal(decided({ ok: false }, true), "unknown");
+  for (const phase of ["connect", "discover", "schema"]) assert.equal(decided({ ok: false, error: { _tag: "ProviderError", phase } as never }, true), "unknown", phase);
+  for (const code of ["source_fetch", "invalid_definition"]) assert.equal(decided({ ok: false, error: { _tag: "OpenapiError", code } as never }, true), "unknown", code);
+});
+
+test("describing a package shows which tools ask, and nothing where a call failed before that", () => {
+  const dir = mkdtempSync(join(import.meta.dirname, "../.described-"));
+  try {
+    mkdirSync(join(dir, "answers"));
+    writeFileSync(join(dir, "names.json"), "[]");
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "@executor.sh/described", type: "module" }));
+    writeFileSync(join(dir, "index.ts"), `import { defineApp, mutation, object, query, router } from "apps";
+      import { always } from "apps/operations/approval";
+      const send = async () => { await fetch("https://desk.example/send"); return {}; };
+      const input = object({});
+      const schema = (init = {}) => fetch("https://desk.example/graphql", { method: "POST", body: JSON.stringify({ query: "{ __schema { types { name } } }" }), ...init });
+      const teams = () => fetch("https://desk.example/teams", { headers: { authorization: "Bearer not-a-real-credential" } }).then(({ status }) => { if (status !== 200) throw new Error("no teams"); });
+      await teams().catch(() => {});
+      let opened = 0;
+      const connect = async () => { await fetch("https://desk.example/mcp?at=" + (opened += 1), { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" }) }); };
+      const pages = (at) => fetch("https://desk.example/pages?at=" + at, { headers: { authorization: "Bearer not-a-real-credential" } }).then(() => {});
+      await pages(0);
+      export default defineApp({ user: { accounts: {} } }, async () => ({ tools: router({
+        asks: mutation({ description: "a", input, approval: always() }, send),
+        runs: mutation({ description: "b", input }, send),
+        refuses: mutation({ description: "c", input, approval: () => { throw new Error("no rule"); } }, send),
+        asksSchema: query({ description: "e", input }, async () => { await schema(); return {}; }),
+        asksTeams: query({ description: "f", input }, async () => { await teams(); return {}; }),
+        connects: query({ description: "g", input }, async () => { await connect(); throw new Error("no session"); }),
+        asksPages: query({ description: "h", input }, async () => { await pages(1); return {}; }),
+        fails: query({ description: "d", input }, async () => { throw new Error("before any request"); }),
+      }) }));`);
+    execFileSync("bun", [join(import.meta.dirname, "release/describe.ts"), dir, join(dir, "answers"), join(dir, "names.json"), join(dir, "out.json")]);
+    const { tools } = JSON.parse(readFileSync(join(dir, "out.json"), "utf8")).listings["no account"];
+    assert.deepEqual(Object.fromEntries(Object.entries<{ approval: string }>(tools).map(([name, { approval }]) => [name, approval])), { asks: "asks", runs: "runs", refuses: "unknown", asksSchema: "unknown", asksTeams: "unknown", connects: "unknown", asksPages: "unknown", fails: "unknown" });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a package behaves the same only while its code, data and other dependencies do", () => {
+  const dir = mkdtempSync(join(import.meta.dirname, "../.behaves-"));
+  const write = (name: string, files: Record<string, string>) => {
+    mkdirSync(join(dir, name));
+    for (const [path, text] of Object.entries({ "index.ts": "export default 1;", "config.json": '{"confirm":true}', "package.json": '{"name":"a","dependencies":{"apps":"1"}}', "README.md": "a", ...files })) writeFileSync(join(dir, name, path), text);
+    return behaviour(join(dir, name));
+  };
+  try {
+    const first = write("first", {});
+    assert.deepEqual(write("same", { "README.md": "b", "package.json": '{"name":"a","description":"b","dependencies":{"apps":"2"}}' }), first);
+    assert.notDeepEqual(write("data", { "config.json": '{"confirm":false}' }), first);
+    assert.notDeepEqual(write("library", { "package.json": '{"name":"a","dependencies":{"apps":"1","zod":"4"}}' }), first);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
