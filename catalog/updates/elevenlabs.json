@@ -1,14 +1,8 @@
 {
   "digest": "7f15e39b700d745def8fe44b5e0ab40ea6f38beeab7eaff9fb97c1b61f3ca85b",
-  "follows": [],
-  "holds": {
-    "3692d86640196be0ac52f346a30d842e12815244ee04fa23fb2cae4f7224647f": [
-      "elevenlabs: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
-      "elevenlabs: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})"
-    ],
-    "a1a9569d5eb474e55e1ff007ba052a28cdb302042df2871b7f6d2a2a332b727b": [
-      "elevenlabs: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})",
-      "elevenlabs: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})"
-    ]
-  }
+  "follows": [
+    "3692d86640196be0ac52f346a30d842e12815244ee04fa23fb2cae4f7224647f",
+    "a1a9569d5eb474e55e1ff007ba052a28cdb302042df2871b7f6d2a2a332b727b"
+  ],
+  "holds": {}
 }

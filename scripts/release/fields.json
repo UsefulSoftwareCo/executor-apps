@@ -1,4 +1,5 @@
 {
+  "1password": { "region": "1password.com" },
   "abstract": { "product": "email-reputation" },
   "algolia": { "applicationId": "ERBSOWZO32" },
   "bitwarden": { "region": "us" },
@@ -9,6 +10,7 @@
   "intercom": { "region": "us" },
   "langfuse": { "region": "eu" },
   "make": { "zone": "eu2.make.com" },
+  "oracle-hcm": { "host": "acme.fa.us2.oraclecloud.com" },
   "plaid": { "environment": "sandbox" },
   "sentry": { "region": "us" }
 }

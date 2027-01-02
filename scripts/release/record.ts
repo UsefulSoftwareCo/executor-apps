@@ -60,6 +60,21 @@ const earlierVersions = (name: string, current: string, into: string) => {
 
 const notCompared = "not compared";
 
+/** Earlier versions a person compared, with the one version their copies may move to. */
+interface ByHand {
+  readonly from: ReadonlyArray<string>;
+  readonly to: string;
+  readonly why: string;
+}
+/**
+ * Some versions offer no tool any more because the service changed or removed what they read, so the
+ * comparison has nothing to hold against the repaired version. A person compares those tool by tool
+ * and names them in by-hand.json. An entry counts for exactly these versions of this app, and only
+ * while the earlier one loads no tool and every repaired tool is seen asking or not (compare.ts).
+ */
+export const listedByHand = (entries: Readonly<Record<string, ByHand>>, name: string, earlier: string, digest: string) =>
+  Object.hasOwn(entries, name) && entries[name]!.to === digest && entries[name]!.from.includes(earlier);
+
 /** CI compares several versions at once; a shared computer does one after another. */
 const places = process.env.CI === undefined ? 1 : 4;
 const waiting: Array<() => void> = [];
@@ -84,10 +99,11 @@ export const recordOf = async (name: string, wanted: (commit: string, digest: st
   try {
     const follows: string[] = [];
     const holds: Record<string, ReadonlyArray<string>> = {};
+    const byHand = JSON.parse(readFileSync(join(import.meta.dirname, "by-hand.json"), "utf8")) as Record<string, ByHand>;
     const judged = await Promise.all(
       [...earlierVersions(name, digest, work)].map(async ([earlier, source]) => {
         if (!wanted(basename(source), earlier)) return [earlier, [notCompared]] as const;
-        const reasons = await inTurn(() => compareVersions(source, dir)).catch((error: unknown) => [`could not be compared: ${String(error).split("\n")[0]!.slice(0, 200)}`]);
+        const reasons = await inTurn(() => compareVersions(source, dir, listedByHand(byHand, name, earlier, digest))).catch((error: unknown) => [`could not be compared: ${String(error).split("\n")[0]!.slice(0, 200)}`]);
         return [earlier, reasons] as const;
       }),
     );

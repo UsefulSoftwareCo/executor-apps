@@ -1,14 +1,8 @@
 {
   "digest": "238e832f73eecf4ec415d80fda6fbbdec385074f5d3dbf597ae30d5b2d79356a",
-  "follows": [],
-  "holds": {
-    "37752eaa7e76831b65a40141c24a0e68b4669d0d6a27d1467321dbbd01aea139": [
-      "brandfetch: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
-      "brandfetch: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
-    ],
-    "3c5ba10bd2326dc402b665bdb84f9dbf86dec2cc54935850a43b8a6524dafe91": [
-      "brandfetch: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
-      "brandfetch: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
-    ]
-  }
+  "follows": [
+    "37752eaa7e76831b65a40141c24a0e68b4669d0d6a27d1467321dbbd01aea139",
+    "3c5ba10bd2326dc402b665bdb84f9dbf86dec2cc54935850a43b8a6524dafe91"
+  ],
+  "holds": {}
 }

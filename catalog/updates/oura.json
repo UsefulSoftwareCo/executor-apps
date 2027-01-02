@@ -1,14 +1,8 @@
 {
   "digest": "a691e5d6f4a1ab1bd96ea02727bb9bd6486c0e97b757d7a843d5daae45cc1ca9",
-  "follows": [],
-  "holds": {
-    "233d8467a326643e181324349cc5e6637bb2cc7fdec53c8a2de7a2c25240f6c8": [
-      "oura: oauth: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
-      "oura: oauth, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
-    ],
-    "a8f09632db94a5963a9d8358c0caef4f9f6f2477a0f10c405c0e23421ce2ce4a": [
-      "oura: oauth: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
-      "oura: oauth, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
-    ]
-  }
+  "follows": [
+    "233d8467a326643e181324349cc5e6637bb2cc7fdec53c8a2de7a2c25240f6c8",
+    "a8f09632db94a5963a9d8358c0caef4f9f6f2477a0f10c405c0e23421ce2ce4a"
+  ],
+  "holds": {}
 }

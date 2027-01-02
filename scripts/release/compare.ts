@@ -1,10 +1,11 @@
 // Compares two versions of a package and says why a copy of the first may not move to the second
 // by itself. It may when every sign-in stays the same and every tool the first has is still there
-// with the same input and the same approval. Whatever cannot be compared counts as a difference.
+// with the same input and the same approval, seen in both, and every new tool asks for approval or
+// only reads. Whatever cannot be compared counts as a difference.
 import { execFile } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { isDeepStrictEqual, promisify } from "node:util";
 
 type Json = Record<string, any>;
@@ -57,6 +58,9 @@ const declaration = ({ kindConfirmed: _kindConfirmed, reaches: _reaches, inputSc
   inputSchema: withoutHelp(inputSchema),
 });
 
+/** A call that never showed the tool's approval proves nothing, so two of them are not the same. */
+const unseen = ({ approval }: Json) => !["asks", "runs", "blocked"].includes(approval);
+
 export const differences = (before: Description, after: Description): ReadonlyArray<string> => {
   const found: string[] = [];
   const from = needs(before.requirements);
@@ -77,23 +81,55 @@ export const differences = (before: Description, after: Description): ReadonlyAr
     for (const [name, tool] of Object.entries(old.tools)) {
       const now = next.tools[name];
       if (now === undefined) found.push(`${method}: ${name} is gone`);
+      else if (unseen(now) || unseen(tool)) found.push(`${method}: ${name} was not seen asking or not asking for approval`);
       else if (now.approval !== tool.approval) found.push(`${method}: ${name} ${tool.approval === "asks" ? "no longer asks" : "may ask differently"} for approval`);
       else if (!isDeepStrictEqual(now.reaches ?? [], tool.reaches ?? []))
         found.push(`${method}: ${name} goes to another address (${(now.reaches ?? []).join(", ") || "none seen"} instead of ${(tool.reaches ?? []).join(", ") || "none seen"})`);
       else if (!isDeepStrictEqual(declaration(now), declaration(tool)))
         found.push(`${method}: ${name} takes or returns something else`);
     }
-    // A new tool that may change something has to be seen asking.
-    for (const [name, tool] of Object.entries(next.tools))
-      if (old.tools[name] === undefined && tool.readOnly !== true && tool.approval !== "asks") found.push(`${method}: new tool ${name} may make changes without asking`);
+    for (const [name, tool] of Object.entries(next.tools)) {
+      if (old.tools[name] !== undefined) continue;
+      if (tool.approval === "asks") continue;
+      if (unseen(tool)) found.push(`${method}: new tool ${name} was not seen asking or not asking for approval`);
+      // `kindConfirmed`: the app's code or the protocol says so, not only a service's own hint.
+      else if (tool.readOnly !== true || tool.kindConfirmed !== true) found.push(`${method}: new tool ${name} may make changes without asking`);
+    }
   }
   return found;
+};
+
+/** Whether no sign-in of the first loads any tool, and the second lists all of its own, each with its approval seen. */
+export const nothingToLose = (before: Description, after: Description) => {
+  const methods = Object.keys(before.listings);
+  return (
+    methods.length > 0 &&
+    isDeepStrictEqual([...methods].sort(), Object.keys(after.listings).sort()) &&
+    Object.values(before.listings).every(({ problem, tools }) => problem !== undefined && Object.keys(tools).length === 0) &&
+    Object.values(after.listings).every(({ problem, tools }) => problem === undefined && Object.keys(tools).length > 0 && !Object.values(tools).some(unseen))
+  );
 };
 
 const sources = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true, recursive: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts") && entry.name !== "icon.ts")
     .map((entry) => readFileSync(join(entry.parentPath, entry.name), "utf8"));
+
+/**
+ * All that decides what a package's tools do, except the `apps` release: its code, the data beside
+ * it, and its other dependencies. A rule one call cannot judge is the same only when this is.
+ */
+export const behaviour = (dir: string) =>
+  readdirSync(dir, { withFileTypes: true, recursive: true })
+    .map((entry) => ({ entry, path: relative(dir, join(entry.parentPath, entry.name)) }))
+    .filter(({ entry, path }) => entry.isFile() && !path.split("/").includes("node_modules") && !["icon.ts", "README.md"].includes(path) && !path.endsWith(".test.ts"))
+    .map(({ path }) => {
+      const text = readFileSync(join(dir, path), "utf8");
+      if (path !== "package.json") return [path, text];
+      const { name: _name, version: _version, description: _description, executor: _executor, dependencies: { apps: _apps, ...others } = {} as Json, ...rest } = JSON.parse(text) as Json;
+      return [path, { ...rest, dependencies: others }];
+    })
+    .sort(([a], [b]) => (String(a) < String(b) ? -1 : 1));
 
 /**
  * The tools the stand-in MCP server offers: every name the package's own code treats in some way,
@@ -113,8 +149,11 @@ export const standInTools = (texts: ReadonlyArray<string>, name: string) => {
 const packageName = (dir: string) => ((JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as Json).name as string).replace("@executor.sh/", "");
 const run = promisify(execFile);
 const sdkVersion = (JSON.parse(readFileSync(join(import.meta.dirname, "../../package.json"), "utf8")) as Json).devDependencies["@modelcontextprotocol/sdk"] as string;
-/** Describes both versions against the same API descriptions, each with the release it pins. */
-export const compareVersions = async (before: string, after: string): Promise<ReadonlyArray<string>> => {
+/**
+ * Describes both versions against the same API descriptions, each with the release it pins. The tools
+ * of a pair a person compared (`byHand`) count only when the first still loads any.
+ */
+export const compareVersions = async (before: string, after: string, byHand = false): Promise<ReadonlyArray<string>> => {
   const names = standInTools([before, after].flatMap(sources), packageName(after));
   if (names.length > mostTools) return [`it names more tools than can be compared (${names.length})`];
   // Not at the top: signing the update list loads this file before anything is installed.
@@ -136,9 +175,9 @@ export const compareVersions = async (before: string, after: string): Promise<Re
       await run("bun", [join(import.meta.dirname, "describe.ts"), dir, join(work, "answers"), join(work, "names.json"), output], { timeout: 600_000 });
       described.push(JSON.parse(readFileSync(output, "utf8")) as Description);
     }
-    const found = [...differences(described[0]!, described[1]!)];
-    const sameCode = isDeepStrictEqual(sources(before).sort(), sources(after).sort());
-    if (!sameCode && !asksAtLeastAsMuch(approvalRules(sources(before)), approvalRules(sources(after)))) found.push("its approval rules cannot be judged, or changed");
+    const [from, to] = described as [Description, Description];
+    const found = [...(byHand && nothingToLose(from, to) ? differences({ ...from, listings: {} }, { ...to, listings: {} }) : differences(from, to))];
+    if (!isDeepStrictEqual(behaviour(before), behaviour(after)) && !asksAtLeastAsMuch(approvalRules(sources(before)), approvalRules(sources(after)))) found.push("its approval rules cannot be judged, or changed");
     return found;
   } finally {
     rmSync(work, { recursive: true, force: true });
