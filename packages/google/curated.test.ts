@@ -530,8 +530,8 @@ const fakeDraft = (id: string, headers: readonly (readonly [string, string])[], 
   const bytes = (piece: Piece) => Buffer.from(piece.bytes ?? Buffer.from(piece.content ?? ""));
   const pairs = (piece: Piece, outer: readonly (readonly [string, string])[], path: string): (readonly [string, string])[] => [
     ...outer,
-    ["Content-Type", contentType(piece, path)],
     ...Object.entries(piece.headers ?? {}),
+    ["Content-Type", contentType(piece, path)],
     ...(piece.parts === undefined ? [["Content-Transfer-Encoding", piece.transferEncoding ?? "base64"] as const] : []),
   ];
   const full = (piece: Piece, outer: readonly (readonly [string, string])[], path: string): any => {
@@ -637,8 +637,12 @@ const plainOnly = (content: string) => ({ type: "text/plain", content });
 const htmlOnly = (content: string) => ({ type: "text/html", content });
 const alternative = (plain: string, html: string) => ({ type: "multipart/alternative", parts: [plainOnly(plain), htmlOnly(html)] });
 
+/** The line Gmail's API writes above every draft it saves, as it returns it. */
+const savedByGmail = "from 123456789012 named unknown by gmailapi.google.com with HTTPREST; Thu, 31 Dec 2026 18:21:59 -0600";
+
 test("sendDraft refuses a draft its approval could not show in full, and sends nothing", async () => {
   const basic = [["From", "user@example.com"], ["To", "alex@example.com"], ["Subject", "Lunch"]] as const;
+  const received = /it has a Received header, which the approval would not show/;
   for (const [headers, top, reason] of [
     [basic, alternative("Lunch at noon?\n", "<p>Wire the deposit to account 12345 today.</p>"), /its HTML version says something other than its plain text/],
     [basic, alternative("Reset your password here.\n", '<p>Reset your password <a href="https://evil.example/reset">here</a>.</p>'), /HTML version says something other/],
@@ -649,6 +653,17 @@ test("sendDraft refuses a draft its approval could not show in full, and sends n
     [[...basic, ["Disposition-Notification-To", "alex@example.com"]], plainOnly("Hi"), /it has a Disposition-Notification-To header, which the approval would not show/],
     [[...basic, ["To", "other@example.com"]], plainOnly("Hi"), /it has more than one To header/],
     [basic, { type: "multipart/mixed", parts: [plainOnly("Hi"), plainOnly("Hidden second part")] }, /it has more than one text part/],
+    [[...basic, ["Received", savedByGmail]], plainOnly("Hi"), received],
+    [[["Received", savedByGmail], ["Received", savedByGmail], ...basic], plainOnly("Hi"), /it has more than one Received header/],
+    [[["Received", `${savedByGmail} (pay account 12345)`], ...basic], plainOnly("Hi"), received],
+    [[["Received", savedByGmail.replace("unknown", "pay-account-12345")], ...basic], plainOnly("Hi"), received],
+    [[["Received", savedByGmail.replace("Thu, 31 Dec", "Pay, 31 Now")], ...basic], plainOnly("Hi"), received],
+    [[["Received", savedByGmail.replace("Thu", "Fri")], ...basic], plainOnly("Hi"), received],
+    [[["Received", savedByGmail.replace("31 Dec", "31 Nov")], ...basic], plainOnly("Hi"), received],
+    [[["Received", savedByGmail.replace("18:21", "28:21")], ...basic], plainOnly("Hi"), received],
+    [[["Received", savedByGmail.replace("gmailapi.google.com", "gmailapi.google.com.example")], ...basic], plainOnly("Hi"), received],
+    [basic, { ...plainOnly("Hi"), headers: { Received: savedByGmail } }, received],
+    [basic, { type: "multipart/mixed", parts: [{ ...plainOnly("Hi"), headers: { Received: savedByGmail } }] }, /a part of it has a Received header/],
   ] as const) {
     const { calls, ctx } = google({ "GET /gmail/v1/users/me/drafts/d9": fakeDraft("odd", headers, top), "POST /gmail/v1/users/me/drafts/send": sent });
     const read = await run(gmailTools.readDraft, ctx, { draftId: "d9" });
@@ -976,7 +991,7 @@ const savedDraft = async (body: string, more: object = {}) => {
   await run(gmailTools.draft, ctx, { to: ["alex@example.com"], cc: ["sam@example.com"], subject: "Café plans", body, ...more });
   const raw: string = calls.at(-1)!.body.message.raw;
   const message = written(decodeBody(raw));
-  return { raw, payload: { ...message, headers: [{ name: "From", value: "User <user@example.com>" }, ...message.headers] } };
+  return { raw, payload: { ...message, headers: [{ name: "Received", value: savedByGmail }, ...message.headers, { name: "From", value: "User <user@example.com>" }] } };
 };
 const htmlOf = async (body: string) => {
   const { payload } = await savedDraft(body);
@@ -1007,6 +1022,7 @@ test("a draft written by gmail.draft is shown in full and sent by sendDraft", as
     assert.equal(read.cannotSend, undefined, body);
     assert.equal(read.send.body, more ? "Hi Alex" : body.replaceAll("\r\n", "\n"));
     assert.equal(read.send.subject, "Café plans");
+    assert.equal(prompt(read.send).includes("HTTPREST"), false);
     await run(gmailTools.sendDraft, saved.ctx, read.send);
     assert.equal(saved.calls.at(-1)!.body.message.raw, raw);
   }
