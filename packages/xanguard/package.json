@@ -1,0 +1,12 @@
+{
+  "name": "@executor.sh/xanguard",
+  "description": "Monitor X (Twitter) accounts, look up public profiles and recent posts, search tweets, and manage real-time B2B targets and webhooks with Xanguard.",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "apps": "0.0.1-beta.140"
+  },
+  "executor": {
+    "title": "Xanguard"
+  }
+}

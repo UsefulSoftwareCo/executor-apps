@@ -1836,6 +1836,7 @@
   {"id": "workato"},
   {"id": "workpath"},
   {"id": "workramp"},
+  {"id": "xanguard", "category": "ai web scraping"},
   {"id": "xquik"},
   {"id": "yahoo"},
   {"id": "yokoy"},
