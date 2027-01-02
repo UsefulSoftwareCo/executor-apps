@@ -1,6 +1,6 @@
 {
   "name": "@executor.sh/cloro",
-  "description": "Extract structured data from ChatGPT, Perplexity, Gemini, Grok, Copilot, Google AI Mode and Google Search with Cloro.",
+  "description": "Extract structured data from ChatGPT, Gemini, Meta AI, Google AI Mode, Google Search and Bing with Cloro.",
   "private": true,
   "type": "module",
   "dependencies": {
