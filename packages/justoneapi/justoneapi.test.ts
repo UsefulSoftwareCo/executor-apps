@@ -54,7 +54,8 @@ function memoryCache(): NonNullable<HostContext["cache"]> {
   };
 }
 
-async function call(paths: object, tool: string, input: unknown) {
+/** What the app lists and what one call sends, when the vendor serves `answer` as its document. */
+async function run(answer: () => Response, tool: string, input: unknown) {
   const handler = createAppHandler(app);
   const cache = memoryCache();
   const request = { tool, input: { accountId: "acc_test", input } };
@@ -75,17 +76,23 @@ async function call(paths: object, tool: string, input: unknown) {
   globalThis.fetch = async (target, init) => {
     const outgoing = new Request(target, init);
     if (outgoing.url === options.source.url)
-      return Response.json({ openapi: "3.1.0", info: { title: "t", version: "1" }, servers: [{ url: options.allowedOrigin }], paths });
+      return answer();
     sent.push(outgoing);
     return Response.json({ code: 0 });
   };
   try {
-    const body = await ask({ operation: "call", ...request }, { app: {}, user: { justOneApi: [account] } } as never);
-    return { body, sent };
+    const accounts = { app: {}, user: { justOneApi: [account] } } as never;
+    const listed = await ask({ operation: "inspect", detail: "summary" }, accounts);
+    const body = await ask({ operation: "call", ...request }, accounts);
+    return { listed, names: listed.value?.tools.map((entry: { name: string }) => entry.name), body, sent };
   } finally {
     globalThis.fetch = real;
   }
 }
+
+const document = (paths: object) =>
+  Response.json({ openapi: "3.1.0", info: { title: "t", version: "1" }, servers: [{ url: options.allowedOrigin }], paths });
+const call = (paths: object, tool: string, input: unknown) => run(() => document(paths), tool, input);
 
 test("a query gets the account's token once and never asks for it", async () => {
   const { body, sent } = await call({ ...search("notes"), ...articles }, "search.getNotesFind", { query: { keyword: "tea" } });
@@ -103,8 +110,34 @@ test("a form sends the token in the address, not in the body", async () => {
 });
 
 test("an address the vendor removes or adds changes only its own tool", async () => {
-  const gone = await call(search("users"), "search.getNotesFind", { query: { keyword: "tea" } });
-  assert.equal(gone.sent.length, 0);
-  const added = await call(search("users"), "search.getUsersFind", { query: { keyword: "tea" } });
-  assert.equal(added.sent.length, 1, JSON.stringify(added.body));
+  const before = await call({ ...search("notes"), ...articles }, "search.getNotesFind", { query: { keyword: "tea" } });
+  assert.deepEqual(before.names, ["search.getNotesFind", "articles.postArticles"]);
+  const after = await call({ ...search("users"), ...articles }, "search.getUsersFind", { query: { keyword: "tea" } });
+  assert.deepEqual(after.names, ["search.getUsersFind", "articles.postArticles"]);
+  assert.equal(after.sent.length, 1, JSON.stringify(after.body));
+});
+
+test("another body's field that happens to be called token stays", async () => {
+  const paths = {
+    "/api/pages/v1": {
+      post: {
+        tags: ["Pages"], responses: ok,
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: { type: "object", properties: { token: { type: "string" } }, required: ["token"] } } },
+        },
+      },
+    },
+  };
+  const { body, sent } = await call(paths, "pages.postPages", { body: { token: "next-page" } });
+  assert.equal(sent.length, 1, JSON.stringify(body));
+  assert.deepEqual(await sent[0]!.json(), { token: "next-page" });
+});
+
+test("an answer that is no document is reported as such", async () => {
+  for (const answer of [() => new Response(""), () => new Response("{"), () => new Response(null, { status: 204 })]) {
+    const { listed } = await run(answer, "search.getNotesFind", {});
+    assert.equal(listed.ok, false);
+    assert.doesNotMatch(JSON.stringify(listed.error), /JSON Parse|Unexpected end|no response/iu);
+  }
 });

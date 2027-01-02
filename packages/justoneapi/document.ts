@@ -17,14 +17,42 @@ export const withoutToken = (document: unknown): unknown => {
         (parameter) => !(isObject(parameter) && parameter.in === "query" && parameter.name === "token"),
       );
     if (!isObject(operation.requestBody)) continue;
-    for (const { schema } of objects(operation.requestBody.content)) {
-      if (!isObject(schema) || !isObject(schema.properties)) continue;
-      delete schema.properties.token;
-      if (Array.isArray(schema.required))
-        schema.required = schema.required.filter((name) => name !== "token");
-    }
+    const form = isObject(operation.requestBody.content)
+      ? operation.requestBody.content["application/x-www-form-urlencoded"]
+      : undefined;
+    const schema = isObject(form) ? form.schema : undefined;
+    if (!isObject(schema) || !isObject(schema.properties)) continue;
+    delete schema.properties.token;
+    if (Array.isArray(schema.required))
+      schema.required = schema.required.filter((name) => name !== "token");
   }
   return document;
+};
+
+/** `apps` refuses a longer document itself, so reading stops there. */
+const maxBytes = 40_000_000;
+
+/** A document that is too long, empty or not JSON goes on unchanged, and `apps` says what is wrong. */
+const adjust = async (response: Response): Promise<Response> => {
+  if (!response.ok || response.body === null) return response;
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let bytes = 0;
+  while (bytes <= maxBytes) {
+    const chunk = await reader.read();
+    if (chunk.done) {
+      const unchanged = new Blob(chunks as BlobPart[]);
+      try {
+        return Response.json(withoutToken(await new Response(unchanged).json()));
+      } catch {
+        return new Response(unchanged, { status: response.status });
+      }
+    }
+    chunks.push(chunk.value);
+    bytes += chunk.value.byteLength;
+  }
+  await reader.cancel();
+  return new Response(new Blob(chunks as BlobPart[]), { status: response.status });
 };
 
 /** A cache whose loads, which only ever fetch the vendor's document, receive it without the token. */
@@ -34,10 +62,7 @@ export const documentCache = (cache: AppCache): AppCache => {
     load: (context) =>
       read.load({
         ...context,
-        fetch: async (input, init) => {
-          const response = await context.fetch(input, init);
-          return response.ok ? Response.json(withoutToken(await response.json())) : response;
-        },
+        fetch: async (input, init) => adjust(await context.fetch(input, init)),
       }),
   });
   return {
