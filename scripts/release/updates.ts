@@ -5,12 +5,15 @@
 //   app's files, when main got them, and the digests of earlier versions whose untouched copies may,
 //   or may not, move to them. Without a record for exactly these files (record.ts) both lists are
 //   empty and nothing moves.
+//   Executor waits a day after `releasedAt`, so that a mistake is noticed before copies move. A copy
+//   that offers no tool any more has none to lose: when that is true of every version that may move,
+//   `releasedAt` is a day earlier and nothing waits.
 // updates.json: the signed list of those files (sign.ts). Executor moves no installed app without it.
 // Usage: CATALOG_UPDATES_KEY=<key> bun scripts/release/updates.ts <feed dir>
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { digestOf, packageFiles, readRecord } from "./record.ts";
+import { digestOf, packageFiles, readRecord, type UpdateRecord } from "./record.ts";
 import { sha256, signList } from "./sign.ts";
 
 const root = join(import.meta.dirname, "../..");
@@ -28,11 +31,18 @@ const changes = () => {
   return changedAt;
 };
 
-export const updatesOf = (id: string, releasedAt: number) => {
+const day = 24 * 60 * 60 * 1000;
+/** When copies may start to count the day they wait. */
+export const waitsFrom = (changedAt: number, record: Pick<UpdateRecord, "follows" | "offeredNothing"> | undefined) => {
+  const follows = record?.follows ?? [];
+  return follows.length > 0 && follows.every((digest) => record?.offeredNothing?.includes(digest)) ? changedAt - day : changedAt;
+};
+
+export const updatesOf = (id: string, changedAt: number) => {
   const digest = digestOf(packageFiles(join(root, "packages", id)));
   const record = readRecord(id);
   const current = record?.digest === digest ? record : undefined;
-  return JSON.stringify({ version: 1, package: `@executor.sh/${id}`, digest, releasedAt, follows: current?.follows ?? [], holds: Object.keys(current?.holds ?? {}) });
+  return JSON.stringify({ version: 1, package: `@executor.sh/${id}`, digest, releasedAt: waitsFrom(changedAt, current), follows: current?.follows ?? [], holds: Object.keys(current?.holds ?? {}) });
 };
 
 if (import.meta.main) {

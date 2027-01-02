@@ -2,14 +2,20 @@
 // with their inputs, whether a call asks for approval and which service address it goes to. compare.ts
 // runs it once per version, each with the `apps` release that version pins. No account is used, no
 // credential is sent, and a tool's own requests are stopped before they leave.
-// Usage: bun describe.ts <package dir> <answers dir> <names file> <output file>
+// Usage: bun describe.ts <package dir> <answers dir> <names file> <output file> [<removed file>]
+//   <removed file>: { <address of an API description>: [paths in it] }. What a path names and the
+//   description no longer has is put back as an empty operation, for a version that cannot load without it.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const [dir, answers, namesFile, output] = process.argv.slice(2) as [string, string, string, string];
+import { putBack } from "./put-back.ts";
+import { sample } from "./sample.ts";
+
+const [dir, answers, namesFile, output, removedFile] = process.argv.slice(2) as [string, string, string, string, string?];
+const removed = removedFile === undefined ? {} : (JSON.parse(readFileSync(removedFile, "utf8")) as Record<string, string[]>);
 const { createAppHandler, hostContext, isolatedCacheSession } = await import(
   pathToFileURL(Bun.resolveSync("apps/host", dir)).href
 );
@@ -72,7 +78,9 @@ const saved = async (key: string, load: () => Promise<Response>) => {
     writeFileSync(`${file}.json`, JSON.stringify({ status: response.status, type: response.headers.get("content-type") }));
   }
   const { status, type } = JSON.parse(readFileSync(`${file}.json`, "utf8")) as { status: number; type: string | null };
-  return new Response(readFileSync(`${file}.body`), { status, headers: type === null ? {} : { "content-type": type } });
+  const body = readFileSync(`${file}.body`);
+  const named = status === 200 ? removed[key] : undefined;
+  return new Response(named === undefined ? body : JSON.stringify(putBack(JSON.parse(body.toString("utf8")), named)), { status, headers: type === null ? {} : { "content-type": type } });
 };
 let usedMcp = false;
 /** Where the tool being called sent its requests, also late ones. None of them leaves this process. */
@@ -146,57 +154,6 @@ const memoryCache = () => {
 const handler = createAppHandler((await import(join(dir, "index.ts"))).default);
 const ask = async (command: Json, accounts: Json, cache: unknown, approval?: Json): Promise<Json> =>
   (await handler(new Request("https://app.invalid", { method: "POST", body: JSON.stringify(command) }), { ...hostContext(accounts), cache, ...(approval === undefined ? {} : { approval }) })).json();
-
-/** The word a description offers for a field, as in `response is "accepted", "declined" or "tentative"`. */
-const offered = (key: string, ...descriptions: ReadonlyArray<unknown>) => {
-  const words = new RegExp(`\\b${RegExp.escape(key)}\\b[^."]{0,40}"([A-Za-z][\\w-]*)"`, "u");
-  for (const description of descriptions) if (typeof description === "string") {
-    const word = words.exec(`${key} ${description}`)?.[1] ?? words.exec(description)?.[1];
-    if (word !== undefined) return word;
-  }
-  return undefined;
-};
-
-/** The simplest input a schema accepts, or undefined when this cannot tell. `about` describes the tool. */
-const sample = (schema: Json, root: Json, about = "", depth = 0): unknown => {
-  if (depth > 12) return undefined;
-  if (typeof schema.$ref === "string") {
-    const target = schema.$ref.split("/").slice(1).reduce((at: any, key: string) => at?.[key.replaceAll("~1", "/").replaceAll("~0", "~")], root);
-    return target === undefined ? undefined : sample(target, root, about, depth + 1);
-  }
-  if ("const" in schema) return schema.const;
-  if ("default" in schema) return schema.default;
-  if (Array.isArray(schema.enum)) return schema.enum[0];
-  for (const key of ["anyOf", "oneOf"]) if (Array.isArray(schema[key])) return sample(schema[key][0], root, about, depth + 1);
-  const all = Array.isArray(schema.allOf) ? schema.allOf.map((part: Json) => sample(part, root, about, depth + 1)) : [];
-  const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
-  switch (type ?? (schema.properties || all.length > 0 ? "object" : undefined)) {
-    case "object":
-      return Object.assign(
-        {},
-        ...all.filter((part: unknown) => typeof part === "object"),
-        Object.fromEntries((schema.required ?? []).map((key: string) => [key, field(key, schema.properties?.[key] ?? {}, root, about, depth)])),
-      );
-    case "array":
-      return Array.from({ length: schema.minItems ?? 0 }, () => sample(schema.items ?? {}, root, about, depth + 1));
-    case "string":
-      return schema.format === "uuid" ? "00000000-0000-4000-8000-000000000000" : schema.format === "date-time" ? "2026-01-01T00:00:00Z" : schema.format === "date" ? "2026-01-01" : schema.format === "uri" ? "https://example.com" : schema.format === "email" ? "a@example.com" : "x".repeat(Math.max(1, schema.minLength ?? 1));
-    case "integer":
-    case "number":
-      return Math.max(1, schema.minimum ?? 1);
-    case "boolean":
-      return false;
-    case "null":
-      return null;
-    default:
-      return "x";
-  }
-};
-
-const field = (key: string, schema: Json, root: Json, about: string, depth: number) => {
-  const open = schema.type === "string" && !("const" in schema) && !("default" in schema) && !Array.isArray(schema.enum) && schema.format === undefined;
-  return (open ? offered(key, schema.description, about) : undefined) ?? sample(schema, root, about, depth + 1);
-};
 
 const declared = await ask({ operation: "requirements" }, { app: {}, user: {} }, memoryCache());
 if (!declared.ok) throw new Error(`requirements: ${JSON.stringify(declared.error).slice(0, 300)}`);
@@ -286,7 +243,20 @@ else {
   }
 }
 
+/** The API descriptions the package reads, the places in them it changes, and the inputs it fills in itself. */
+const described: Record<string, string[]> = {};
+const fills: { readonly in: string; readonly name: string }[] = [];
+if (existsSync(join(dir, "openapi.ts")))
+  for (const options of Object.values((await import(join(dir, "openapi.ts"))) as Record<string, Json>)) {
+    if (typeof options?.source?.url !== "string") continue;
+    const paths = ((options.patches ?? []) as { op: string; path: string }[]).map(({ op, path }) => (op === "add" ? path.slice(0, path.lastIndexOf("/")) : path));
+    (described[options.source.url] ??= []).push(...paths.filter((path) => path !== ""));
+    const used = new Set(Object.values<Json[]>(options.methods ?? {}).flatMap((parts) => parts.map(({ scheme }) => scheme as string)));
+    for (const [name, scheme] of Object.entries<Json>(options.securitySchemes ?? {}))
+      if (used.has(name) && scheme.type === "apiKey") fills.push({ in: scheme.in, name: scheme.name });
+  }
+
 // A request a tool sends after it answered still counts for that tool.
 await new Promise((resolve) => setTimeout(resolve, 250));
-writeFileSync(output, JSON.stringify({ requirements: declared.value, addresses: [...addresses].sort(), listings }, (_key, value) => (value instanceof Set ? [...value].sort() : value)));
+writeFileSync(output, JSON.stringify({ requirements: declared.value, addresses: [...addresses].sort(), listings, described, fills }, (_key, value) => (value instanceof Set ? [...value].sort() : value)));
 process.exit(0);

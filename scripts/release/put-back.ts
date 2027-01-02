@@ -1,0 +1,27 @@
+// A package may change a service's API description before it reads it, and names the places it changes.
+// When the service removes one of them, the package's tools stop loading. This gives the description
+// the named places back, so that such a version can still be compared with the one that repairs it.
+
+type Json = Record<string, unknown>;
+const isObject = (value: unknown): value is Json => value !== null && typeof value === "object" && !Array.isArray(value);
+const methods = new Set(["get", "put", "post", "delete", "options", "head", "patch", "trace"]);
+
+/** The description with every place `paths` (JSON pointers) names and it lacks. What it has stays as it is. */
+export const putBack = (description: unknown, paths: ReadonlyArray<string>): unknown => {
+  const result: unknown = structuredClone(description);
+  paths.forEach((path, at) => {
+    const keys = path.split("/").slice(1).map((key) => key.replaceAll("~1", "/").replaceAll("~0", "~"));
+    let inside: unknown = result;
+    keys.forEach((key, depth) => {
+      if (!isObject(inside)) return;
+      if (!Object.hasOwn(inside, key)) {
+        const operation = keys[0] === "paths" && depth === 2 && methods.has(key);
+        inside[key] = operation
+          ? { operationId: `removedOperation${at}`, responses: { "200": { description: "Removed by the service" } } }
+          : key === "parameters" || key === "security" ? [] : {};
+      }
+      inside = inside[key];
+    });
+  });
+  return result;
+};

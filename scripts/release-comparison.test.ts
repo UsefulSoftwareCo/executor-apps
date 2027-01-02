@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { approvalRules, asksAtLeastAsMuch } from "./release/approvals.ts";
-import { differences, standInTools, type Description } from "./release/compare.ts";
+import { differences, differencesAfterRepair, standInTools, type Description } from "./release/compare.ts";
+import { putBack } from "./release/put-back.ts";
+import { sample } from "./release/sample.ts";
+import { waitsFrom } from "./release/updates.ts";
 
 const tool = { inputSchema: { type: "object", properties: { id: { type: "string", description: "The ID" } } }, readOnly: true, approval: "runs" };
 const slot = (change: object = {}) => ({
@@ -94,4 +97,82 @@ test("the stand-in server offers the names a package treats in its own way", () 
   for (const name of ["search", "get-page", "dropTable", "desk_app_list_things"]) assert.ok(names.includes(name), name);
   const many = Array.from({ length: 900 }, (_, at) => `tool__${at}`);
   assert.ok(standInTools([`hide(${JSON.stringify(many)})`], "desk-app").includes("tool__899"));
+});
+
+const described = (input: object, change: object = {}) => ({ inputSchema: { type: "object", properties: { input: { type: "object", properties: input, required: Object.keys(input), additionalProperties: false } } }, readOnly: false, approval: "asks", reaches: ["https://desk.example"], ...change });
+const place = (fields: object, required: string[] = []) => ({ type: "object", properties: fields, required, additionalProperties: false });
+const text = { type: "string" };
+const write = described({ headers: place({ "X-Api-Key": text, language: text }, ["language"]) });
+const filling = (tools: Record<string, object>, change: object = {}): Description => ({ ...version({ tools }), fills: [{ in: "header", name: "x-api-key" }], ...change });
+const repaired = (old: Record<string, object>, now: Record<string, object>, options: { put?: Record<string, object>; accepted?: string[]; change?: object } = {}) =>
+  differencesAfterRepair([filling({ ...old, ...options.put }), filling({ ...now, ...options.put }, options.change)], filling(now, options.change), options.accepted);
+
+test("a repair that keeps what the tools were has no differences", () => {
+  assert.deepEqual(repaired({ write, read: tool }, { write, read: tool }), []);
+  assert.deepEqual(repaired({ write }, { write }, { put: { removedOperation1: described({}) } }), [], "an operation only the put-back description has");
+});
+
+test("a repair may drop the field the app fills in and add fields that may be left out", () => {
+  assert.deepEqual(repaired({ write }, { write: described({ headers: place({ language: text }, ["language"]) }) }), []);
+  assert.deepEqual(repaired({ write }, { write: described({ headers: place({ language: text, region: text }, ["language"]) }) }), []);
+  const onlyKey = described({ headers: place({ "x-api-key": text }, ["x-api-key"]) });
+  assert.deepEqual(repaired({ write: onlyKey }, { write: described({}) }), []);
+});
+
+const repairs: Record<string, ReadonlyArray<string>> = {
+  "another field that is gone": repaired({ write }, { write: described({ headers: place({ "X-Api-Key": text }) }) }),
+  "the app's field gone from another place": repaired({ write: described({ query: place({ "x-api-key": text }) }) }, { write: described({ query: place({}) }) }),
+  "a field that is now required": repaired({ write }, { write: described({ headers: place({ "X-Api-Key": text, language: text, region: text }, ["language", "region"]) }) }),
+  "an optional field that is now required": repaired({ write }, { write: described({ headers: place({ "X-Api-Key": text, language: text }, ["X-Api-Key", "language"]) }) }, { change: { fills: [] } }),
+  "a field that takes something else": repaired({ write }, { write: described({ headers: place({ language: { type: "number" } }, ["language"]) }) }),
+  "a field named where any was taken": repaired(
+    { write: described({ body: { type: "object", properties: {} } }) },
+    { write: described({ body: { type: "object", properties: { note: text } } }) },
+  ),
+  "a tool that no longer asks": repaired({ write }, { write: { ...write, approval: "runs" } }),
+  "a tool that asks now": repaired({ write: { ...write, approval: "runs" } }, { write }),
+  "a change nobody saw ask, in both": repaired({ write: { ...write, approval: "unknown" } }, { write: { ...write, approval: "unknown" } }),
+  "a tool at another address": repaired({ write }, { write: { ...write, reaches: ["https://other.example"] } }),
+  "a tool that starts making changes": repaired({ read: tool }, { read: { ...tool, readOnly: false } }),
+  "a tool that is gone": repaired({ write, read: tool }, { write }),
+  "a new tool, even one that only reads": repaired({ write }, { write, read: tool }),
+  "a tool that is another one without what the service removed": differencesAfterRepair([filling({ write }), filling({ write })], filling({ write: { ...write, approval: "runs" } })),
+  "a version that still lists nothing": differencesAfterRepair([{ ...version({ complete: false }) }, filling({ write })], filling({ write })),
+  "a new service address": differencesAfterRepair([filling({ write }), { ...filling({ write }), requirements: version({ accounts: slot({ hosts: ["desk.example", "files.example"] }) }).requirements }], filling({ write })),
+};
+for (const [name, found] of Object.entries(repairs))
+  test(`after a repair, ${name} is a difference`, () => assert.notDeepEqual(found, []));
+
+test("an accepted input change covers only that tool's input", () => {
+  const other = described({ headers: place({ language: { type: "number" } }, ["language"]) });
+  assert.deepEqual(repaired({ write }, { write: other }, { accepted: ["write"] }), []);
+  assert.notDeepEqual(repaired({ write, send: write }, { write: other, send: other }, { accepted: ["write"] }), []);
+  assert.notDeepEqual(repaired({ write }, { write: { ...other, approval: "runs" } }, { accepted: ["write"] }), []);
+});
+
+test("only what the description lacks is put back", () => {
+  const description = { paths: { "/notes/{id}": { get: { operationId: "getNote", parameters: [{ name: "id" }] } } } };
+  const put = putBack(description, ["/paths/~1notes~1{id}/get/parameters", "/paths/~1notes~1{id}/options", "/paths/~1old/post/parameters"]) as any;
+  assert.deepEqual(put.paths["/notes/{id}"].get, description.paths["/notes/{id}"].get);
+  assert.ok(put.paths["/notes/{id}"].options.responses);
+  assert.deepEqual(put.paths["/old"].post.parameters, []);
+  assert.equal("/old" in description.paths, false, "the service's own answer stays as it was");
+});
+
+test("a sample reaches the approval of tools with variants, patterns and fixed fields", () => {
+  const body = { $ref: "#/$defs/Body" };
+  const root = {
+    $defs: { Body: { type: "object", properties: { name: { $ref: "#/$defs/Name", minLength: 2 }, id: { type: "string", pattern: "^order_[a-z0-9]{4}$" }, item: { oneOf: [{ type: "object", properties: { kind: { const: "a" } } }] }, parts: { type: "object", minProperties: 1, additionalProperties: { type: "string" } } }, required: ["name", "id", "item", "parts"] }, Name: { type: "string" } },
+  };
+  const schema = { type: "object", properties: { body: {}, id: { type: "string" } }, required: ["body"], anyOf: [{ properties: { body } }] };
+  assert.deepEqual(sample(schema, root), { body: { name: "xx", id: "order_aaaa", item: { kind: "a" }, parts: { x0: "x" } } });
+});
+
+test("only copies that have no tool to lose skip the day of waiting", () => {
+  const day = 24 * 60 * 60 * 1000;
+  assert.equal(waitsFrom(5 * day, { follows: ["a", "b"], offeredNothing: ["a", "b"] }), 4 * day);
+  assert.equal(waitsFrom(5 * day, { follows: ["a", "b"], offeredNothing: ["a"] }), 5 * day);
+  assert.equal(waitsFrom(5 * day, { follows: ["a"] }), 5 * day);
+  assert.equal(waitsFrom(5 * day, { follows: [], offeredNothing: [] }), 5 * day);
+  assert.equal(waitsFrom(5 * day, undefined), 5 * day);
 });

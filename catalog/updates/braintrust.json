@@ -1,13 +1,19 @@
 {
   "digest": "8c63f63558a88b547bbd5f30a31ff24c93119dd75c2717c45d67a1a89c512621",
-  "follows": [],
+  "follows": [
+    "e8c7598ed6c8a6217f86a27464a52b8dfdf176f78999c8c2d52faa9b97a876c0"
+  ],
   "holds": {
     "58e8e4eb31bac94ba1c736e3a49725f1f4fbdcbf22dce427dccf1e99fe4c28dc": [
-      "not compared"
-    ],
-    "e8c7598ed6c8a6217f86a27464a52b8dfdf176f78999c8c2d52faa9b97a876c0": [
-      "braintrust: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
-      "braintrust: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
+      "braintrust: apiKey: new tool functions.postFunctionIdInvoke",
+      "braintrust: apiKey: new tool proxy.proxychatCompletions",
+      "braintrust: apiKey: new tool proxy.proxycompletions",
+      "braintrust: apiKey: new tool proxy.proxyauto",
+      "braintrust: apiKey: new tool proxy.proxyPath",
+      "and 7 more"
     ]
-  }
+  },
+  "offeredNothing": [
+    "e8c7598ed6c8a6217f86a27464a52b8dfdf176f78999c8c2d52faa9b97a876c0"
+  ]
 }

@@ -23,6 +23,8 @@ export interface UpdateRecord {
   readonly follows: ReadonlyArray<string>;
   /** Earlier versions whose copies stay, each with the reasons. */
   readonly holds: Readonly<Record<string, ReadonlyArray<string>>>;
+  /** Those of `follows` that offer no tool any more: a copy of one has none to lose. */
+  readonly offeredNothing?: ReadonlyArray<string>;
 }
 
 /** The files the feed publishes for a package, in path order. */
@@ -60,6 +62,15 @@ const earlierVersions = (name: string, current: string, into: string) => {
 
 const notCompared = "not compared";
 
+/**
+ * Input changes a person has looked at, in accepted.json: package, the exact version moved to, and
+ * the tools. They count only for earlier versions that offer no tool any more (compare.ts).
+ */
+const acceptedFor = (name: string, digest: string): ReadonlyArray<string> => {
+  const entry = (JSON.parse(readFileSync(join(import.meta.dirname, "accepted.json"), "utf8")) as Record<string, { readonly to: string; readonly tools: ReadonlyArray<string> }>)[name];
+  return entry?.to === digest ? entry.tools : [];
+};
+
 /** CI compares several versions at once; a shared computer does one after another. */
 const places = process.env.CI === undefined ? 1 : 4;
 const waiting: Array<() => void> = [];
@@ -84,18 +95,22 @@ export const recordOf = async (name: string, wanted: (commit: string, digest: st
   try {
     const follows: string[] = [];
     const holds: Record<string, ReadonlyArray<string>> = {};
+    const offeredNothing: string[] = [];
     const judged = await Promise.all(
       [...earlierVersions(name, digest, work)].map(async ([earlier, source]) => {
-        if (!wanted(basename(source), earlier)) return [earlier, [notCompared]] as const;
-        const reasons = await inTurn(() => compareVersions(source, dir)).catch((error: unknown) => [`could not be compared: ${String(error).split("\n")[0]!.slice(0, 200)}`]);
-        return [earlier, reasons] as const;
+        if (!wanted(basename(source), earlier)) return [earlier, [notCompared], false] as const;
+        const { reasons, offeredNothing } = await inTurn(() => compareVersions(source, dir, acceptedFor(name, digest))).catch((error: unknown) => ({ offeredNothing: false, reasons: [`could not be compared: ${String(error).split("\n")[0]!.slice(0, 200)}`] }));
+        return [earlier, reasons, offeredNothing] as const;
       }),
     );
-    for (const [earlier, reasons] of judged) {
-      if (reasons.length === 0) follows.push(earlier);
+    for (const [earlier, reasons, nothing] of judged) {
+      if (reasons.length === 0) {
+        follows.push(earlier);
+        if (nothing) offeredNothing.push(earlier);
+      }
       else holds[earlier] = reasons.length > 5 ? [...reasons.slice(0, 5), `and ${reasons.length - 5} more`] : reasons;
     }
-    return { digest, follows: follows.sort(), holds: Object.fromEntries(Object.entries(holds).sort(([a], [b]) => (a < b ? -1 : 1))) };
+    return { digest, follows: follows.sort(), holds: Object.fromEntries(Object.entries(holds).sort(([a], [b]) => (a < b ? -1 : 1))), ...(offeredNothing.length === 0 ? {} : { offeredNothing: offeredNothing.sort() }) };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -125,8 +140,10 @@ if (import.meta.main) {
     }
     const found = await recordOf(name, (_commit, digest) => recorded.follows.includes(digest));
     const unproven = recorded.follows.filter((digest) => !found.follows.includes(digest));
+    const offering = (recorded.offeredNothing ?? []).filter((digest) => !(found.offeredNothing ?? []).includes(digest));
+    for (const digest of offering) console.error(`${name}: ${digest.slice(0, 12)} is recorded as offering no tool, which the comparison does not find`);
     for (const digest of unproven) console.error(`${name}: ${digest.slice(0, 12)} may not move by itself: ${(found.holds[digest] ?? ["main never published it"]).join("; ")}`);
-    if (unproven.length > 0) failed = true;
+    if (unproven.length + offering.length > 0) failed = true;
     else console.log(`${name}: ${recorded.follows.length} earlier versions checked`);
   };
   // A few packages at a time, so that their earlier versions don't all lie on the disk at once.

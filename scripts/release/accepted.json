@@ -1,0 +1,6 @@
+{
+  "elevenlabs": {
+    "to": "7f15e39b700d745def8fe44b5e0ab40ea6f38beeab7eaff9fb97c1b61f3ca85b",
+    "tools": ["soundGeneration.postSoundGeneration", "workspace.getWorkspaceAuditLogs", "smb.listResellerWorkspaces"]
+  }
+}
