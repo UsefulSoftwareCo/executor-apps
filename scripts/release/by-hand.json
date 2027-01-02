@@ -1,0 +1,56 @@
+{
+  "agentql": {
+    "from": [
+      "30808299a667964114139ec8234c7866a5cea6c85231a1c995a73658db24310c"
+    ],
+    "to": "1bcbd1a206448a8bc3ef90dc429b8aadf90f5bf8d7ad977901c4fb55a5b03c11",
+    "why": "AgentQL's description lacks places this version names, so it loads no tool. With them put back, every tool is the same."
+  },
+  "braintrust": {
+    "from": [
+      "e8c7598ed6c8a6217f86a27464a52b8dfdf176f78999c8c2d52faa9b97a876c0"
+    ],
+    "to": "8c63f63558a88b547bbd5f30a31ff24c93119dd75c2717c45d67a1a89c512621",
+    "why": "Braintrust removed places in its description that this version names, so it loads no tool. With them put back, every tool is the same."
+  },
+  "brandfetch": {
+    "from": [
+      "37752eaa7e76831b65a40141c24a0e68b4669d0d6a27d1467321dbbd01aea139",
+      "3c5ba10bd2326dc402b665bdb84f9dbf86dec2cc54935850a43b8a6524dafe91"
+    ],
+    "to": "238e832f73eecf4ec415d80fda6fbbdec385074f5d3dbf597ae30d5b2d79356a",
+    "why": "Brandfetch changed a place in its description that these versions name, so they load no tool. With it put back, every tool is the same."
+  },
+  "elevenlabs": {
+    "from": [
+      "3692d86640196be0ac52f346a30d842e12815244ee04fa23fb2cae4f7224647f",
+      "a1a9569d5eb474e55e1ff007ba052a28cdb302042df2871b7f6d2a2a332b727b"
+    ],
+    "to": "7f15e39b700d745def8fe44b5e0ab40ea6f38beeab7eaff9fb97c1b61f3ca85b",
+    "why": "ElevenLabs removed parameters of two speech-to-speech operations these versions name, so they load no tool. With them put back, every tool asks for approval as before. Inputs lose only the key header, which the app fills in, or gain optional fields; sound generation, the audit log and the reseller list follow the service's current inputs."
+  },
+  "logodev": {
+    "from": [
+      "723fbb7f37d09e4344f1c254a59529bb924792efc6f4016ecb9d590e324e09cb",
+      "e039aa36afe4b5f63f70629a41fae6dcc65de10daa9526d2ecec51981f8a6cc7"
+    ],
+    "to": "226d23a66635bdbaa96422fe9a3a5e5d19111ede8e683e9273e1bbb9eaa3bbca",
+    "why": "Logo.dev removed two places in its description that these versions name, so they load no tool. With them put back, every tool is the same."
+  },
+  "mistralai": {
+    "from": [
+      "3e22b263c71c498bb3abe4ff85cbca7de24544767cf976a711ddd85e2cc8df9e",
+      "4f89943652eb914f5f1c4edf64a9bbf1840e9fa7445e576f9768cddbcaa6f204"
+    ],
+    "to": "899bdeb3b6ccf3e659da2076ba556af4994b3858418fa0747d81b99a5dcdd1e8",
+    "why": "Mistral serves its description as YAML now and removed a place these versions name, so they load no tool. Read as JSON with that place put back, every tool is the same, and one new tool asks for approval."
+  },
+  "oura": {
+    "from": [
+      "233d8467a326643e181324349cc5e6637bb2cc7fdec53c8a2de7a2c25240f6c8",
+      "a8f09632db94a5963a9d8358c0caef4f9f6f2477a0f10c405c0e23421ce2ce4a"
+    ],
+    "to": "a691e5d6f4a1ab1bd96ea02727bb9bd6486c0e97b757d7a843d5daae45cc1ca9",
+    "why": "Oura deletes its description with every release, so these versions load no tool. Read from the current one, every tool is the same."
+  }
+}

@@ -1,14 +1,12 @@
 {
   "digest": "1bcbd1a206448a8bc3ef90dc429b8aadf90f5bf8d7ad977901c4fb55a5b03c11",
-  "follows": [],
+  "follows": [
+    "30808299a667964114139ec8234c7866a5cea6c85231a1c995a73658db24310c"
+  ],
   "holds": {
     "047c6aa3ea41ae8882e770dd25233df8f56859cca53c790f7f0f242d70010ef6": [
       "agentql: apiKey: its tools could not all be listed (earlier version: api: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
       "agentql: apiKey, two accounts: its tools could not all be listed (earlier version: api: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
-    ],
-    "30808299a667964114139ec8234c7866a5cea6c85231a1c995a73658db24310c": [
-      "agentql: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
-      "agentql: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }

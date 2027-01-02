@@ -60,6 +60,22 @@ const earlierVersions = (name: string, current: string, into: string) => {
 
 const notCompared = "not compared";
 
+/** Earlier versions a person compared, with the one version their copies may move to. */
+interface ByHand {
+  readonly from: ReadonlyArray<string>;
+  readonly to: string;
+  readonly why: string;
+}
+/**
+ * Some versions offer no tool any more because the service changed or removed what they read, so the
+ * comparison has nothing to hold against the repaired version. A person compares those tool by tool
+ * and names them in by-hand.json. An entry counts for exactly these versions of this app, and only
+ * while the comparison finds nothing else than that the earlier version's tools don't load.
+ */
+export const comparedByHand = (entries: Readonly<Record<string, ByHand>>, name: string, earlier: string, digest: string, reasons: ReadonlyArray<string>) =>
+  Object.hasOwn(entries, name) && entries[name]!.to === digest && entries[name]!.from.includes(earlier) &&
+  reasons.every((reason) => /^[^"{]*: its tools could not all be listed \(earlier version: /u.test(reason));
+
 /** CI compares several versions at once; a shared computer does one after another. */
 const places = process.env.CI === undefined ? 1 : 4;
 const waiting: Array<() => void> = [];
@@ -91,8 +107,9 @@ export const recordOf = async (name: string, wanted: (commit: string, digest: st
         return [earlier, reasons] as const;
       }),
     );
+    const byHand = JSON.parse(readFileSync(join(import.meta.dirname, "by-hand.json"), "utf8")) as Record<string, ByHand>;
     for (const [earlier, reasons] of judged) {
-      if (reasons.length === 0) follows.push(earlier);
+      if (reasons.length === 0 || comparedByHand(byHand, name, earlier, digest, reasons)) follows.push(earlier);
       else holds[earlier] = reasons.length > 5 ? [...reasons.slice(0, 5), `and ${reasons.length - 5} more`] : reasons;
     }
     return { digest, follows: follows.sort(), holds: Object.fromEntries(Object.entries(holds).sort(([a], [b]) => (a < b ? -1 : 1))) };

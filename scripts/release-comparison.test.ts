@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { approvalRules, asksAtLeastAsMuch } from "./release/approvals.ts";
 import { differences, standInTools, type Description } from "./release/compare.ts";
+import { comparedByHand } from "./release/record.ts";
 
 const tool = { inputSchema: { type: "object", properties: { id: { type: "string", description: "The ID" } } }, readOnly: true, approval: "runs" };
 const slot = (change: object = {}) => ({
@@ -94,4 +95,20 @@ test("the stand-in server offers the names a package treats in its own way", () 
   for (const name of ["search", "get-page", "dropTable", "desk_app_list_things"]) assert.ok(names.includes(name), name);
   const many = Array.from({ length: 900 }, (_, at) => `tool__${at}`);
   assert.ok(standInTools([`hide(${JSON.stringify(many)})`], "desk-app").includes("tool__899"));
+});
+
+test("a version compared by hand may move only to the one version named, while its tools don't load", () => {
+  const entries = { desk: { from: ["old"], to: "new", why: "a reason" } };
+  const gone = "desk: apiKey, two accounts: its tools could not all be listed (earlier version: no answer)";
+  assert.equal(comparedByHand(entries, "desk", "old", "new", [gone, gone]), true);
+  for (const [name, earlier, digest, reasons] of [
+    ["other", "old", "new", [gone]],
+    ["toString", "old", "new", [gone]],
+    ["desk", "older", "new", [gone]],
+    ["desk", "old", "newer", [gone]],
+    ["desk", "old", "new", [gone, "desk: apiKey: list is gone"]],
+    ["desk", "old", "new", ["its sign-in, service addresses or account setup differ"]],
+    ["desk", "old", "new", ["desk: apiKey: its tools could not all be listed (no answer)"]],
+    ["desk", "old", "new", ["not compared"]],
+  ] as const) assert.equal(comparedByHand(entries, name, earlier, digest, reasons), false, `${name} ${earlier} ${digest} ${reasons}`);
 });

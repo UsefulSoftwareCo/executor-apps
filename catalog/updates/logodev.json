@@ -1,14 +1,8 @@
 {
   "digest": "226d23a66635bdbaa96422fe9a3a5e5d19111ede8e683e9273e1bbb9eaa3bbca",
-  "follows": [],
-  "holds": {
-    "723fbb7f37d09e4344f1c254a59529bb924792efc6f4016ecb9d590e324e09cb": [
-      "logodev: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
-      "logodev: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
-    ],
-    "e039aa36afe4b5f63f70629a41fae6dcc65de10daa9526d2ecec51981f8a6cc7": [
-      "logodev: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
-      "logodev: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
-    ]
-  }
+  "follows": [
+    "723fbb7f37d09e4344f1c254a59529bb924792efc6f4016ecb9d590e324e09cb",
+    "e039aa36afe4b5f63f70629a41fae6dcc65de10daa9526d2ecec51981f8a6cc7"
+  ],
+  "holds": {}
 }

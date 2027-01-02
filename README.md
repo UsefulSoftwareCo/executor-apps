@@ -93,6 +93,12 @@ is held, with the reason. The pull request workflow compares again what a record
 a record the new version is published as usual, and installed apps stay on theirs. Fields that take
 one of a few words, such as a region, get theirs from `scripts/release/fields.json`.
 
+When a service changes or removes what a version reads, that version may offer no tool any more, and
+nothing is left to compare. Then a person compares it with the repaired version tool by tool, on the
+description with the removed places put back, and names both exact versions with the reason in
+`scripts/release/by-hand.json`. An entry counts for no other version, and only while the earlier one's
+tools don't load.
+
 `scripts/release/updates.ts` adds the records to the built feed as `updates/<id>.json` and lists them
 in `updates.json`, signed with a key that only the publish job on `main` can read. No package's code
 runs in that job. `key-guard`, which `main` requires, judges the workflows of every pull request with
