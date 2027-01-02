@@ -1,0 +1,8 @@
+import type { AppIcon } from "apps";
+
+export const icons: readonly AppIcon[] = [
+  {
+    "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJGZXRjaEdyaWQiPjx0aXRsZT5GZXRjaEdyaWQ8L3RpdGxlPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE0IiBmaWxsPSIjMEYxNzJBIi8+PHJlY3QgeD0iMTEiIHk9IjExIiB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHJ4PSI0IiBmaWxsPSIjMzhCREY4Ii8+PHJlY3QgeD0iMzUiIHk9IjExIiB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHJ4PSI0IiBmaWxsPSIjMzREMzk5Ii8+PHJlY3QgeD0iMTEiIHk9IjM1IiB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHJ4PSI0IiBmaWxsPSIjODE4Q0Y4Ii8+PHJlY3QgeD0iMzUiIHk9IjM1IiB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHJ4PSI0IiBmaWxsPSIjMzhCREY4IiBmaWxsLW9wYWNpdHk9IjAuMzgiLz48L3N2Zz4=",
+    "mimeType": "image/svg+xml"
+  }
+];

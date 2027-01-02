@@ -599,6 +599,7 @@
   {"id": "scrapecreators", "category": "ai web scraping"},
   {"id": "groundsocial", "category": "ai web scraping"},
   {"id": "limecrawl", "category": "ai web scraping"},
+  {"id": "fetchgrid", "category": "ai web scraping"},
   {"id": "proabono", "category": "ecommerce"},
   {"id": "salesflare", "category": "crm"},
   {"id": "temporal", "category": "developer tools"},
