@@ -1,9 +1,14 @@
 {
-  "digest": "ef6ff8f0b46ebf9c5b86c1012e5fd56b7d4f015ac5ed1e803a23d3bd41726678",
+  "digest": "4f18055b40871478a2e3ce4548ffe1db0d9efd55cda1259b4085e627de7af429",
   "follows": [],
   "holds": {
     "05f223356784c43a5b3da1d0a0d8d5f3ab7c235ffc682e6f742c2e79e75d036e": [
-      "not compared"
+      "avalara: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})",
+      "avalara: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})"
+    ],
+    "ef6ff8f0b46ebf9c5b86c1012e5fd56b7d4f015ac5ed1e803a23d3bd41726678": [
+      "avalara: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
+      "avalara: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})"
     ]
   }
 }

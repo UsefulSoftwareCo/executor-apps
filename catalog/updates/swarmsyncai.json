@@ -1,9 +1,14 @@
 {
-  "digest": "ad392c87683783014f9e4e8c934e7b857190ced1101b1030b1fe2d531763f22e",
+  "digest": "43136b8f31870e3dd79c7c0cf243726ce07328ea6b6b4f0073858c9ed09eb835",
   "follows": [],
   "holds": {
     "5b390f111654335c15080db0e92db98df55f4443e3d98f918b4c13731118a796": [
-      "not compared"
+      "swarmsync: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})",
+      "swarmsync: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})"
+    ],
+    "ad392c87683783014f9e4e8c934e7b857190ced1101b1030b1fe2d531763f22e": [
+      "swarmsync: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
+      "swarmsync: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})"
     ]
   }
 }

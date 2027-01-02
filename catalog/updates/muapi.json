@@ -1,9 +1,14 @@
 {
-  "digest": "34b0c395615fe822f1e322a96e71dad42afb015c5194107ddc1c39ccd701b735",
+  "digest": "73ac23792bc7caa1bbb6438c7272c4f75cfd49f2942195072010e7e5e63718c1",
   "follows": [],
   "holds": {
     "13382080d0921c3a064f2f1733539a44c87675a874b3e1f53fb8a194e2e17d74": [
-      "not compared"
+      "muapi: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "muapi: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+    ],
+    "34b0c395615fe822f1e322a96e71dad42afb015c5194107ddc1c39ccd701b735": [
+      "muapi: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "muapi: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }

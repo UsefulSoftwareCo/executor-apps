@@ -1,9 +1,14 @@
 {
-  "digest": "5399f2b6bb06a38de2ad2fd8a0532e3ab00a839e9e46759f6559af2bc5cc9062",
+  "digest": "252eae91fb623a4bb2bed49b48f9f121d880a275aa01b2792c58161fc5c07c34",
   "follows": [],
   "holds": {
     "29d4e9e6a07bc75e910ae7857d90faea4c15193a487c31445891520a54eb43a0": [
-      "not compared"
+      "redo: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})",
+      "redo: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})"
+    ],
+    "5399f2b6bb06a38de2ad2fd8a0532e3ab00a839e9e46759f6559af2bc5cc9062": [
+      "redo: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
+      "redo: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})"
     ]
   }
 }

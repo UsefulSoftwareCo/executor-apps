@@ -2,7 +2,7 @@
 
 Programmable email and SMS for developers and testing: create disposable or persistent inboxes, send and receive email, wait for messages, manage contacts, templates, webhooks, domains, phone numbers and attachments.
 
-**Interface:** OpenAPI. MailSlurp's own OpenAPI 3 document, served by the API at <https://api.mailslurp.com/v2/api-docs>. Every mutation requires approval. The spec's MCP transport (`/mcp`), MCP OAuth and `.well-known` discovery endpoints are removed because they are not REST operations.
+**Interface:** OpenAPI. MailSlurp's own OpenAPI 3 document, served by the API at <https://api.mailslurp.com/v2/api-docs>. Every mutation requires approval.
 
 **Auth:** API key. Create one in the MailSlurp dashboard under Settings > Developers (<https://app.mailslurp.com/settings/developers/>). It is sent in the `x-api-key` header to `api.mailslurp.com`.
 

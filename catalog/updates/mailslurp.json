@@ -1,9 +1,14 @@
 {
-  "digest": "54144e0cef7fe2a833241fe4e8d7b2bd2498c5371a2f1f9de8fa09ad1fef6758",
+  "digest": "a03d8eaeae88fd7cfea0e2d9377678599e0a3395a7116b7b8d1a080372028ea6",
   "follows": [],
   "holds": {
+    "54144e0cef7fe2a833241fe4e8d7b2bd2498c5371a2f1f9de8fa09ad1fef6758": [
+      "mailslurp: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "mailslurp: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
+    ],
     "d7fcf1bc3e0500aac809a644078d7a9e90d4e2cba3f859196b34a552dd3d534e": [
-      "not compared"
+      "mailslurp: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "mailslurp: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }
