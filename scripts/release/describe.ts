@@ -23,8 +23,9 @@ const mcpNames = JSON.parse(readFileSync(namesFile, "utf8")) as string[];
 const secret = "not-a-real-credential";
 
 type Json = Record<string, any>;
-/** `problem` says why some tools are missing. */
-type Listing = { readonly problem?: string; readonly tools: Record<string, Json> };
+/** `problem` says why some tools are missing; `fills` names the inputs the package fills in itself. */
+type Filled = { readonly in: string; readonly name: string };
+type Listing = { readonly problem?: string; readonly tools: Record<string, Json>; readonly fills?: ReadonlyArray<Filled> };
 
 /** How the stand-in MCP server marks its tools; a package may treat each kind differently. */
 const mcpKinds = { reads: { readOnlyHint: true }, writes: { readOnlyHint: false, destructiveHint: true }, unmarked: undefined };
@@ -68,19 +69,24 @@ const download = async (load: () => Promise<Response>) => {
     await new Promise((resolve) => setTimeout(resolve, attempt * 2_000));
   }
 };
-/** Both versions see the same answer: the first to ask gets it from the service. */
+/** What was put back into each API description, because it lacked that. */
+const restored: Record<string, ReadonlyArray<string>> = {};
+/** Both versions see the same answer, a failure too: the first to ask gets it from the service. */
 const saved = async (key: string, load: () => Promise<Response>) => {
   addresses.add(`description from ${new URL(key).origin}`);
   const file = join(answers, createHash("sha256").update(key).digest("hex"));
   if (!existsSync(`${file}.json`)) {
-    const { response, body } = await download(load);
-    writeFileSync(`${file}.body`, body);
-    writeFileSync(`${file}.json`, JSON.stringify({ status: response.status, type: response.headers.get("content-type") }));
+    const answer = await download(load).catch((error: unknown) => ({ failed: String(error) }));
+    if ("body" in answer) writeFileSync(`${file}.body`, answer.body);
+    writeFileSync(`${file}.json`, JSON.stringify("body" in answer ? { status: answer.response.status, type: answer.response.headers.get("content-type") } : answer));
   }
-  const { status, type } = JSON.parse(readFileSync(`${file}.json`, "utf8")) as { status: number; type: string | null };
+  const { failed, status, type } = JSON.parse(readFileSync(`${file}.json`, "utf8")) as { failed?: string; status: number; type: string | null };
+  if (failed !== undefined) throw new TypeError(failed);
   const body = readFileSync(`${file}.body`);
   const named = status === 200 ? removed[key] : undefined;
-  return new Response(named === undefined ? body : JSON.stringify(putBack(JSON.parse(body.toString("utf8")), named)), { status, headers: type === null ? {} : { "content-type": type } });
+  const put = named === undefined ? undefined : putBack(JSON.parse(body.toString("utf8")), named);
+  if (put !== undefined) restored[key] = put.restored;
+  return new Response(put === undefined ? body : JSON.stringify(put.description), { status, headers: type === null ? {} : { "content-type": type } });
 };
 let usedMcp = false;
 /** Where the tool being called sent its requests, also late ones. None of them leaves this process. */
@@ -217,15 +223,35 @@ const list = async (methods: Record<string, string>, copies = 1): Promise<Listin
   };
 };
 
+/** The API descriptions the package reads, and the places in them it changes. */
+const sources: Json[] = existsSync(join(dir, "openapi.ts"))
+  ? Object.values((await import(join(dir, "openapi.ts"))) as Record<string, Json>).filter((options) => typeof options?.source?.url === "string")
+  : [];
+const described: Record<string, string[]> = {};
+for (const { source, patches } of sources) {
+  const paths = ((patches ?? []) as { op: string; path: string }[]).map(({ op, path }) => (op === "add" ? path.slice(0, path.lastIndexOf("/")) : path));
+  (described[source.url] ??= []).push(...paths.filter((path) => path !== ""));
+}
+/** The inputs every tool of a sign-in method has filled in: those that each description it reads fills in for it. */
+const filledBy = (methods: Record<string, string>): ReadonlyArray<Filled> => {
+  const [method, ...others] = Object.values(methods);
+  if (method === undefined || others.length > 0) return [];
+  const [first, ...rest] = sources.map(({ methods, securitySchemes }) =>
+    ((methods?.[method] ?? []) as Json[]).map(({ scheme }) => securitySchemes?.[scheme] as Json | undefined).filter((scheme) => scheme?.type === "apiKey").map((scheme) => ({ in: scheme!.in as string, name: scheme!.name as string })),
+  );
+  return (first ?? []).filter((one) => rest.every((fills) => fills.some((other) => other.in === one.in && other.name === one.name)));
+};
+
 const listings: Record<string, Listing> = {};
 const run = async (label: string, methods: Record<string, string>, copies = 1) => {
   usedMcp = false;
   mcpKind = "reads";
-  listings[label] = await list(methods, copies);
+  const fills = filledBy(methods);
+  listings[label] = { ...(await list(methods, copies)), fills };
   if (usedMcp)
     for (const kind of ["writes", "unmarked"] as const) {
       mcpKind = kind;
-      listings[`${label} (${kind})`] = await list(methods, copies);
+      listings[`${label} (${kind})`] = { ...(await list(methods, copies)), fills };
     }
 };
 // Every combination of sign-in methods, and two accounts where a person may link several.
@@ -243,20 +269,7 @@ else {
   }
 }
 
-/** The API descriptions the package reads, the places in them it changes, and the inputs it fills in itself. */
-const described: Record<string, string[]> = {};
-const fills: { readonly in: string; readonly name: string }[] = [];
-if (existsSync(join(dir, "openapi.ts")))
-  for (const options of Object.values((await import(join(dir, "openapi.ts"))) as Record<string, Json>)) {
-    if (typeof options?.source?.url !== "string") continue;
-    const paths = ((options.patches ?? []) as { op: string; path: string }[]).map(({ op, path }) => (op === "add" ? path.slice(0, path.lastIndexOf("/")) : path));
-    (described[options.source.url] ??= []).push(...paths.filter((path) => path !== ""));
-    const used = new Set(Object.values<Json[]>(options.methods ?? {}).flatMap((parts) => parts.map(({ scheme }) => scheme as string)));
-    for (const [name, scheme] of Object.entries<Json>(options.securitySchemes ?? {}))
-      if (used.has(name) && scheme.type === "apiKey") fills.push({ in: scheme.in, name: scheme.name });
-  }
-
 // A request a tool sends after it answered still counts for that tool.
 await new Promise((resolve) => setTimeout(resolve, 250));
-writeFileSync(output, JSON.stringify({ requirements: declared.value, addresses: [...addresses].sort(), listings, described, fills }, (_key, value) => (value instanceof Set ? [...value].sort() : value)));
+writeFileSync(output, JSON.stringify({ requirements: declared.value, addresses: [...addresses].sort(), listings, described, restored }, (_key, value) => (value instanceof Set ? [...value].sort() : value)));
 process.exit(0);

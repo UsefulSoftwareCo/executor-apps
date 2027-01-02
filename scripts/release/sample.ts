@@ -20,39 +20,100 @@ const together = (own: Json, variant: Json): Json => ({
   required: [...new Set([...(own.required ?? []), ...(variant.required ?? [])])],
 });
 
-/** A text that matches a plain pattern: characters, classes and counts, without groups or choices. */
-const matching = (pattern: string) => {
-  let text = "";
-  const parts = /(\[(?:\\.|[^\]\\])+\]|\\.|[^\\[\](){}*+?|^$])(?:\{(\d+)(?:,\d*)?\}|([*+?]))?/uy;
-  const body = pattern.replace(/^\^/u, "").replace(/\$$/u, "");
-  while (parts.lastIndex < body.length) {
-    const found = parts.exec(body);
-    if (found === null) return undefined;
-    const [, part, count, sign] = found as unknown as [string, string, string?, string?];
-    const one = new RegExp(`^${part}$`, "u");
-    const character = part.length === 1 && part !== "." ? part : [..."a1A-_./:@ "].find((each) => one.test(each));
-    if (character === undefined) return undefined;
-    text += character.repeat(count !== undefined ? Number(count) : sign === "*" || sign === "?" ? 0 : 1);
+/** Whether a text keeps to the length and pattern a schema asks for. */
+const fits = (text: string, { pattern, minLength, maxLength }: Json) => {
+  if (text.length < (minLength ?? 0) || text.length > (maxLength ?? Infinity)) return false;
+  try {
+    return typeof pattern !== "string" || new RegExp(pattern, "u").test(text);
+  } catch {
+    return true; // No pattern this language knows, so nothing to go by.
   }
-  return new RegExp(pattern, "u").test(text) ? text : undefined;
 };
+
+/** Where the group that opens at `start` ends, or -1. */
+const closes = (pattern: string, start: number) => {
+  let depth = 0;
+  let inClass = false;
+  for (let at = start; at < pattern.length; at += 1) {
+    const each = pattern[at];
+    if (each === "\\") at += 1;
+    else if (inClass) inClass = each !== "]";
+    else if (each === "[") inClass = true;
+    else if (each === "(") depth += 1;
+    else if (each === ")" && (depth -= 1) === 0) return at;
+  }
+  return -1;
+};
+
+/** A text, at least `length` long where it can be, for a pattern of characters, classes, counts, groups and choices. */
+const matching = (pattern: string, length = 0): string | undefined => {
+  const count = /(?:\{(\d+)(,(\d*))?\}|([*+?]))?\??/uy;
+  const one = /\[(?:\\.|[^\]\\])+\]|\\.|[^\\[\](){}*+?|^$]/uy;
+  const found: { text: string; times: number; most: number }[] = [];
+  const end = () => {
+    let missing = length - found.reduce((total, { text, times }) => total + text.length * times, 0);
+    for (const part of found) {
+      const more = Math.max(0, Math.min(part.text === "" ? 0 : Math.ceil(missing / part.text.length), part.most - part.times));
+      part.times += more;
+      missing -= more * part.text.length;
+    }
+    return found.map(({ text, times }) => text.repeat(times)).join("");
+  };
+  for (let at = pattern.startsWith("^") ? 1 : 0; at < pattern.length; ) {
+    // The first choice will do.
+    if (pattern[at] === "|" || (pattern[at] === "$" && (at + 1 === pattern.length || pattern[at + 1] === "|"))) return end();
+    let text: string | undefined;
+    if (pattern[at] === "(") {
+      const close = closes(pattern, at);
+      const inner = pattern.slice(at + 1, close).replace(/^\?:/u, "");
+      if (close === -1 || inner.startsWith("?")) return undefined;
+      text = matching(inner);
+      at = close + 1;
+    } else {
+      one.lastIndex = at;
+      const part = one.exec(pattern)?.[0];
+      if (part === undefined) return undefined;
+      const only = new RegExp(`^${part}$`, "u");
+      text = part.length === 1 && part !== "." ? part : [..."a1A-_./:@ "].find((each) => only.test(each));
+      at = one.lastIndex;
+    }
+    if (text === undefined) return undefined;
+    count.lastIndex = at;
+    const [all, least, range, most, sign] = count.exec(pattern) as unknown as [string, string?, string?, string?, string?];
+    at += all.length;
+    const times = least !== undefined ? Number(least) : sign === "*" || sign === "?" ? 0 : 1;
+    found.push({ text, times, most: sign === "*" || sign === "+" || (range !== undefined && most === "") ? Infinity : most ? Number(most) : sign === "?" ? 1 : times });
+  }
+  return end();
+};
+
+/** A schema that points to another one, as that one with what it says itself. */
+const pointed = ({ $ref, ...own }: Json, root: Json): Json | undefined => {
+  const target = $ref.split("/").slice(1).reduce((at: any, key: string) => at?.[key.replaceAll("~1", "/").replaceAll("~0", "~")], root);
+  return target === undefined ? undefined : { ...target, ...own };
+};
+
+const notes = new Set(["title", "description", "example", "examples", "deprecated", "readOnly", "writeOnly"]);
 
 /** The simplest input a schema accepts, or undefined when this cannot tell. `about` describes the tool. */
 export const sample = (schema: Json, root: Json, about = "", depth = 0): unknown => {
   if (depth > 20) return undefined;
   if (typeof schema.$ref === "string") {
-    const { $ref, ...own } = schema;
-    const target = $ref.split("/").slice(1).reduce((at: any, key: string) => at?.[key.replaceAll("~1", "/").replaceAll("~0", "~")], root);
-    return target === undefined ? undefined : sample({ ...target, ...own }, root, about, depth + 1);
+    const target = pointed(schema, root);
+    return target === undefined ? undefined : sample(target, root, about, depth + 1);
   }
   if ("const" in schema) return schema.const;
   if ("default" in schema) return schema.default;
   if (Array.isArray(schema.enum)) return schema.enum[0];
   for (const key of ["anyOf", "oneOf"]) if (Array.isArray(schema[key])) {
     const { [key]: variants, ...own } = schema;
-    return sample(own.properties === undefined ? variants[0] : together(own, variants[0]), root, about, depth + 1);
+    let first: Json | undefined = variants[0];
+    for (let at = 0; typeof first?.$ref === "string" && at < 20; at += 1) first = pointed(first, root);
+    return first === undefined ? undefined : sample(own.properties === undefined ? first : together(own, first), root, about, depth + 1);
   }
-  const all = Array.isArray(schema.allOf) ? schema.allOf.map((part: Json) => sample(part, root, about, depth + 1)) : [];
+  // A part that only adds a note says nothing about the input.
+  const says = (part: Json) => Object.keys(part).some((key) => !notes.has(key));
+  const all = Array.isArray(schema.allOf) ? schema.allOf.filter(says).map((part: Json) => sample(part, root, about, depth + 1)) : [];
   const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
   if (type === undefined && schema.properties === undefined) {
     const plain = all.find((part: unknown) => part !== undefined && typeof part !== "object");
@@ -68,6 +129,7 @@ export const sample = (schema: Json, root: Json, about = "", depth = 0): unknown
         ...all.filter((part: unknown) => typeof part === "object"),
         Object.fromEntries([...new Set([...fixed, ...((schema.required ?? []) as string[])])].map((key) => [key, field(key, properties[key] ?? {}, root, about, depth)])),
       );
+      for (const key of Object.keys(properties)) if (!(key in value) && Object.keys(value).length < (schema.minProperties ?? 0)) value[key] = field(key, properties[key]!, root, about, depth);
       for (let more = Object.keys(value).length; more < (schema.minProperties ?? 0); more += 1)
         value[`x${more}`] = sample(typeof schema.additionalProperties === "object" ? schema.additionalProperties : {}, root, about, depth + 1);
       return value;
@@ -75,9 +137,9 @@ export const sample = (schema: Json, root: Json, about = "", depth = 0): unknown
     case "array":
       return Array.from({ length: schema.minItems ?? 0 }, () => sample(schema.items ?? {}, root, about, depth + 1));
     case "string": {
-      const text = typeof schema.pattern === "string" ? matching(schema.pattern) : undefined;
-      if (text !== undefined) return text;
-      return schema.format === "uuid" ? "00000000-0000-4000-8000-000000000000" : schema.format === "date-time" ? "2026-01-01T00:00:00Z" : schema.format === "date" ? "2026-01-01" : schema.format === "uri" ? "https://example.com" : schema.format === "email" ? "a@example.com" : "x".repeat(Math.max(1, schema.minLength ?? 1));
+      const plain = schema.format === "uuid" ? "00000000-0000-4000-8000-000000000000" : schema.format === "date-time" ? "2026-01-01T00:00:00Z" : schema.format === "date" ? "2026-01-01" : schema.format === "uri" ? "https://example.com" : schema.format === "email" ? "a@example.com" : "x".repeat(Math.max(1, schema.minLength ?? 1));
+      const other = fits(plain, schema) || typeof schema.pattern !== "string" ? undefined : matching(schema.pattern, schema.minLength ?? 0);
+      return other !== undefined && fits(other, schema) ? other : plain;
     }
     case "integer":
     case "number":
@@ -92,6 +154,7 @@ export const sample = (schema: Json, root: Json, about = "", depth = 0): unknown
 };
 
 const field = (key: string, schema: Json, root: Json, about: string, depth: number) => {
-  const open = schema.type === "string" && !("const" in schema) && !("default" in schema) && !Array.isArray(schema.enum) && schema.format === undefined && schema.pattern === undefined;
-  return (open ? offered(key, schema.description, about) : undefined) ?? sample(schema, root, about, depth + 1);
+  const open = schema.type === "string" && !("const" in schema) && !("default" in schema) && !Array.isArray(schema.enum) && schema.format === undefined;
+  const word = open ? offered(key, schema.description, about) : undefined;
+  return word !== undefined && fits(word, schema) ? word : sample(schema, root, about, depth + 1);
 };
