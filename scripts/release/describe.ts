@@ -81,11 +81,21 @@ let usedMcp = false;
 /**
  * Where the tool being called sent its requests, also late ones. None of them leaves this process.
  * `acted` turns true with the first request that is the tool's own work: not the start of an MCP
- * session, and not an API description it had already read.
+ * session, not a question for a GraphQL schema, and nothing the package also asks for when it only
+ * lists its tools.
  */
 type Call = { readonly origins: Set<string>; acted: boolean };
 const reached = new AsyncLocalStorage<Call>();
-const answered = new Set<string>();
+const askedToList = new Set<string>();
+const asksForSchema = (text: string) => {
+  let query: unknown;
+  try {
+    query = (JSON.parse(text) as Json | null)?.query;
+  } catch {
+    return false;
+  }
+  return typeof query === "string" && query.includes("__schema") && !/\bmutation\b/u.test(query.replace(/mutationType/gu, ""));
+};
 const mcpServers = new Set<string>();
 const addresses = new Set<string>();
 const address = (url: string) => { const { origin, pathname, search } = new URL(url); return `${origin}${pathname}${search}`; };
@@ -96,13 +106,16 @@ globalThis.fetch = Object.assign(
     const carried = [request.url, ...[...request.headers].map(([, value]) => value)].some(
       (text) => text.includes(secret) || text.includes(btoa(secret).replace(/=+$/u, "")),
     );
+    const text = request.body === null ? "" : await request.clone().text();
+    const asked = `${request.method} ${request.url} ${text}`;
     const call = reached.getStore();
-    if (call !== undefined) {
+    if (call === undefined) askedToList.add(asked);
+    else {
       call.origins.add(new URL(request.url).origin);
       const message = mcpServers.has(request.url) && request.method === "POST" ? ((await request.clone().json().catch(() => undefined)) as Json | undefined) : undefined;
-      const prepares = mcpServers.has(request.url) ? request.method !== "POST" || (message?.jsonrpc === "2.0" && message.method !== "tools/call") : request.method === "GET" && !carried && answered.has(request.url);
-      if (!prepares) {
-        call.acted = true;
+      const known = mcpServers.has(request.url) ? request.method !== "POST" || (message?.jsonrpc === "2.0" && message.method !== "tools/call") : askedToList.has(asked);
+      if (!known) {
+        if (!asksForSchema(text)) call.acted = true;
         throw new TypeError("no network while calling tools");
       }
     }
@@ -116,8 +129,7 @@ globalThis.fetch = Object.assign(
         return answer === undefined ? new Response("", { status: 202 }) : Response.json(answer, { headers: { "mcp-session-id": "stand-in" } });
       }
       // A GraphQL service describes itself through a query. It is asked without the credential.
-      const query = typeof body?.query === "string" ? body.query : "";
-      if (!query.includes("__schema") || /\bmutation\b/u.test(query.replace(/mutationType/gu, ""))) return new Response("no writes here", { status: 403 });
+      if (!asksForSchema(text)) return new Response("no writes here", { status: 403 });
       return saved(`${request.url}#${JSON.stringify(body)}`, () =>
         network(request.url, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(60_000) }),
       );
@@ -125,7 +137,6 @@ globalThis.fetch = Object.assign(
     // MCP clients may also open a stream or end their session; a server need not support either.
     if (mcpServers.has(request.url)) return new Response("not supported", { status: 405 });
     if (request.method !== "GET" || carried) return new Response("sign-in needed", { status: 401 });
-    answered.add(request.url);
     return saved(request.url, () => network(request.url, { headers: { accept: request.headers.get("accept") ?? "*/*" }, signal: AbortSignal.timeout(60_000) }));
   },
   { preconnect: () => {} },
