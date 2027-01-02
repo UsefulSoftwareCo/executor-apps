@@ -1,10 +1,16 @@
 {
-  "digest": "7cb8eb513dfe46db0dcdbd5fd7217f507b6e7c625d469255912eed19a8617fb9",
+  "digest": "b8b7632fb979267b0efcab9b77c5854bd2ab6bdfd610093ecafb99a145687c31",
   "follows": [],
   "holds": {
+    "7cb8eb513dfe46db0dcdbd5fd7217f507b6e7c625d469255912eed19a8617fb9": [
+      "it talks to other addresses ( instead of description from https://dash.readme.com)",
+      "hover: oauth: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "hover: oauth, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+    ],
     "d19b025881711b75a9c56e4593b7508ccba20775ad8b192586fa7e12110b64c8": [
-      "hover: oauth: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
-      "hover: oauth, two accounts: its tools could not all be listed ({\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+      "it talks to other addresses ( instead of description from https://dash.readme.com)",
+      "hover: oauth: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "hover: oauth, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }
