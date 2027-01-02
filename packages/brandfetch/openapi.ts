@@ -6,11 +6,11 @@ export const options = {
   securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" } },
   methods: { apiKey: [{ scheme: "bearerAuth", field: "token", part: "value", prefix: "" }] },
   oauth: [],
-  // Brandfetch puts the query string in this path key, so no tool can be built from it. Re-declare
-  // the operation with the Brand Search client ID (`c`) as an ordinary query parameter.
   kinds: { prefetchBrand: "mutation", prefetchBrandByDomain: "mutation" },
+  // Brand Search takes its own client ID (`c`) instead of the API key. Declare it as an ordinary query
+  // parameter without security, whatever way the document has of writing it. This only adds, so it
+  // cannot fail when Brandfetch changes the document.
   patches: [
-    { op: "remove", path: "/paths/~1v2~1search~1{name}?c={clientId}" },
     {
       op: "add",
       path: "/paths/~1v2~1search~1{name}",

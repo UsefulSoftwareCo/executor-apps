@@ -1,10 +1,14 @@
 {
-  "digest": "21e3a774ec98b0fb5a6666df684fc04abf3a2c5b53e500dcb117af29e264e3ba",
+  "digest": "c5b6d273dda4c84c51e613a310c6bbf9bdd4c544d8ed020d87680180f54bfccd",
   "follows": [],
   "holds": {
+    "21e3a774ec98b0fb5a6666df684fc04abf3a2c5b53e500dcb117af29e264e3ba": [
+      "hookdeck: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "hookdeck: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
+    ],
     "b4c0bec4dcdfdeea030afea040179c84cb1bd59004dc3454dbb98c4d13646aa7": [
-      "hookdeck: apiKey: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
-      "hookdeck: apiKey, two accounts: its tools could not all be listed ({\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
+      "hookdeck: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "hookdeck: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }

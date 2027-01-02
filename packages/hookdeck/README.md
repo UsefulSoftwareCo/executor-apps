@@ -10,6 +10,5 @@ API key (bearer token). Create it in the Hookdeck dashboard under Project Settin
 
 ## Known gaps
 
-- Hookdeck's document names two component schemas with a slash (`SourceConfigWebhookAuthGooglePub/Sub`, `SourceConfigGooglePub/SubAuth`). The compiler rejects such references, which skipped every source and connection operation. `openapi.ts` applies documented `patches` that rename them to slash-free names, so all 135 operations compile. The patch replaces the whole `SourceConfigWebhookAuth.oneOf` array (patches cannot index arrays) and must be revisited if Hookdeck changes that schema or issues a new API version.
 - The separate Outpost API (outbound webhooks, `api.outpost.hookdeck.com`) is not included: Outpost is an Apache-2.0, self-hostable product with its own docs, deployment and auth, and lists the Event Gateway only as one destination type.
 - Icon is Hookdeck's official `favicon.svg` from hookdeck.com (the product mark on its blue tile).
