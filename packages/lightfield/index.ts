@@ -11,6 +11,7 @@ import {
 } from "apps";
 import { always } from "apps/operations/approval";
 import { liveOpenapiRouter } from "apps/openapi";
+import { documentCache } from "./document.js";
 import { icons } from "./icon.js";
 import { options } from "./openapi.js";
 
@@ -39,7 +40,7 @@ export default defineApp(
       await accountRouter(
         user?.accounts.lightfield ?? [],
         (account) =>
-          withApprovals(liveOpenapiRouter({ ...options, cache, fetch, signal, account }), (tool) =>
+          withApprovals(liveOpenapiRouter({ ...options, cache: documentCache(cache), fetch, signal, account }), (tool) =>
             tool.kind === "mutation" ? always() : undefined,
           ),
         { signal },

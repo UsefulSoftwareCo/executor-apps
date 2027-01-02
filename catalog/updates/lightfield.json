@@ -1,9 +1,16 @@
 {
-  "digest": "48c46ad454ef9bb1fc6196c8e6406c8ac91c86afbfc2a20962639a3f73a57f81",
+  "digest": "e32f700be7db96ad8e720c9e1b8293001ef0f3a70e2dda3bae8e54c4d647b7e9",
   "follows": [],
   "holds": {
     "33b6dd72d00140d350f49b8233bda82745adccbcce53f03f1ed273e78a56de99": [
-      "not compared"
+      "it talks to other addresses (description from https://docs.lightfield.app instead of description from https://storage.googleapis.com)",
+      "lightfield: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "lightfield: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+    ],
+    "48c46ad454ef9bb1fc6196c8e6406c8ac91c86afbfc2a20962639a3f73a57f81": [
+      "it talks to other addresses (description from https://docs.lightfield.app instead of description from https://storage.googleapis.com)",
+      "lightfield: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "lightfield: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }
