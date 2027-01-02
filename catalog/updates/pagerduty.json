@@ -1,9 +1,18 @@
 {
-  "digest": "ffa6d2d668756fd4433deab09d3f11c8561be4731d7b0d71415b5b47bb180471",
+  "digest": "5222cf82cb55593cc6e1376d7abb8b2477210f24d904edb96cb9f50d4e691486",
   "follows": [],
   "holds": {
     "d746335c94b47cd820878012d2e57596b6803185e41f304f63bbf6a0e64573da": [
-      "not compared"
+      "pagerduty: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "pagerduty: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "pagerduty: oauth: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "pagerduty: oauth, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+    ],
+    "ffa6d2d668756fd4433deab09d3f11c8561be4731d7b0d71415b5b47bb180471": [
+      "pagerduty: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "pagerduty: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "pagerduty: oauth: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "pagerduty: oauth, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }

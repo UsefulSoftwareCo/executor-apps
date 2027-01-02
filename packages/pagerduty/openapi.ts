@@ -1,5 +1,4 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
-import { patches } from "./patches.ts";
 
 // PagerDuty's official REST API v2 description. API keys are sent as `Token token=<key>`;
 // OAuth access tokens are sent as bearer tokens.
@@ -7,7 +6,6 @@ export const options = {
   source: {
     url: "https://raw.githubusercontent.com/PagerDuty/api-schema/main/reference/REST/openapiv3.json",
   },
-  patches,
   allowedOrigin: "https://api.pagerduty.com",
   securitySchemes: {
     api_key: { type: "apiKey", in: "header", name: "Authorization" },
@@ -19,4 +17,7 @@ export const options = {
     oauth: [{ scheme: "oauth2", field: "access_token", part: "value", prefix: "" }],
   },
   oauth: [],
+  // The document asks for the API key alone. PagerDuty takes an OAuth token on the same operations, and
+  // without this an account that signed in with OAuth has no tools.
+  patches: [{ op: "add", path: "/security", value: [{ api_key: [] }, { oauth2: [] }] as never }],
 } satisfies OpenapiToolNamesOptions;

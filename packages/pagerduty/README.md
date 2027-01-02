@@ -15,7 +15,7 @@ https://raw.githubusercontent.com/PagerDuty/api-schema/main/reference/REST/opena
   shown on the connect page as the app's redirect URI. Scopes requested are `read write`
   (classic user OAuth); PagerDuty ignores invalid scopes, so check the token's granted scope.
 
-**Spec patches:** the official description references nested schema locations (for example `#/components/schemas/Tag/allOf/0`) that the compiler cannot follow, which skipped about 200 operations. `patches.ts` (generated from the document) copies those targets into components and repoints the references, so all 466 operations compile. The generator script was not kept. To audit the patch set, collect every `$ref` in the official document whose pointer has more than three segments after `#/components/schemas/` (for example `/allOf/0` or `/oneOf/1`), check that `patches.ts` adds a component for each target and rewrites the referring location, and confirm with `scripts/check.sh pagerduty` that 466 tools compile with 0 skipped.
+**Tools:** all 477 operations compile (January 2, 2027), for both sign-in methods.
 
 **OAuth endpoints:** This package follows PagerDuty's OAuth documentation (`identity.pagerduty.com/oauth/authorize` and `/oauth/token`). Both hosts are listed in `hosts` because the client secret and tokens go to the identity host.
 
