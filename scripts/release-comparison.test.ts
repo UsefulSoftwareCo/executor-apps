@@ -168,17 +168,23 @@ test("describing a package shows which tools ask, and nothing where a call faile
       const schema = (init = {}) => fetch("https://desk.example/graphql", { method: "POST", body: JSON.stringify({ query: "{ __schema { types { name } } }" }), ...init });
       const teams = () => fetch("https://desk.example/teams", { headers: { authorization: "Bearer not-a-real-credential" } }).then(({ status }) => { if (status !== 200) throw new Error("no teams"); });
       await teams().catch(() => {});
+      let opened = 0;
+      const connect = async () => { await fetch("https://desk.example/mcp?at=" + (opened += 1), { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" }) }); };
+      const pages = (at) => fetch("https://desk.example/pages?at=" + at, { headers: { authorization: "Bearer not-a-real-credential" } }).then(() => {});
+      await pages(0);
       export default defineApp({ user: { accounts: {} } }, async () => ({ tools: router({
         asks: mutation({ description: "a", input, approval: always() }, send),
         runs: mutation({ description: "b", input }, send),
         refuses: mutation({ description: "c", input, approval: () => { throw new Error("no rule"); } }, send),
         asksSchema: query({ description: "e", input }, async () => { await schema(); return {}; }),
         asksTeams: query({ description: "f", input }, async () => { await teams(); return {}; }),
+        connects: query({ description: "g", input }, async () => { await connect(); throw new Error("no session"); }),
+        asksPages: query({ description: "h", input }, async () => { await pages(1); return {}; }),
         fails: query({ description: "d", input }, async () => { throw new Error("before any request"); }),
       }) }));`);
     execFileSync("bun", [join(import.meta.dirname, "release/describe.ts"), dir, join(dir, "answers"), join(dir, "names.json"), join(dir, "out.json")]);
     const { tools } = JSON.parse(readFileSync(join(dir, "out.json"), "utf8")).listings["no account"];
-    assert.deepEqual(Object.fromEntries(Object.entries<{ approval: string }>(tools).map(([name, { approval }]) => [name, approval])), { asks: "asks", runs: "runs", refuses: "unknown", asksSchema: "unknown", asksTeams: "unknown", fails: "unknown" });
+    assert.deepEqual(Object.fromEntries(Object.entries<{ approval: string }>(tools).map(([name, { approval }]) => [name, approval])), { asks: "asks", runs: "runs", refuses: "unknown", asksSchema: "unknown", asksTeams: "unknown", connects: "unknown", asksPages: "unknown", fails: "unknown" });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
