@@ -1,9 +1,14 @@
 {
-  "digest": "c624b28addc8af6d76976484980262773ba8bd3dd262e22c34a546706ef55348",
+  "digest": "f7bbaa0ef9229ea74c603aa0159a492ce4e36be2fc2d6e88c1d49dd0ab408cd1",
   "follows": [],
   "holds": {
     "afede92e2426f3549a83798f06f8215a2cf152f2b470fee805a89cf801388104": [
-      "not compared"
+      "fiberai: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})",
+      "fiberai: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})"
+    ],
+    "c624b28addc8af6d76976484980262773ba8bd3dd262e22c34a546706ef55348": [
+      "fiberai: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
+      "fiberai: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})"
     ]
   }
 }
