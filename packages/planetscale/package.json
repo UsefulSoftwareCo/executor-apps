@@ -1,12 +1,13 @@
 {
   "name": "@executor.sh/planetscale",
-  "description": "PlanetScale organizations, databases, branches, deploy requests, backups, passwords, workflows and Insights through the PlanetScale API.",
+  "description": "Run SQL, inspect schemas and search documentation through PlanetScale MCP. Manage databases, branches, deploy requests and backups through the REST API.",
   "private": true,
   "type": "module",
   "executor": {
     "title": "PlanetScale"
   },
   "dependencies": {
-    "apps": "0.0.1-beta.140"
+    "apps": "0.0.1-beta.140",
+    "@modelcontextprotocol/sdk": "1.32.1"
   }
 }
