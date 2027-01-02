@@ -1,9 +1,14 @@
 {
-  "digest": "bf0a8a51496e5ba15b044ef42e059f628ef2276d9decb9cc879b91dd42a93066",
+  "digest": "5292fa985db66f80499a09a25ac2106dbea4d9d6b89fc16730c7db423d8846df",
   "follows": [],
   "holds": {
     "311db1d992107f7e550a19fd5d52145249d60bc49816ca94d7689adbb26d96bc": [
-      "not compared"
+      "sidetracker: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "sidetracker: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
+    ],
+    "bf0a8a51496e5ba15b044ef42e059f628ef2276d9decb9cc879b91dd42a93066": [
+      "sidetracker: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "sidetracker: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }
