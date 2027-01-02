@@ -27,7 +27,7 @@
       "a1a9569d5eb474e55e1ff007ba052a28cdb302042df2871b7f6d2a2a332b727b"
     ],
     "to": "7f15e39b700d745def8fe44b5e0ab40ea6f38beeab7eaff9fb97c1b61f3ca85b",
-    "why": "ElevenLabs removed parameters of two speech-to-speech operations these versions name, so they load no tool. With them put back, every tool asks for approval as before. Inputs lose only the key header, which the app fills in, or gain optional fields; sound generation, the audit log and the reseller list follow the service's current inputs."
+    "why": "ElevenLabs removed parameters of two speech-to-speech operations these versions name, so they load no tool. With them put back, every tool asks for approval as before. Inputs lose only the key header, which the app fills in, or gain optional fields; the service changed the output formats of sound generation and the filters of the audit log, and dropped the search and order of the reseller list."
   },
   "logodev": {
     "from": [
