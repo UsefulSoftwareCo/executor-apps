@@ -1,9 +1,14 @@
 {
-  "digest": "e393e03ad4e93f002e12c1258642072c0a0d2eb4379f1af578fe8247afe33f8c",
+  "digest": "0c5ea02cdd924f5ababddd0c9e1812e7fe17de03b1fddd9f21a1089de6ae31a7",
   "follows": [],
   "holds": {
     "bc98383f2121594f86a2eef2d6bec41268e1ae02c8b1e18074c5a7ecaf2e8483": [
-      "not compared"
+      "justOneApi: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})",
+      "justOneApi: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"app\",\"errorName\":\"SchemaError\",\"message\":\"Expected object\"})"
+    ],
+    "e393e03ad4e93f002e12c1258642072c0a0d2eb4379f1af578fe8247afe33f8c": [
+      "justOneApi: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})",
+      "justOneApi: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: Expected object\"})"
     ]
   }
 }
