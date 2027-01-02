@@ -1,14 +1,7 @@
 import type { OpenapiToolNamesOptions } from "apps/openapi";
+import { documentFetch } from "./document.ts";
 
-// The spec publishes every operation twice. The vendor docs only document the /v1 paths, so the
-// unversioned duplicates are removed rather than doubling the tools and approval surface.
-const patches = [
-  { op: "remove", path: "/paths/~1query-data" },
-  { op: "remove", path: "/paths/~1usage" },
-  { op: "remove", path: "/paths/~1tetra~1sessions" },
-  { op: "remove", path: "/paths/~1tetra~1usage" },
-] as unknown as NonNullable<OpenapiToolNamesOptions["patches"]>;
-
+// document.ts keeps only the /v1 operations of the document.
 export const options = {
   source: { url: "https://api.agentql.com/openapi.json" },
   baseUrl: "https://api.agentql.com",
@@ -16,5 +9,6 @@ export const options = {
   securitySchemes: { APIKeyHeader: { type: "apiKey", name: "X-API-Key", in: "header" } },
   methods: { apiKey: [{ scheme: "APIKeyHeader", field: "token", part: "value", prefix: "" }] },
   oauth: [],
-  patches,
+  // For scripts/tools.ts, which reads the document without the app. index.ts passes its own.
+  fetch: documentFetch((input, init) => fetch(input, init)),
 } satisfies OpenapiToolNamesOptions;

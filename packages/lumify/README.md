@@ -4,7 +4,7 @@ Sports intelligence from [Lumify](https://lumify.ai): sports and seasons, events
 
 ## Interface
 
-OpenAPI, from Lumify's official document at https://lumify.ai/openapi.json (41 tools, 13 of them POST/DELETE and gated by approval). The document also describes Lumify's website (login, dashboard, billing, admin); website, admin, billing-page and webhook paths are removed. Exposed are the `/v1` API and the bearer-authenticated `/api/agent/*` operations (list, create and delete API keys, check credits, list credit packs, and credit top-up). Creating or deleting keys and topping up credits (which spends money) are mutations and ask for approval. Lumify also runs an official MCP server at https://lumify.ai/mcp (23 tools); the OpenAPI surface is larger, so it is not mounted.
+OpenAPI, from Lumify's official document at https://lumify.ai/openapi.json (42 tools on January 2, 2027, 13 of them POST/DELETE and gated by approval). The document also describes Lumify's website (login, dashboard, billing, admin); `document.ts` keeps only the API paths. The company now calls itself SettleSports and the document names `settlesports.com` as its server; this package keeps calling `https://lumify.ai`, which answers the same API. Exposed are the `/v1` API and the bearer-authenticated `/api/agent/*` operations (list, create and delete API keys, check credits, list credit packs, and credit top-up). Creating or deleting keys and topping up credits (which spends money) are mutations and ask for approval. Lumify also runs an official MCP server at https://lumify.ai/mcp (23 tools); the OpenAPI surface is larger, so it is not mounted.
 
 ## Auth
 
