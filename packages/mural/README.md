@@ -1,8 +1,8 @@
 # Mural
 
-Mural whiteboards: murals, widgets (sticky notes, text, shapes, arrows, images, files), rooms, workspaces, templates, tags, chat, comments and users (88 tools, 57 of them mutations that need approval).
+Mural whiteboards: murals, widgets (sticky notes, text, shapes, arrows, images, files), rooms, workspaces, templates, tags, comments and users (87 tools, 57 of them mutations that need approval).
 
-**Interface:** OpenAPI, from Mural's official public API definition (OpenAPI 3.1) published through its ReadMe developer portal at https://developers.mural.co/public/reference, fetched from https://dash.readme.com/api/v1/api-registry/8djxl91kmmnrxkk6 and mounted live against https://app.mural.co/api/public/v1. Mural exposes no stable static spec URL; this registry id comes from the portal's own page and could change if Mural republishes the definition. The separate Mural enterprise API (`/api/enterprise/v1`) is not included. No official MCP server was found.
+**Interface:** OpenAPI, from Mural's official public API definition (OpenAPI 3.1) published on its developer portal at https://developers.mural.co/public/reference and called at https://app.mural.co/api/public/v1. The portal only has it one operation per page, so `scripts/vendor-openapi.ts` puts it together into the committed `document.json`, which records its source in `info.x-executor-source` (January 2, 2027). To pick up changes, run `node scripts/vendor-openapi.ts mural`. The separate Mural enterprise API (`/api/enterprise/v1`) is not included. No official MCP server was found.
 
 **Auth**
 
