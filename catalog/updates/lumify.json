@@ -1,9 +1,14 @@
 {
-  "digest": "36a6022bd3db6a286c1f41016396a33f670e1439d71308c1247761b36167ff14",
+  "digest": "3761dc28c702f33b523a4efb849865efd054d53e0e1d2d5c87182c664b266deb",
   "follows": [],
   "holds": {
+    "36a6022bd3db6a286c1f41016396a33f670e1439d71308c1247761b36167ff14": [
+      "lumify: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})",
+      "lumify: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostDeclarationInvalid\",\"source\":\"app\",\"errorName\":\"HostDeclarationInvalid\",\"message\":\"The app failed while it was loaded: HostEvaluationFailed: The API's OpenAPI definition for this operation is invalid.\"})"
+    ],
     "d2211cabf0c26740eb5aec0ee4cef0d89d0c4901d8781b5ed43130e9f06b6466": [
-      "not compared"
+      "lumify: apiKey: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})",
+      "lumify: apiKey, two accounts: its tools could not all be listed (earlier version: {\"_tag\":\"HostEvaluationFailed\",\"source\":\"service\",\"errorName\":\"OpenapiError\",\"code\":\"invalid_definition\",\"message\":\"The API's OpenAPI definition for this operation is invalid.\"})"
     ]
   }
 }
